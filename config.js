@@ -4,7 +4,7 @@
 // Never put a secret / service_role key here.
 // Leave empty and the app runs without accounts, exactly as before.
 window.LS_CONFIG = {
-  supabaseUrl: 'https://idfqdhcmntztxxpinrwc.supabase.co',
-  supabaseAnonKey: 'sb_publishable_ahnwL2pRbjIF8gf3C3UnKA_yO76eIDD',
+  supabaseUrl: '',
+  supabaseAnonKey: '',
   google: false, // set true once Google sign-in is switched on in Supabase
 };
