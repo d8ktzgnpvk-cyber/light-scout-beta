@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lighting Order — mock-ups: Lighting, Grip, kits, trucks, custom</title>
+<style>
+:root{--bg:#000;--panel:#1c1c1e;--panel2:#2a2a2e;--panel3:#3a3a3f;--line:rgba(235,235,245,.1);--dim:rgba(235,235,245,.64);--faint:rgba(235,235,245,.45);
+--accent:#8d63ff;--lav:#e0d8ff;--good:#34d399;--warn:#f87171;--amber:#fbbf24;--glow:#ffd23f;--teal:#5eead4;--blue:#4a68ee;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;--round:ui-rounded,"SF Pro Rounded",-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#fff;font-family:var(--font);-webkit-font-smoothing:antialiased}
+.page{max-width:1700px;margin:0 auto;padding:28px 20px 80px}
+h1{font:800 30px/1.15 var(--round);margin:0 0 6px}
+.lead{color:var(--dim);font-size:16px;max-width:900px;line-height:1.5;margin:0 0 18px}
+.ia{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:0 0 30px}
+.ia .box{background:var(--panel);border-radius:18px;padding:16px 18px}
+.ia h3{margin:0 0 8px;font:700 15px var(--round);color:var(--lav)}
+.ia ol,.ia ul{margin:0;padding-left:20px;color:var(--dim);font-size:14px;line-height:1.6}
+.ia b{color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:34px 28px;align-items:flex-start}
+.shot{width:375px;flex:none}
+.shot h2{font:700 16px var(--round);margin:0 0 4px}
+.shot p.note{color:var(--dim);font-size:13.5px;line-height:1.45;margin:0 0 10px;min-height:58px}
+.phone{position:relative;width:375px;height:780px;border-radius:44px;background:#000;overflow:hidden;box-shadow:0 0 0 10px #1a1a1d,0 0 0 11px #333,0 30px 60px rgba(0,0,0,.6)}
+.scr{position:absolute;inset:0 0 82px;overflow-y:auto;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.hdr{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:46px 16px 10px;background:rgba(0,0,0,.86);backdrop-filter:blur(14px)}
+.logo{display:flex;white-space:nowrap;align-items:center;gap:8px;font:800 21px var(--round);letter-spacing:-.01em}
+.dot{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7c2,var(--glow) 55%,#c98a00);box-shadow:0 0 12px rgba(255,210,63,.7)}
+.chip{margin-left:auto;display:flex;align-items:center;gap:6px;max-width:150px;padding:7px 11px;border-radius:999px;background:var(--panel2);font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden}
+.chip i{font-style:normal;color:var(--lav)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--panel2);flex:none}
+.pad{padding:0 16px}
+.title{font:800 28px var(--round);margin:6px 0 2px}
+.sub{color:var(--dim);font-size:13.5px;margin:0 0 12px}
+/* flow steps */
+.flow{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 10px;scrollbar-width:none;position:sticky;top:90px;z-index:2;background:#000}
+.flow::-webkit-scrollbar{display:none}
+.st{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--panel);color:var(--dim);font-size:13.5px;font-weight:700;cursor:pointer;user-select:none}
+.st .n{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--panel3);color:#fff;font-size:11px}
+.st.on{background:var(--accent);color:#fff}.st.on .n{background:rgba(255,255,255,.25)}
+.st.done .n{background:var(--good);color:#000}
+.st.kit{background:#2a2410;color:#ffd98a}
+.seg{display:flex;gap:4px;margin:0 16px 12px;padding:4px;border-radius:14px;background:var(--panel)}
+.seg span{flex:1;text-align:center;padding:8px 0;border-radius:10px;font-size:13px;font-weight:700;color:var(--dim)}
+.seg span.on{background:var(--panel3);color:#fff}
+.search{display:flex;align-items:center;gap:8px;height:44px;margin:0 16px 10px;padding:0 14px;border-radius:12px;background:var(--panel);color:var(--faint);font-size:15px}
+.tags{display:flex;gap:6px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
+.tag{flex:none;height:32px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--panel);font-size:13px;color:var(--dim);font-weight:600}
+.tag.on{background:rgba(141,99,255,.22);color:var(--lav)}
+.tag.cu{background:rgba(251,191,36,.16);color:#ffd27a}
+/* cards */
+.card{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;margin:0 16px 10px;padding:12px;border-radius:18px;background:var(--panel)}
+.ph{width:64px;height:64px;border-radius:14px;background:#111 center/contain no-repeat;display:grid;place-items:center;font-size:26px}
+.nm{font-weight:700;font-size:15.5px;line-height:1.2}
+.mt{color:var(--dim);font-size:12.5px;margin-top:3px}
+.pill{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.08);color:var(--dim)}
+.pill.ok{background:rgba(52,199,89,.18);color:#5fdc85}.pill.pu{background:rgba(141,99,255,.2);color:var(--lav)}.pill.am{background:rgba(255,179,64,.18);color:#ffc46b}
+.add{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--accent);font-size:24px;font-weight:600}
+.stp{display:flex;flex-direction:column;align-items:center;width:44px;border-radius:14px;background:var(--panel2);overflow:hidden}
+.stp b{font-size:20px;line-height:30px;color:var(--lav)}.stp span{font:800 16px var(--round);line-height:26px}
+.grp{display:flex;align-items:center;justify-content:space-between;margin:18px 16px 8px}
+.grp h4{margin:0;font:800 13px var(--round);letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.grp a{color:var(--lav);font-size:14px;font-weight:700}
+/* helper */
+.help{margin:0 16px 12px;padding:14px;border-radius:18px;background:linear-gradient(160deg,#14332e,#0b1f1d);border:1px solid rgba(94,234,212,.25)}
+.help .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--teal);text-transform:uppercase}
+.help .t{font-weight:700;margin:4px 0 10px;font-size:15px;line-height:1.3}
+.help .lines{color:var(--dim);font-size:13px;line-height:1.55;margin-bottom:10px}
+.btns{display:flex;gap:8px}
+.b{flex:1;display:grid;white-space:nowrap;place-items:center;height:44px;border-radius:999px;font-weight:700;font-size:14.5px;background:var(--panel2)}
+.b.p{background:linear-gradient(180deg,#9b74ff,#7a4dff)}
+.b.t{background:linear-gradient(160deg,#139c85,#0b5450)}
+.b.gd{background:linear-gradient(160deg,#c4840f,#6a4407)}
+/* order */
+.ocard{margin:0 16px 14px;padding:16px;border-radius:22px;background:radial-gradient(120% 120% at 100% 0%,rgba(94,234,212,.25),transparent 55%),linear-gradient(160deg,#139c85,#0b5450 55%,#04232a)}
+.ocard .on{font:800 24px var(--round)}.ocard .dp{display:inline-block;margin-left:6px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.3);font-size:12px;font-weight:800;vertical-align:middle}
+.stats{display:flex;gap:10px;margin-top:10px}.stats div{flex:1;padding:10px;border-radius:14px;background:rgba(0,0,0,.22)}.stats b{font:800 22px var(--round)}.stats small{display:block;color:rgba(255,255,255,.7);font-size:12px}
+.check{margin:0 16px 14px;padding:12px;border-radius:18px;background:var(--panel)}
+.check .h{font-size:12px;font-weight:800;letter-spacing:.07em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+.ci{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.ci:first-of-type{border-top:0}
+.ci .c{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+.ci .c.y{background:var(--good);color:#000}.ci .c.n{border:2px solid var(--panel3)}.ci .c.s{background:rgba(94,234,212,.2);color:var(--teal)}
+.ci em{margin-left:auto;font-style:normal;color:var(--dim);font-size:13px}.ci em.g{color:var(--teal);font-weight:700}
+.row2{display:grid;grid-template-columns:44px 40px 1fr;gap:10px;align-items:center;margin:0 16px 8px;padding:8px 10px;border-radius:14px;background:var(--panel)}
+.row2 .ph{width:40px;height:40px;border-radius:10px;font-size:18px}
+.row2 .q{font:800 18px var(--round);text-align:center;color:var(--lav)}
+.power{margin:0 16px 14px;padding:14px;border-radius:18px;background:linear-gradient(160deg,#2a1e05,#1a1303);border:1px solid rgba(251,191,36,.25)}
+.power .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
+.pw{display:flex;gap:8px;margin:8px 0}.pw div{flex:1}.pw b{font:800 22px var(--round)}.pw small{display:block;color:var(--dim);font-size:11.5px}
+.power .s{font-size:13.5px;line-height:1.45;color:#ffe3a3}
+/* truck */
+.truck{margin:0 16px 12px;border-radius:20px;overflow:hidden;background:var(--panel)}
+.truck .top{display:flex;gap:12px;align-items:center;padding:14px}
+.truck .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(160deg,#4a68ee,#26398f)}
+.truck .ic.e{background:linear-gradient(160deg,#c4840f,#6a4407)}
+.truck .acts{display:flex;border-top:1px solid var(--line)}
+.truck .acts span{flex:1;text-align:center;padding:12px 0;font-size:13.5px;font-weight:700;color:var(--lav)}
+.truck .acts span+span{border-left:1px solid var(--line)}
+.src{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+.fold{margin:0 16px 8px;border-radius:14px;background:var(--panel);overflow:hidden}
+.fold .fh{display:flex;justify-content:space-between;padding:12px 14px;font-weight:700;font-size:14.5px}
+.fold .fh small{color:var(--dim);font-weight:600}
+.fold .fi{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--dim)}
+.mini{display:flex;align-items:center;gap:0;border-radius:999px;background:var(--panel2)}
+.mini b{width:32px;text-align:center;color:var(--lav);font-size:17px}.mini span{min-width:22px;text-align:center;color:#fff;font-weight:800}
+.banner{margin:0 16px 12px;padding:10px 14px;border-radius:14px;background:rgba(141,99,255,.16);color:var(--lav);font-size:13.5px;line-height:1.4}
+/* form */
+.fld{margin:0 16px 12px}
+.fld label{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;margin:0 0 6px}
+.inp{height:46px;border-radius:12px;background:var(--panel);display:flex;align-items:center;padding:0 14px;font-size:15.5px}
+.inp.ph2{color:var(--faint)}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds span{padding:8px 12px;border-radius:999px;background:var(--panel);font-size:13.5px;font-weight:600;color:var(--dim)}
+.kinds span.on{background:var(--accent);color:#fff}
+.photo{height:120px;border-radius:16px;border:2px dashed var(--panel3);display:grid;place-items:center;color:var(--faint);font-size:14px;margin:0 16px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{color:var(--faint);font-size:12px;margin-top:5px;line-height:1.35}
+/* tabbar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:82px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 0 24px;background:rgba(18,18,20,.94);border-top:1px solid var(--line)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--faint);text-decoration:none}
+.tabbar a.on{color:var(--accent)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.foot{margin-top:40px;color:var(--faint);font-size:13px}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Mock-ups: Lighting tab, Grip tab, kits, trucks, custom cards</h1>
+<p class="lead">These are look-and-flow sketches only. Nothing here works yet, and the live app is untouched. The idea: <b>Lighting</b> and <b>Grip</b> each get their own tab, so today's light accessories never mix with grip gear. The Lighting tab follows the order a gaffer builds a list in. Kits, truck packages and your own custom cards live inside each tab.</p>
+
+<div class="ia">
+  <div class="box"><h3>Bottom tabs</h3><ul>
+    <li><b>Projects · Orders · Lighting · Grip · Compare</b></li>
+    <li><b>Lighting</b> = today's Lights and Accessories tabs plus the new electric gear</li>
+    <li><b>Grip</b> = grip gear and truck packages. A gaffer can hide the whole tab in Account</li>
+  </ul></div>
+  <div class="box"><h3>Lighting flow (steps across the top)</h3><ol>
+    <li><b>Lights</b> (today's Lights tab)</li>
+    <li><b>Accessories</b> (today's tab: modifiers for your lights)</li>
+    <li><b>Stands</b></li>
+    <li><b>Distro</b> (cable, boxes, splitters)</li>
+    <li><b>Control</b> (wireless DMX, dimmers, consoles)</li>
+    <li><b>Power</b> (generators, batteries, tie-in)</li>
+    <li><b>Other</b> (carts, globes, gel, expendables)</li>
+  </ol></div>
+  <div class="box"><h3>Grip</h3><ul>
+    <li><b>Trucks</b> first: starter packages to duplicate, edit and save as your own</li>
+    <li>Then <b>Stands · Hardware · Rigging · Flags &amp; frames · Wood &amp; weights · Carts · Expendables</b></li>
+  </ul></div>
+  <div class="box"><h3>Kits, trucks, custom</h3><ul>
+    <li><b>Kits</b> (gold chip) start the Lighting steps: built-in vendor-style packages, plus yours</li>
+    <li>Built-in ones are read-only: <b>Duplicate</b> → edit → <b>Save</b> as yours</li>
+    <li><b>+ Add your own</b> on every list. These items are tagged <b>Custom</b>, and a Custom filter appears</li>
+  </ul></div>
+</div>
+
+<div class="row">
+
+<!-- 1 Lighting: Stands step with helper -->
+<div class="shot">
+  <h2>1 · Lighting tab: Stands step</h2>
+  <p class="note">The steps run in the order a list is built, and a green tick means that step has items in the order. The teal helper reads the order's lights (pin type and weight) and suggests a stand for each one. Nothing is added until you tap.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>Lighting</div><div class="chip">Church <i>▾</i></div><div class="av"></div></div>
+    <div class="flow">
+      <span class="st kit">★ Kits</span>
+      <span class="st done"><span class="n">✓</span>Lights</span>
+      <span class="st done"><span class="n">✓</span>Accessories</span>
+      <span class="st on"><span class="n">3</span>Stands</span>
+      <span class="st"><span class="n">4</span>Distro</span>
+      <span class="st"><span class="n">5</span>Control</span>
+      <span class="st"><span class="n">6</span>Power</span>
+      <span class="st"><span class="n">7</span>Other</span>
+    </div>
+    <div class="help">
+      <div class="k">For Church · 6 lights</div>
+      <div class="t">Suggested: a stand for each light</div>
+      <div class="lines">2 × M40 (junior pin, 27 kg) → <b>Hi roller</b><br>1 × M90 (junior pin, 42 kg) → <b>Wide-base overhead</b><br>3 × LS 600c (baby pin, 7 kg) → <b>Beefy baby</b><br>+ 6 sandbags</div>
+      <div class="btns"><span class="b t">Add all</span><span class="b">Choose…</span></div>
+    </div>
+    <div class="search">⌕&nbsp; Search stands</div>
+    <div class="tags"><span class="tag on">All</span><span class="tag">Baby</span><span class="tag">Junior / combo</span><span class="tag">Rollers</span><span class="tag">Crank</span><span class="tag cu">Custom</span></div>
+    <div class="card"><div class="ph">🗼</div><div><div class="nm">Combo stand, triple riser</div><div class="mt">Junior 1-1/8″ · to 12′4″ · 36 kg</div><span class="pill pu">Junior</span></div><div class="add">+</div></div>
+    <div class="card"><div class="ph">🛞</div><div><div class="nm">Hi roller (overhead)</div><div class="mt">Junior · wheels · to 17′</div><span class="pill pu">Junior</span></div><div class="stp"><b>+</b><span>2</span><b>−</b></div></div>
+    <div class="card"><div class="ph">🗼</div><div><div class="nm">Beefy baby, triple riser</div><div class="mt">Baby 5/8″ · to 12′4″ · 10 kg</div><span class="pill">Baby</span></div><div class="add">+</div></div>
+    <div class="card"><div class="ph">🗼</div><div><div class="nm">Mombo combo</div><div class="mt">Junior · 4 risers · to 24′</div><span class="pill pu">Junior</span></div><div class="add">+</div></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 2 Electric order -->
+<div class="shot">
+  <h2>2 · Order page (Electric)</h2>
+  <p class="note">The order shows a build checklist in the same flow. Each step jumps to that step in the Lighting tab, and teal "Suggested" lines come from the helpers. The amber power card adds up the lights.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>Lighting Order</div><div class="chip">MS › Church <i>▾</i></div><div class="av"></div></div>
+    <div class="ocard"><div class="on">Church <span class="dp">ELECTRIC</span></div>
+      <div class="stats"><div><b>6</b><small>lights</small></div><div><b>86.8</b><small>kW</small></div><div><b>14</b><small>gear</small></div></div></div>
+    <div class="check"><div class="h">Build checklist</div>
+      <div class="ci"><span class="c y">✓</span>Lights<em>6</em></div>
+      <div class="ci"><span class="c y">✓</span>Accessories<em>9</em></div>
+      <div class="ci"><span class="c s">+</span>Stands<em class="g">Suggested 6 ›</em></div>
+      <div class="ci"><span class="c s">+</span>Distro<em class="g">Suggested ›</em></div>
+      <div class="ci"><span class="c s">+</span>Control<em class="g">2 lights without CRMX ›</em></div>
+      <div class="ci"><span class="c y">✓</span>Power<em>1 tow plant</em></div>
+      <div class="ci"><span class="c n"></span>Other<em>›</em></div>
+    </div>
+    <div class="power"><div class="k">Power plan · 120 V</div>
+      <div class="pw"><div><b>86.8</b><small>kW total</small></div><div><b>723</b><small>amps</small></div><div><b>3</b><small>over 20 A</small></div></div>
+      <div class="s">Over 100 A: needs a generator or tie-in with Camlock feeder. M90 and both M40s need 100 A / 60 A Bates runs.</div></div>
+    <div class="grp"><h4>Lights</h4><a>+ Lights</a></div>
+    <div class="row2"><div class="q">2</div><div class="ph" style="background-image:url(../img/lights/ar-m40.webp)"></div><div><div class="nm">ARRI M40</div><div class="mt">4 kW HMI · junior</div></div></div>
+    <div class="row2"><div class="q">1</div><div class="ph" style="background-image:url(../img/lights/ar-m90.webp)"></div><div><div class="nm">ARRI M90</div><div class="mt">9 kW HMI · junior</div></div></div>
+    <div class="grp"><h4>Stands</h4><a>+ Stands</a></div>
+    <div class="row2"><div class="q">2</div><div class="ph">🛞</div><div><div class="nm">Hi roller</div><div class="mt">for M40 ×2</div></div></div>
+    <div class="grp"><h4>Power</h4><a>+ Power</a></div>
+    <div class="row2"><div class="q">1</div><div class="ph">⚡</div><div><div class="nm">Tow plant, 1000 A</div><div class="mt">3-phase · Camlock out</div></div></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 3 Kits -->
+<div class="shot">
+  <h2>3 · Lighting tab: Kits</h2>
+  <p class="note">"Mine" holds your own kits (e.g. Standard HMI: 2 × M40, 1 × M90). "Starter" holds kits that ship with the app, modelled on what the big rental houses offer. Those are read-only: duplicate one to make it yours.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>Lighting</div><div class="chip">Church <i>▾</i></div><div class="av"></div></div>
+    <div class="flow">
+      <span class="st kit on" style="background:#ffd23f;color:#000">★ Kits</span>
+      <span class="st done"><span class="n">✓</span>Lights</span><span class="st done"><span class="n">✓</span>Accessories</span><span class="st"><span class="n">3</span>Stands</span><span class="st"><span class="n">4</span>Distro</span>
+    </div>
+    <div class="seg"><span class="on">Mine · 3</span><span>Starter · 12</span></div>
+    <div class="truck"><div class="top"><div class="ic e">💡</div><div style="flex:1"><div class="nm">Standard HMI package</div><div class="mt">2 × M40 · 1 × M90 · 3 stands · 3 Bates</div><span class="pill am">9 items</span></div></div>
+      <div class="acts"><span>Add to Church</span><span>Edit</span><span>Duplicate</span></div></div>
+    <div class="truck"><div class="top"><div class="ic e">🎤</div><div style="flex:1"><div class="nm">Interview kit</div><div class="mt">2 × Orbiter · 1 × S60 · Chimera · 3 C-stands</div><span class="pill am">11 items</span></div></div>
+      <div class="acts"><span>Add to Church</span><span>Edit</span><span>Duplicate</span></div></div>
+    <div class="truck"><div class="top"><div class="ic e">🔌</div><div style="flex:1"><div class="nm">100 A distro kit</div><div class="mt">Lunch box · 2 × 100 A Bates · 10 stingers</div><span class="pill am">16 items</span></div></div>
+      <div class="acts"><span>Add to Church</span><span>Edit</span><span>Duplicate</span></div></div>
+    <div class="grp"><h4>Starter kits</h4><a>See all</a></div>
+    <div class="card"><div class="ph" style="background-image:url(../img/lights/ap-ls-1200d-pro.webp)"></div><div><div class="src">Starter</div><div class="nm">1200 LED point-source kit</div><div class="mt">3 lights · stands · stingers</div></div><div class="add" style="background:var(--panel2);font-size:15px">⧉</div></div>
+    <div class="card"><div class="ph" style="background-image:url(../img/lights/ar-skypanel-s60-c.webp)"></div><div><div class="src">Starter</div><div class="nm">SkyPanel S60 kit ×4</div><div class="mt">yokes · softboxes · DMX</div></div><div class="add" style="background:var(--panel2);font-size:15px">⧉</div></div>
+    <div style="padding:6px 16px"><span class="b p" style="display:grid">＋ New kit</span></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 4 Grip tab trucks -->
+<div class="shot">
+  <h2>4 · Grip tab: Trucks</h2>
+  <p class="note">The Grip tab opens on truck packages. Starter trucks (1, 3 and 5 ton) are built from real rental lists. Duplicate one, edit it and save it as your own. The grip categories follow.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>Grip</div><div class="chip">Church Grip <i>▾</i></div><div class="av"></div></div>
+    <div class="flow">
+      <span class="st on" style="background:var(--blue)">🚚 Trucks</span><span class="st">Stands</span><span class="st">Hardware</span><span class="st">Rigging</span><span class="st">Flags &amp; frames</span><span class="st">Wood &amp; weights</span><span class="st">Carts</span><span class="st">Expendables</span>
+    </div>
+    <div class="seg"><span class="on">Mine · 2</span><span>Starter · 4</span></div>
+    <div class="truck"><div class="top"><div class="ic">🚚</div><div style="flex:1"><div class="nm">My 5-ton</div><div class="mt">Edited Dec 10 · from Starter 5-ton</div><span class="pill ok">312 items</span></div></div>
+      <div class="acts"><span>Add to order</span><span>Edit</span><span>Duplicate</span></div></div>
+    <div class="truck"><div class="top"><div class="ic">🚐</div><div style="flex:1"><div class="nm">Commercial 3-ton</div><div class="mt">Edited Nov 28</div><span class="pill ok">188 items</span></div></div>
+      <div class="acts"><span>Add to order</span><span>Edit</span><span>Duplicate</span></div></div>
+    <div class="grp"><h4>Starter trucks</h4></div>
+    <div class="truck"><div class="top"><div class="ic" style="opacity:.8">🚚</div><div style="flex:1"><div class="src">Starter · read-only</div><div class="nm">5-ton grip package</div><div class="mt">Stands, hardware, frames, rags, carts</div></div></div>
+      <div class="acts"><span>View</span><span>Duplicate to edit</span></div></div>
+    <div class="truck"><div class="top"><div class="ic" style="opacity:.8">🚐</div><div style="flex:1"><div class="src">Starter · read-only</div><div class="nm">1-ton grip package</div><div class="mt">Small location package</div></div></div>
+      <div class="acts"><span>View</span><span>Duplicate to edit</span></div></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 5 Truck editor -->
+<div class="shot">
+  <h2>5 · Editing a truck package</h2>
+  <p class="note">The truck's contents are grouped and folded, with steppers. Save keeps it as yours, and Save as… keeps the original. Built-in starters open read-only with a Duplicate to edit button.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>My 5-ton</div><div style="margin-left:auto;display:flex;gap:8px"><span class="b" style="height:40px;padding:0 14px">Save as…</span><span class="b p" style="height:40px;padding:0 18px">Save</span></div></div>
+    <div class="banner">Editing your copy of <b>Starter 5-ton</b>. 3 changes not saved.</div>
+    <div class="fold"><div class="fh">Stands <small>58 ▾</small></div>
+      <div class="fi">C-stand 40″ w/ arm &amp; head<span class="mini"><b>−</b><span>20</span><b>+</b></span></div>
+      <div class="fi">C-stand 20″<span class="mini"><b>−</b><span>4</span><b>+</b></span></div>
+      <div class="fi">Combo stand, triple riser<span class="mini"><b>−</b><span>16</span><b>+</b></span></div>
+      <div class="fi">Hi-hi roller<span class="mini"><b>−</b><span>4</span><b>+</b></span></div>
+      <div class="fi">Mombo combo<span class="mini"><b>−</b><span>2</span><b>+</b></span></div></div>
+    <div class="fold"><div class="fh">Hardware <small>96 ▸</small></div></div>
+    <div class="fold"><div class="fh">Flags &amp; frames <small>74 ▸</small></div></div>
+    <div class="fold"><div class="fh">Rags <small>18 ▸</small></div></div>
+    <div class="fold"><div class="fh">Wood &amp; weights <small>62 ▸</small></div></div>
+    <div class="fold"><div class="fh">Carts <small>7 ▸</small></div></div>
+    <div class="fold"><div class="fh">Custom <small>2 ▸</small></div></div>
+    <div style="padding:6px 16px"><span class="b" style="display:grid">＋ Add gear to this truck</span></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 6 Grip order -->
+<div class="shot">
+  <h2>6 · Order page (Grip)</h2>
+  <p class="note">A truck goes in as a single line with its contents folded, the way rental houses quote it. Add-ons sit below as normal lines with steppers.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>Lighting Order</div><div class="chip" style="max-width:120px">Church Grip <i>▾</i></div><div class="av"></div></div>
+    <div class="ocard" style="background:radial-gradient(120% 120% at 100% 0%,rgba(120,150,255,.3),transparent 55%),linear-gradient(160deg,#4a68ee,#26398f 55%,#121b48)"><div class="on">Church Grip <span class="dp">GRIP</span></div>
+      <div class="stats"><div><b>1</b><small>truck</small></div><div><b>9</b><small>add-ons</small></div><div><b>v2</b><small>sent Dec 11</small></div></div></div>
+    <div class="grp"><h4>Truck package</h4><a>Change</a></div>
+    <div class="fold"><div class="fh">🚚 My 5-ton <small>312 items ▸</small></div></div>
+    <div class="grp"><h4>Add-ons</h4><a>+ Grip</a></div>
+    <div class="row2"><div class="q">1</div><div class="ph">⬛</div><div><div class="nm">20×20 frame + rags</div><div class="mt">Silk, ¼ grid, solid</div></div></div>
+    <div class="row2"><div class="q">2</div><div class="ph">🦾</div><div><div class="nm">Menace arm kit</div><div class="mt">Junior · 8′–12′</div></div></div>
+    <div class="row2"><div class="q">4</div><div class="ph">🪵</div><div><div class="nm">Cribbing crate</div><div class="mt">Wood</div></div></div>
+    <div class="row2"><div class="q">1</div><div class="ph" style="background:rgba(251,191,36,.16)">✎</div><div><div class="nm">Dana dolly (own)</div><div class="mt"><span class="pill am" style="margin:0">Custom</span></div></div></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 7 Custom card -->
+<div class="shot">
+  <h2>7 · Add your own (custom card)</h2>
+  <p class="note">The kind you pick decides which list the item lands in. Everything here is tagged Custom. Specs are optional, but filling them in switches on the stand and power helpers.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo" style="font-size:19px">Add your own</div><div style="margin-left:auto"><span class="b p" style="height:40px;padding:0 18px">Save</span></div></div>
+    <div class="photo">📷&nbsp; Add photo</div>
+    <div class="fld"><label>Kind</label><div class="kinds"><span class="on">Light</span><span>Light accessory</span><span>Stand</span><span>Distro</span><span>Control</span><span>Power</span><span>Cart</span><span>Grip</span><span>Other</span></div><div class="hint">Light → shows in Lighting › Lights, with a Custom tag</div></div>
+    <div class="fld"><label>Name</label><div class="inp">Big Eye 10K (house rig)</div></div>
+    <div class="fld two"><div><label>Brand</label><div class="inp">Mole-Richardson</div></div><div><label>Model</label><div class="inp ph2">optional</div></div></div>
+    <div class="fld"><label>Specs (optional, powers the helpers)</label>
+      <div class="two"><div class="inp">10,000 W</div><div class="inp">Junior pin</div></div>
+      <div class="two" style="margin-top:10px"><div class="inp">45 kg</div><div class="inp ph2">Connector</div></div></div>
+    <div class="fld"><label>Notes</label><div class="inp ph2" style="height:70px;align-items:flex-start;padding-top:12px">e.g. needs 100 A Bates, own snoot</div></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+<!-- 8 Distro step -->
+<div class="shot">
+  <h2>8 · Lighting tab: Distro step</h2>
+  <p class="note">Each step has its own filters. Distro suggestions come from the power plan: the run for each big light, plus stingers for the small ones.</p>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="logo"><span class="dot"></span>Lighting</div><div class="chip">Church <i>▾</i></div><div class="av"></div></div>
+    <div class="flow">
+      <span class="st kit">★ Kits</span><span class="st done"><span class="n">✓</span>Lights</span><span class="st done"><span class="n">✓</span>Accessories</span><span class="st done"><span class="n">✓</span>Stands</span><span class="st on"><span class="n">4</span>Distro</span><span class="st"><span class="n">5</span>Control</span><span class="st"><span class="n">6</span>Power</span>
+    </div>
+    <div class="help"><div class="k">From your power plan</div><div class="t">Distro for 6 lights · 723 A</div>
+      <div class="lines">Camlock feeder 2/0 × 100′ → <b>400 A spider</b><br>M90 → <b>100 A Bates</b> 50′ ×2 · M40 ×2 → <b>60 A Bates</b> 50′ ×2<br>3 × LS 600c → <b>Stingers 25′ ×6</b> + lunch box</div>
+      <div class="btns"><span class="b t">Add all</span><span class="b">Choose…</span></div></div>
+    <div class="tags"><span class="tag on">All</span><span class="tag">Feeder</span><span class="tag">Boxes</span><span class="tag">Bates</span><span class="tag">Stingers</span><span class="tag">Splitters</span><span class="tag">Safety</span></div>
+    <div class="card"><div class="ph">🔌</div><div><div class="nm">Stinger 25′</div><div class="mt">12/3 · 20 A Edison</div></div><div class="stp"><b>+</b><span>6</span><b>−</b></div></div>
+    <div class="card"><div class="ph">🧰</div><div><div class="nm">Lunch box 100 A</div><div class="mt">100 A Bates in · 5 × 20 A duplex</div></div><div class="add">+</div></div>
+    <div class="card"><div class="ph">➰</div><div><div class="nm">100 A Bates 50′</div><div class="mt">Stage pin · #2</div></div><div class="add">+</div></div>
+    <div class="card"><div class="ph">🟧</div><div><div class="nm">Cable crossover, 5-channel</div><div class="mt">Safety</div></div><div class="add">+</div></div>
+  </div>
+  <nav class="tabbar">
+    <a><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Projects</a>
+    <a><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Orders</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Lighting</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 8l6-3M12 8 6 5"/></svg>Grip</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/></svg>Compare</a>
+  </nav></div>
+</div>
+
+</div>
+<p class="foot">Mock-up v1 · 2026-12-12 · Beta only. Emoji stand in for product photos. Numbers are illustrative.</p>
+</div>
+</body>
+</html>
