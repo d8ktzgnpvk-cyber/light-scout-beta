@@ -1322,8 +1322,8 @@ function renderHome(view) {
   };
   view.innerHTML = `<div class="home v2">
     <div class="hhero"><span class="hbeam" aria-hidden="true"></span>
-      <h1 class="htitle"><span>LIGHTING</span><span>ORDER</span></h1>
-      <p class="hsub">Put your lighting in order.<br>And put your lighting order in.</p>
+      <h1 class="htitle"><span>GEAR</span><span>ORDER</span></h1>
+      <p class="hsub">Put your gear in order.<br>And put your gear order in.</p>
     </div>
     <div class="hnest">${level(0)}</div>
   </div>`;
@@ -3531,7 +3531,7 @@ function renderAccount(view, r, gate = false) {
     return;
   }
   const local = PKGS.list.length;
-  view.innerHTML = `${gate ? `<div class="gatehead"><span class="gatedot" aria-hidden="true"></span><h1 class="htitle">LIGHTING ORDER</h1><p class="hsub">Put your lighting in order.</p></div>
+  view.innerHTML = `${gate ? `<div class="gatehead"><span class="gatedot" aria-hidden="true"></span><h1 class="htitle">GEAR ORDER</h1><p class="hsub">Put your gear in order.</p></div>
     <h2 class="gate-h">Sign in to get started</h2>
     <p class="muted acct-p">Your projects and orders are saved to your account and on all your devices.${local ? ` The ${local} order${local === 1 ? '' : 's'} on this device will be added to your account.` : ''}</p>`
     : `<div class="modalhead"><h1 class="acct-h">Sign in</h1>${DONE_BTN}</div>
@@ -3598,7 +3598,7 @@ function pkgPdfDoc(p, n) {
   const amps = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : ampsOf(byId[it.id]) * it.qty), 0);
   const loose = accPdf({ acc: p.acc || [] }, null);
   return {
-    kicker: 'LIGHTING ORDER · REQUEST FOR QUOTE',
+    kicker: 'GEAR ORDER · REQUEST FOR QUOTE',
     title: fullTitle(p) || 'Light order',
     subtitle: `${n ? `Version ${n} · ` : ''}Prepared ${date}`,
     runhead: `${fullTitle(p) || 'Light order'}${n ? ` · v${n}` : ''}`,
@@ -3641,7 +3641,7 @@ function projPdfDoc(J, sel) {
     const d = pkgPdfDoc(p, nextVerN(p));
     items.push({ heading: `${pkgTitle(p)} · v${nextVerN(p)}`, lines: p.notes ? [`Notes: ${p.notes}`] : [] }, ...d.items);
   });
-  return { kicker: 'LIGHTING ORDER · REQUEST FOR QUOTE', title: projTitle(J), runhead: projTitle(J), subtitle: `Prepared ${date}`, details: selDetails(J, sel), stats: [], alerts: [], items, notes: J.notes || '' };
+  return { kicker: 'GEAR ORDER · REQUEST FOR QUOTE', title: projTitle(J), runhead: projTitle(J), subtitle: `Prepared ${date}`, details: selDetails(J, sel), stats: [], alerts: [], items, notes: J.notes || '' };
 }
 function openProjShareSheet(J) {
   const title = projTitle(J);
@@ -3792,7 +3792,7 @@ function openShareSheet(p) {
     </div>
     <h4 class="shsendlab">Send</h4>
     <button class="sopt shmain" data-s="pdf"><span class="sic">PDF</span><span><b>Send as PDF</b><small>Spec sheet with power and notes. Messages, Mail, AirDrop or Files.</small></span></button>
-    <button class="sopt" data-s="link"><span class="sic">🔗</span><span><b>Send as link</b><small>Opens this exact order in Lighting Order on their phone.</small></span></button>
+    <button class="sopt" data-s="link"><span class="sic">🔗</span><span><b>Send as link</b><small>Opens this exact order in Gear Order on their phone.</small></span></button>
     <button class="sopt" data-s="text"><span class="sic">Aa</span><span><b>Send as text</b><small>Plain list that pastes into any message or email.</small></span></button>
     <div class="sminor">
       <button data-s="copytext">Copy text</button><button data-s="copylink">Copy link</button><button data-s="savepdf">Save PDF</button>
@@ -3841,7 +3841,7 @@ function openShareSheet(p) {
       if (!pdfFile) { b.classList.add('busy'); await pdfReady; b.classList.remove('busy'); }
       if (canShareFiles(pdfFile)) share({ files: [pdfFile], title: shTitle() }, 'PDF', savePdf);
       else savePdf();
-    } else if (s === 'link') share({ title, text: `Lighting order: ${title} (v${n}) — open in Lighting Order`, url }, 'Link', () => { copyText(url, 'Link copied'); close(); logIt('Copied link'); });
+    } else if (s === 'link') share({ title, text: `Gear order: ${title} (v${n}) — open in Gear Order`, url }, 'Link', () => { copyText(url, 'Link copied'); close(); logIt('Copied link'); });
     else if (s === 'text') share({ title: shTitle(), text }, 'Text', () => { copyText(text, 'Order text copied'); close(); logIt('Copied text'); });
     else if (s === 'copytext') { copyText(text, 'Order text copied'); close(); logIt('Copied text'); }
     else if (s === 'copylink') { copyText(url, 'Link copied'); close(); logIt('Copied link'); }

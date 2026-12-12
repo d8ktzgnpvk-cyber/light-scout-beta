@@ -108,7 +108,7 @@
 
     // Header
     rect(0, H - 5, W, 5, 'ffb43c');
-    text(doc.kicker || 'LIGHTING ORDER', M, y - 8, 8.5, { bold: true, color: 'a86a00' });
+    text(doc.kicker || 'GEAR ORDER', M, y - 8, 8.5, { bold: true, color: 'a86a00' });
     y -= 32;
     for (const line of wrap(doc.title, 21, true, W - 2 * M)) { text(line, M, y, 21, { bold: true, color: INK }); y -= 25; }
     if (doc.subtitle) { text(doc.subtitle, M, y + 5, 10, { color: SOFT }); y -= 12; }
@@ -268,11 +268,11 @@
     pages.forEach((p, i) => {
       const pg = `Page ${i + 1} of ${pages.length}`;
       p.ops.push(`${rgb(RULE)} RG 0.5 w ${M} 34 m ${W - M} 34 l S`);
-      p.ops.push(`BT /F1 7.5 Tf ${rgb(FAINT)} rg ${M} 22 Td ${pdfStr('Lighting Order · specs from manufacturer data', false)} Tj ET`);
+      p.ops.push(`BT /F1 7.5 Tf ${rgb(FAINT)} rg ${M} 22 Td ${pdfStr('Gear Order · specs from manufacturer data', false)} Tj ET`);
       p.ops.push(`BT /F2 8 Tf ${rgb(SOFT)} rg ${n(W - M - widthOf(pg, 8, true))} 22 Td ${pdfStr(pg, true)} Tj ET`);
       // The link back into the app sits in the last page's footer, so it never gets a page of its own.
       if (doc.link && i === pages.length - 1) {
-        const label = doc.linkText || 'Open this order in Lighting Order', lx = M + widthOf('Lighting Order · specs from manufacturer data', 7.5, false) + 14;
+        const label = doc.linkText || 'Open this order in Gear Order', lx = M + widthOf('Gear Order · specs from manufacturer data', 7.5, false) + 14;
         p.ops.push(`BT /F1 7.5 Tf ${rgb('1a5fd0')} rg ${n(lx)} 22 Td ${pdfStr(label, false)} Tj ET`);
         const lw = widthOf(label, 7.5, false);
         p.ops.push(`${rgb('1a5fd0')} RG 0.4 w ${n(lx)} 20.5 m ${n(lx + lw)} 20.5 l S`);
@@ -300,7 +300,7 @@
     const pagesObj = add(`<< /Type /Pages /Kids [${pageRefs.map((r) => r + ' 0 R').join(' ')}] /Count ${pageRefs.length} >>`);
     if (pagesObj !== pagesNum) throw new Error('pdf object numbering');
     const catalog = add(`<< /Type /Catalog /Pages ${pagesObj} 0 R >>`);
-    const info = add(`<< /Title ${pdfStr(doc.title)} /Producer (Lighting Order) >>`);
+    const info = add(`<< /Title ${pdfStr(doc.title)} /Producer (Gear Order) >>`);
 
     push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
     objs.forEach((o, i) => {
