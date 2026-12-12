@@ -2921,3 +2921,6 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .donerow .btn.small.donebtn:active, .modalhead .btn.small.donebtn:active { transform: scale(.97); }
 .donebtn::after { content: none; }
 .donerow { margin-bottom: 10px; }
+
+/* Beta only: label so the beta copy is never mistaken for the live app */
+.betatag { margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: #ff9f0a; color: #000; font-size: 10px; font-weight: 800; letter-spacing: .06em; vertical-align: middle; }
