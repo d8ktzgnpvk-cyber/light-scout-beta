@@ -2924,3 +2924,61 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 
 /* Beta only: label so the beta copy is never mistaken for the live app */
 .betatag { margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: #ff9f0a; color: #000; font-size: 10px; font-weight: 800; letter-spacing: .06em; vertical-align: middle; }
+
+/* ── Beta: Lighting steps / Grip categories ── */
+.tabbar { grid-template-columns: repeat(4, 1fr); }
+.gstepbar { margin: 4px 0 12px; }
+.gsb { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; }
+.garr { display: grid; place-items: center; height: 52px; border-radius: 14px; background: var(--panel); color: var(--lav); font-size: 24px; text-decoration: none; }
+.garr.off { color: var(--panel3); }
+.gcur { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #9b74ff, #7a4dff); color: #fff; text-align: left; font: inherit; cursor: pointer; min-width: 0; }
+.gstepbar.grip .gcur { background: linear-gradient(160deg, #4a68ee, #26398f); }
+.gcur .gtx { display: flex; flex-direction: column; min-width: 0; }
+.gcur small { font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; opacity: .8; }
+.gcur b { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcur b i { font-style: normal; font-size: 11px; opacity: .8; }
+.gcur em { margin-left: auto; font-style: normal; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: rgba(0, 0, 0, .25); display: grid; place-items: center; font-weight: 800; font-size: 13.5px; }
+.gdots { display: flex; gap: 5px; margin-top: 8px; }
+.gdots i { flex: 1; height: 4px; border-radius: 2px; background: var(--panel3); }
+.gdots i.d { background: var(--good); } .gdots i.o { background: var(--accent); }
+.gh1 { margin-top: 4px; }
+.gshsub { margin-left: 8px; color: var(--faint); font-size: 13px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gso { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 12px; margin-bottom: 6px; border-radius: 14px; background: var(--panel2); color: var(--text); text-decoration: none; }
+.gso.on { background: rgba(141, 99, 255, .26); outline: 1.5px solid var(--accent); }
+.gix { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; background: var(--panel3); color: #fff; }
+.gix svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gix.y { background: var(--good); color: #000; }
+.gst { display: flex; flex-direction: column; min-width: 0; } .gst b { font-size: 15.5px; } .gst small { color: var(--dim); font-size: 12.5px; margin-top: 2px; }
+.gso em { margin-left: auto; font-style: normal; color: var(--dim); font-weight: 700; }
+.ghelp { margin: 0 0 14px; padding: 14px; border-radius: 18px; background: linear-gradient(160deg, #14332e, #0b1f1d); border: 1px solid rgba(94, 234, 212, .25); }
+.ghelp.pw { background: linear-gradient(160deg, #2a1e05, #1a1303); border-color: rgba(251, 191, 36, .25); }
+.ghelp .gk { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.ghelp.pw .gk { color: var(--amber); }
+.ghelp .gt { font-weight: 750; font-size: 16px; margin: 4px 0 8px; }
+.glines { color: var(--dim); font-size: 14px; line-height: 1.55; margin-bottom: 12px; } .glines b { color: #fff; } .glines small { color: var(--faint); }
+.gbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gbtns .btn { min-height: 44px; border-radius: 999px; font-weight: 700; justify-content: center; }
+.gbtns .gadd { background: linear-gradient(160deg, #139c85, #0b5450); color: #fff; border: 0; }
+.gbtns .ghost { background: var(--panel2); color: var(--text); border: 0; }
+.gpw { display: flex; gap: 8px; margin: 4px 0 8px; } .gpw div { flex: 1; } .gpw b { font: 800 22px var(--font-round); display: block; } .gpw small { color: var(--dim); font-size: 12px; }
+.gsf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.gsf .fbtn { min-height: 44px; }
+.gpicked { margin: 8px 2px 0; font-size: 13.5px; color: var(--dim); min-height: 0; } .gpicked:empty { display: none; } .gpicked b { color: var(--lav); }
+.glink { background: none; border: 0; color: var(--faint); text-decoration: underline; font: inherit; font-size: 13.5px; padding: 6px 4px; cursor: pointer; }
+.gtype { margin: 18px 2px 8px; font-size: 12.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.gearlist .gtype:first-child { margin-top: 6px; }
+.gearrow .gico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: #111; color: var(--lav); }
+.gearrow .gico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gearrow .nm { text-transform: none; }
+.gearrow .stepper.lq.zero { border-color: var(--panel3); } .gearrow .stepper.lq.zero span { color: var(--faint); }
+.gearrow .stepper button:disabled { opacity: .3; }
+.gempty { color: var(--dim); padding: 20px 4px; }
+.gsoon { margin-top: 6px; padding: 20px; border-radius: 18px; background: var(--panel); text-align: center; color: var(--dim); line-height: 1.5; }
+.gsoon b { display: block; color: #fff; font-size: 17px; margin: 10px 0 4px; } .gsoon .gix.big { width: 52px; height: 52px; margin: 0 auto; background: linear-gradient(160deg, #4a68ee, #26398f); }
+.gsoon .gix.big svg { width: 26px; height: 26px; }
+.gfg { margin: 6px 4px 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.gopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.gopt { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--panel2); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.gopt.on { background: rgba(141, 99, 255, .28); outline: 1.5px solid var(--accent); } .gopt i { font-style: normal; color: var(--lav); font-weight: 900; }
+.gshow { width: 100%; min-height: 48px; justify-content: center; border-radius: 999px; background: linear-gradient(180deg, #9b74ff, #7a4dff); color: #fff; border: 0; font-weight: 700; margin-bottom: 6px; }
+.srchd .tag.gtag { background: rgba(94, 234, 212, .14); color: var(--teal); }

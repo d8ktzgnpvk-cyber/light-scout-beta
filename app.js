@@ -7,6 +7,170 @@ const ACCS = window.ACCESSORIES || [];
 const IMAGES = window.IMAGES || {};
 const byId = Object.fromEntries(LIGHTS.map((l) => [l.id, l]));
 const accById = Object.fromEntries(ACCS.map((a) => [a.id, a]));
+/* ---------- Lighting steps + Grip categories (beta) ----------
+   The Lighting tab walks the order a gaffer builds a list in: Lights → Accessories → Stands → Distro → Control → Power → Other.
+   Lights and Accessories are the same pages as before; the rest list general gear (data/gear.js), which orders like an
+   order's own accessories (p.acc), so saving, versions, sharing and the PDF need nothing new. */
+const LSTEPS = [
+  { k: 'lights', t: 'Lights', h: '#/' },
+  { k: 'accs', t: 'Accessories', h: '#/accessories', d: 'Modifiers and parts for your lights' },
+  { k: 'stands', t: 'Stands' }, { k: 'distro', t: 'Distro', d: 'Feeder, boxes, cable, splitters' },
+  { k: 'control', t: 'Control', d: 'Wireless DMX, dimmers, consoles' }, { k: 'power', t: 'Power', d: 'Generators, batteries, tie-in' },
+  { k: 'other', t: 'Other', d: 'Carts, globes, gel, expendables' }];
+const GSTEPS = [
+  { k: 'trucks', t: 'Trucks', d: 'Truck packages' }, { k: 'g-stands', t: 'Stands', d: 'C-stands and grip stands' }, { k: 'hardware', t: 'Hardware', d: 'Heads, arms, clamps, mounts' },
+  { k: 'rigging', t: 'Rigging', d: 'Speedrail, truss, car rigs' }, { k: 'flags', t: 'Flags & frames', d: 'Flags, nets, frames, rags, bounce' },
+  { k: 'wood', t: 'Wood & weights', d: 'Apple boxes, cribbing, sandbags' }, { k: 'g-carts', t: 'Carts & ladders' }, { k: 'g-exp', t: 'Expendables' }];
+LSTEPS.concat(GSTEPS).forEach((s) => { s.h ||= `${GSTEPS.includes(s) ? '#/grip/' : '#/gear/'}${s.k}`; });
+const GEARS = window.GEAR || [];
+const gearOf = (k) => GEARS.filter((g) => g.gear === k);
+const GEAR_ICO = {
+  stands: '<path d="M12 4v13M12 17l-6 4M12 17l6 4M12 17v4M8 4h8"/>', 'g-stands': '<path d="M9 5v14M9 19l-5 2M9 19l5 2M9 6h11"/>',
+  distro: '<path d="M8 3v5M16 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/>', control: '<path d="M4 10a11 11 0 0 1 16 0M7 13a7 7 0 0 1 10 0M10 16a3 3 0 0 1 4 0"/><circle cx="12" cy="19" r="1"/>',
+  power: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>', other: '<path d="M4 7h16l-2 12H6zM9 7V4h6v3"/>', hardware: '<path d="M6 4h6v6H6zM9 10v10M15 8l5 5-3 3-5-5"/>',
+  rigging: '<path d="M3 6h18M3 18h18M6 6l6 12 6-12"/>', flags: '<path d="M5 3v18M5 4h14v10H5"/>', wood: '<path d="M3 9h18v10H3zM3 9l3-4h12l3 4"/>',
+  'g-carts': '<path d="M3 5h3l3 10h10M9 19a1.5 1.5 0 1 0 0 .1M17 19a1.5 1.5 0 1 0 0 .1M8 11h12"/>', 'g-exp': '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>', trucks: '<path d="M2 7h12v9H2zM14 10h4l3 3v3h-7M6 18a2 2 0 1 0 0 .1M17 18a2 2 0 1 0 0 .1"/>' };
+const gearIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GEAR_ICO[k] || GEAR_ICO.other}</svg>`;
+// How much of each step the active order already holds.
+function stepCount(k, p = activePkg()) {
+  if (!p) return 0;
+  if (k === 'lights') return p.items.reduce((t, it) => t + (byId[it.id] ? it.qty : 0), 0);
+  if (k === 'accs') return p.items.reduce((t, it) => t + (it.acc || []).length, 0) + (p.acc || []).filter((a) => accById[a] && !accById[a].gearItem).length;
+  return (p.acc || []).filter((a) => accById[a]?.gear === k).length;
+}
+// The step bar: ‹ Step 3 of 7 · Stands › — never scrolls sideways; the middle opens every step in a pull-up.
+function stepBarHtml(grip, cur) {
+  const S = grip ? GSTEPS : LSTEPS, i = Math.max(0, S.findIndex((s) => s.k === cur)), s = S[i], n = stepCount(s.k);
+  const arr = (j, ch, lab) => (S[j] ? `<a class="garr" href="${S[j].h}" aria-label="${lab}: ${esc(S[j].t)}">${ch}</a>` : `<span class="garr off" aria-hidden="true">${ch}</span>`);
+  return `<div class="gstepbar${grip ? ' grip' : ''}"><div class="gsb">${arr(i - 1, '‹', 'Back')}
+    <button type="button" class="gcur" data-gs="${grip ? 'grip' : 'light'}" data-cur="${s.k}" aria-haspopup="dialog"><span class="gtx"><small>${grip ? 'Category' : `Step ${i + 1} of ${S.length}`}</small><b>${esc(s.t)} <i aria-hidden="true">▾</i></b></span>${n ? `<em>${n}</em>` : ''}</button>
+    ${arr(i + 1, '›', 'Next')}</div>
+    ${grip ? '' : `<div class="gdots" aria-hidden="true">${S.map((x, j) => `<i class="${j === i ? 'o' : stepCount(x.k) ? 'd' : ''}"></i>`).join('')}</div>`}</div>`;
+}
+function openStepsSheet(grip, cur) {
+  const S = grip ? GSTEPS : LSTEPS, P = activePkg();
+  const el = document.createElement('div'); el.className = 'sheetwrap';
+  el.innerHTML = `<div class="sheet" role="dialog" aria-label="${grip ? 'Grip categories' : 'Build steps'}"><div class="sheethead"><b>${grip ? 'Grip' : 'Build steps'}</b><small class="gshsub">${P ? esc(fullTitle(P)) : ''}</small><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    ${S.map((s, j) => { const n = stepCount(s.k); return `<a class="gso${s.k === cur ? ' on' : ''}" href="${s.h}"><span class="gix${n ? ' y' : ''}">${n ? '✓' : grip ? gearIco(s.k) : j + 1}</span><span class="gst"><b>${grip ? '' : `${j + 1} · `}${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><em>${n || ''}</em></a>`; }).join('')}</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('open'));
+  const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
+  el.onclick = (e) => { if (e.target === el || e.target.closest('[data-s="close"]') || e.target.closest('a.gso')) close(); };
+}
+function bindStepBar(view) { view.querySelectorAll('[data-gs]').forEach((b) => { b.onclick = () => openStepsSheet(b.dataset.gs === 'grip', b.dataset.cur); }); }
+
+/* Helpers: suggestions read from the order's lights. Nothing is added until "Add all". */
+const lightsIn = (p) => (p ? p.items.filter((it) => byId[it.id] && it.qty > 0).map((it) => ({ l: byId[it.id], n: it.qty })) : []);
+const pinOf = (l) => { const m = (l.mount || []).join(' '); return /junior/i.test(m) ? 'junior' : /baby/i.test(m) ? 'baby' : ''; };
+function standFor(l) {
+  const pin = pinOf(l), kg = +l.headKg || 0;
+  if (pin === 'junior' || kg > 14) return kg > 36 ? 'g-wide-base' : kg > 25 ? 'g-hi-roller' : 'g-combo-3r';
+  return kg && kg <= 5 ? 'g-kit-stand' : 'g-beefy-baby';
+}
+function gearSuggest(k, p) {
+  const L = lightsIn(p); if (!L.length) return null;
+  const add = new Map(), lines = [], put = (id, n) => add.set(id, (add.get(id) || 0) + n), nm = (id) => accById[id].name;
+  if (k === 'stands') {
+    L.forEach(({ l, n }) => { const s = standFor(l), pin = pinOf(l); put(s, n); lines.push(`${n} × ${esc(l.model)} <small>(${pin || 'no pin listed'}${l.headKg ? `, ${l.headKg} kg` : ''})</small> → <b>${esc(nm(s))}</b>`); });
+    const st = [...add.values()].reduce((t, v) => t + v, 0); put('g-sand-25', st); lines.push(`+ <b>${st} sandbags</b>, one per stand`);
+    return { title: `A stand for each light`, lines, add };
+  }
+  const amps = L.reduce((t, { l, n }) => t + ampsOf(l) * n, 0), kw = L.reduce((t, { l, n }) => t + drawW(l) * n, 0) / 1000;
+  if (k === 'distro') {
+    let small = 0;
+    L.forEach(({ l, n }) => { const a = ampsOf(l); if (a > 60) { put('g-b100-50', n); lines.push(`${n} × ${esc(l.model)} <small>(${a.toFixed(0)} A)</small> → <b>100 A Bates 50′</b>`); }
+      else if (a > 20) { put('g-b60-50', n); lines.push(`${n} × ${esc(l.model)} <small>(${a.toFixed(0)} A)</small> → <b>60 A Bates 50′</b>`); }
+      else { put('g-st-25', n); small += n; } });
+    if (small) lines.push(`${small} small light${small === 1 ? '' : 's'} → <b>${small} × stinger 25′</b>`);
+    if (amps > 100) { put('g-cam-20-100', 1); put('g-spider-400', 1); lines.push(`${amps.toFixed(0)} A total → <b>Camlock feeder 2/0 100′</b> + <b>400 A spider box</b>`); }
+    else if (amps > 20) { put('g-lunch-100', 1); put('g-b100-50', 1); lines.push(`${amps.toFixed(0)} A total → <b>lunch box</b> on a <b>100 A Bates</b> run`); }
+    return { title: `Distro for ${amps.toFixed(0)} A`, lines, add, kw, amps };
+  }
+  if (k === 'power') {
+    const g = amps <= 16 ? '' : amps <= 50 ? 'g-gen-7k' : amps <= 350 ? 'g-tow-400' : amps <= 550 ? 'g-tow-600' : amps <= 900 ? 'g-tow-1000' : 'g-tow-1400';
+    if (g) put(g, 1);
+    lines.push(g ? `Suggested: <b>${esc(nm(g))}</b>` : 'A single 20 A house circuit can carry this order.');
+    return { title: 'Power plan · 120 V', lines, add, kw, amps, power: true, over: L.filter(({ l }) => ampsOf(l) > 20).reduce((t, { n }) => t + n, 0) };
+  }
+  if (k === 'control') {
+    const dmx = L.filter(({ l }) => (l.control || []).some((c) => /dmx/i.test(c)));
+    const need = dmx.filter(({ l }) => !(l.control || []).some((c) => /crmx|wireless dmx$|^wireless dmx|multiverse/i.test(c) && !/option/i.test(c)));
+    const rx = need.reduce((t, { n }) => t + n, 0);
+    if (!dmx.length) return null;
+    put('g-crmx-tx', 1); lines.push(`<b>1 × CRMX transmitter</b> for ${dmx.reduce((t, { n }) => t + n, 0)} DMX lights`);
+    if (rx) { put('g-crmx-rx', rx); need.forEach(({ l, n }) => lines.push(`${n} × ${esc(l.model)} has no built-in wireless → <b>receiver</b>`)); }
+    return { title: 'Wireless DMX', lines, add };
+  }
+  return null;
+}
+const GX = { q: {}, f: {}, hide: {} };
+const TABLAST = { lit: '#/', grip: '#/grip' };
+function renderGear(view, r) {
+  const grip = r.grip, k = r.step, S = grip ? GSTEPS : LSTEPS, st = S.find((s) => s.k === k) || S[0];
+  const all = gearOf(st.k), types = [...new Set(all.map((g) => g.type))];
+  const P = activePkg(), sug = !grip && !GX.hide[k] ? gearSuggest(k, P) : null;
+  const helpHtml = () => {
+    if (!sug) return '';
+    const card = sug.power ? `<div class="gpw"><div><b>${sug.kw.toFixed(1)}</b><small>kW total</small></div><div><b>${sug.amps.toFixed(0)}</b><small>amps</small></div><div><b>${sug.over}</b><small>over 20 A</small></div></div>` : '';
+    return `<div class="ghelp${sug.power ? ' pw' : ''}"><div class="gk">For ${esc(pkgTitle(P))} · ${lightsIn(P).reduce((t, x) => t + x.n, 0)} lights</div><div class="gt">${sug.power ? sug.title : `Suggested: ${sug.title.toLowerCase()}`}</div>${card}
+      <div class="glines">${sug.lines.map((x) => `<div>${x}</div>`).join('')}</div>
+      ${sug.add.size ? `<div class="gbtns"><button type="button" class="btn gadd" data-gh="add">Add all</button><button type="button" class="btn ghost" data-gh="hide">I'll pick myself</button></div>` : ''}</div>`;
+  };
+  const rowHtml = (g) => { const n = looseCount(P, g.id), nm = esc(g.name);
+    return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(g.gear)}</span>
+      <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div>${g.meta ? `<div class="meta">${esc(g.meta)}</div>` : ''}</div>
+      <span class="qcol"><span class="stepper sm lq${n ? '' : ' zero'}" data-g="${g.id}"><button type="button" data-gd="-1" aria-label="One less ${nm}"${n ? '' : ' disabled'}>−</button><span>${n}</span><button type="button" data-gd="1" aria-label="One more ${nm}">+</button></span></span></div></div>`; };
+  const listHtml = () => {
+    const q = (GX.q[k] || '').trim().toLowerCase().split(/\s+/).filter(Boolean), f = GX.f[k] || [];
+    const rows = all.filter((g) => (!f.length || f.includes(g.type)) && q.every((w) => `${g.name} ${g.meta} ${g.type}`.toLowerCase().includes(w)));
+    if (!rows.length) return `<p class="gempty">${all.length ? 'Nothing matches. Try another word or clear the filters.' : ''}</p>`;
+    return `<div class="ptable"><section class="loosegrp gearlist">${types.filter((t) => rows.some((g) => g.type === t)).map((t) => `<h3 class="gtype">${esc(t)}</h3>${rows.filter((g) => g.type === t).map(rowHtml).join('')}`).join('')}</section></div>`;
+  };
+  const pickedHtml = () => { const f = GX.f[k] || []; return f.length ? `Showing <b>${f.map(esc).join('</b>, <b>')}</b> <button type="button" class="glink" data-gf="clear">Clear</button>` : ''; };
+  const trucks = k === 'trucks' ? `<div class="gsoon"><span class="gix big">${gearIco('trucks')}</span><b>Truck packages are next</b><p>Starter 1-, 3- and 5-ton grip trucks built from real rental lists, which you can duplicate, edit and save as your own. Meanwhile, every grip category is ready: tap the bar above.</p></div>` : '';
+  view.innerHTML = `${stepBarHtml(grip, st.k)}<h1 class="axh1 gh1">${esc(st.t)}</h1>
+    ${trucks || `<div id="ghelp">${helpHtml()}</div>
+    <div class="gsf"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Search ${esc(st.t.toLowerCase())}" value="${esc(GX.q[k] || '')}" autocomplete="off" enterkeyhint="search"></label>
+      <button type="button" class="fbtn" data-gf="open" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${(GX.f[k] || []).length ? ` <span class="countpill">${GX.f[k].length}</span>` : ''}</button></div>
+    <div class="gpicked" id="gpicked">${pickedHtml()}</div>
+    <div id="glist">${listHtml()}</div>`}`;
+  bindStepBar(view);
+  const refresh = () => { const y = scrollY; renderGear(view, r); scrollTo(0, y); };
+  const q = $('#gq'); if (q) q.oninput = () => { GX.q[k] = q.value; $('#glist').innerHTML = listHtml(); };
+  view.onclick = (e) => {
+    const b = e.target.closest('[data-gd]');
+    if (b) { const id = b.closest('[data-g]').dataset.g, d = +b.dataset.gd, p = activePkg(); if (!p) { chooseActivePkg(); return; }
+      if (d < 0 && !looseCount(p, id)) return;
+      const first = d > 0 && !looseCount(p, id);
+      stepAccTo(id, '', d); if (first) toast(`${accById[id].name} added to ${pkgTitle(p)}`, true); refresh(); return; }
+    const h = e.target.closest('[data-gh]');
+    if (h && h.dataset.gh === 'hide') { GX.hide[k] = true; refresh(); return; }
+    if (h && h.dataset.gh === 'add' && sug) { const p = activePkg(); if (!p) { chooseActivePkg(); return; }
+      let t = 0; sug.add.forEach((n, id) => { for (let i = 0; i < n; i++) p.acc = [...(p.acc || []), id]; t += n; });
+      touchPkg(p); tick(); toast(`Added ${t} item${t === 1 ? '' : 's'} to ${pkgTitle(p)}`); GX.hide[k] = true; refresh(); return; }
+    const f = e.target.closest('[data-gf]');
+    if (f && f.dataset.gf === 'clear') { GX.f[k] = []; refresh(); return; }
+    if (f && f.dataset.gf === 'open') openGearFilter(k, types, all, refresh);
+  };
+}
+function openGearFilter(k, types, all, done) {
+  let sel = new Set(GX.f[k] || []);
+  const el = document.createElement('div'); el.className = 'sheetwrap';
+  const count = () => all.filter((g) => !sel.size || sel.has(g.type)).length;
+  const paint = () => { el.innerHTML = `<div class="sheet" role="dialog" aria-label="Filter"><div class="sheethead"><b>Filter</b><button type="button" class="glink" data-x="clear">Clear all</button><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    <div class="gfg">Type</div><div class="gopts">${types.map((t) => `<button type="button" class="gopt${sel.has(t) ? ' on' : ''}" data-t="${esc(t)}" aria-pressed="${sel.has(t)}"><span>${esc(t)}</span>${sel.has(t) ? '<i>✓</i>' : ''}</button>`).join('')}</div>
+    <button type="button" class="btn gshow" data-x="show">Show ${count()} item${count() === 1 ? '' : 's'}</button></div>`; };
+  paint(); document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('open'));
+  const close = (apply) => { if (apply) { GX.f[k] = [...sel]; done(); } el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
+  el.onclick = (e) => {
+    if (e.target === el || e.target.closest('[data-s="close"]')) { close(true); return; }
+    const o = e.target.closest('[data-t]'); if (o) { const t = o.dataset.t; sel.has(t) ? sel.delete(t) : sel.add(t); paint(); el.classList.add('open'); return; }
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'clear') { sel = new Set(); paint(); el.classList.add('open'); } else close(true);
+  };
+}
+
 const MAX_CMP = 6;
 // Accessories tab state (see the Accessories tab section): light, package, where to return, the draft of picks, filters.
 const AX = { lid: '', pid: '', q: '', fit: [], brand: [], grp: [], kind: [], fav: false, famSel: {}, limit: 60, cur: '#/accessories' };
@@ -1067,20 +1231,23 @@ function accPkHtml(a) {
 }
 // The package's Accessories section: chips (read-only) or rows with steppers (editable).
 function looseHtml(p, editable) {
-  const t = [...accTally({ acc: p.acc || [] })]; if (!t.length) return '';
-  return `<div class="ptable"><section class="srcgrp loosegrp"><h3 class="srchd"><span class="tag accsrc">Accessories</span><small>Not assigned to a light</small></h3>
-    ${editable ? `<div class="looserows">${t.map(([aid, n]) => { const a = accById[aid], nm = esc(a.name);
-      // Same row as a light above it: photo, name and type, and the tall + n − stepper on the right.
-      return `<div class="pitem pv slim looserow"><div class="rowfg"><a class="pi" href="#/acc/${aid}"><img loading="lazy" src="${esc(imgOf(aid))}" alt=""></a>
-        <div class="pbody"><div class="nmrow"><span class="nmwrap"><a class="nm" href="#/acc/${aid}">${esc(a.name)}</a></span></div><div class="meta">${esc(a.brand)} · ${esc(a.type)}</div></div>
-        <span class="qcol"><span class="tstep" data-acc="${aid}" data-lid="" data-pid="${p.id}"><span class="stepper sm lq"><button type="button" data-act="tdec" aria-label="One less ${nm}">−</button><span>${n}</span><button type="button" data-act="tinc" aria-label="One more ${nm}">+</button></span></span></span></div></div>`; }).join('')}</div>`
-      : `<div class="pitem loose">${accRowsHtml({ acc: p.acc }, false, true)}</div>`}</section></div>`;
+  const all = [...accTally({ acc: p.acc || [] })]; if (!all.length) return '';
+  // Same row as a light above it: photo (or the gear icon), name and type, and the tall + n − stepper on the right.
+  const row = ([aid, n]) => { const a = accById[aid], nm = esc(a.name), g = a.gearItem;
+    return `<div class="pitem pv slim looserow${g ? ' gearrow' : ''}"><div class="rowfg">${g ? `<span class="pi gico">${gearIco(a.gear)}</span>` : `<a class="pi" href="#/acc/${aid}"><img loading="lazy" src="${esc(imgOf(aid))}" alt=""></a>`}
+      <div class="pbody"><div class="nmrow"><span class="nmwrap">${g ? `<span class="nm">${nm}</span>` : `<a class="nm" href="#/acc/${aid}">${nm}</a>`}</span></div><div class="meta">${esc(g ? a.meta || a.type : `${a.brand} · ${a.type}`)}</div></div>
+      <span class="qcol"><span class="tstep" data-acc="${aid}" data-lid="" data-pid="${p.id}"><span class="stepper sm lq"><button type="button" data-act="tdec" aria-label="One less ${nm}">−</button><span>${n}</span><button type="button" data-act="tinc" aria-label="One more ${nm}">+</button></span></span></span></div></div>`; };
+  const sec = (label, sub, rows) => `<section class="srcgrp loosegrp"><h3 class="srchd"><span class="tag accsrc${sub === null ? ' gtag' : ''}">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</h3>
+    ${editable ? `<div class="looserows">${rows.map(row).join('')}</div>` : `<div class="pitem loose">${accRowsHtml({ acc: rows.flatMap(([a, n]) => Array(n).fill(a)) }, false, true)}</div>`}</section>`;
+  const acc = all.filter(([a]) => !accById[a].gearItem);
+  const steps = LSTEPS.concat(GSTEPS).map((s) => [s, all.filter(([a]) => accById[a].gear === s.k)]).filter(([, r]) => r.length);
+  return `<div class="ptable">${acc.length ? sec('Accessories', 'Not assigned to a light', acc) : ''}${steps.map(([s, r]) => sec(GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, null, r)).join('')}</div>`;
 }
 // End of the package page: every accessory once, with its total across the package and the lights it's on.
 // Read-only (quantities change on each light's panel); grouped by type like the PDF's "Accessory totals".
 function pkgAccSumHtml(p) {
   const m = new Map(), on = new Map();
-  [...p.items.filter((it) => byId[it.id]), { acc: p.acc || [] }].forEach((it) => accTally(it).forEach((n, a) => {
+  [...p.items.filter((it) => byId[it.id]), { acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }].forEach((it) => accTally(it).forEach((n, a) => {
     m.set(a, (m.get(a) || 0) + n); if (it.id) { if (!on.has(a)) on.set(a, []); on.get(a).push(byId[it.id].model); } }));
   if (!m.size) return '';
   const rows = [...m].map(([a, n]) => ({ a, n, x: accById[a] })).sort((u, v) => (u.x.type || '').localeCompare(v.x.type || '') || accBrandName(u.x).localeCompare(accBrandName(v.x)));
@@ -1145,7 +1312,7 @@ function pkgMenu(btn) {
 }
 
 function syncChrome() {
-  $('#cmpBadge').textContent = CMP.length || '';
+  const cb = $('#cmpBadge'); if (cb) cb.textContent = CMP.length || '';
   const ap = activePkg(), chip = $('#actPkg');
   chip.innerHTML = ap ? `<span class="apl">Adding to</span>${projOf(ap) ? `<span class="apj">${esc(projTitle(projById(projOf(ap))))}</span><span class="aps">›</span>` : ''}<b>${esc(pkgTitle(ap))}</b><span class="apc">▾</span>`
     : `<span class="apl">${PKGS.list.length ? 'Choose an order' : 'No order yet'}</span><span class="apc">▾</span>`;
@@ -1196,6 +1363,8 @@ function currentRoute(hash = location.hash) {
   if (a === 'light' && byId[b]) return { name: 'detail', id: b };
   if (a === 'acc' && accById[b]) return { name: 'acc', id: b };
   if (a === 'accessories') return { name: 'accs', lid: byId[b] ? b : '', pid: parts[2] && pkgById(parts[2]) ? parts[2] : '' };
+  if (a === 'gear') return { name: 'gear', grip: false, step: LSTEPS.some((s) => s.k === b && s.k !== 'lights' && s.k !== 'accs') ? b : 'stands' };
+  if (a === 'grip') return { name: 'gear', grip: true, step: GSTEPS.some((s) => s.k === b) ? b : 'trucks' };
   if (a === 'compare' && b === 'photometrics') return { name: 'cphoto' };
   if (a === 'compare') return { name: 'compare' };
   if (a === 'account') return { name: 'account' };
@@ -1233,7 +1402,7 @@ function trackHistory() {
   try { sessionStorage.setItem('ls.hist', JSON.stringify(HIST)); } catch { /* private mode */ }
 }
 function routeLabel(r) {
-  return { home: 'Home', favs: 'Favorites', accs: 'Accessories', catalog: 'Lights', detail: r.id && byId[r.id] ? byId[r.id].model : 'Light', acc: r.id && accById[r.id] ? accById[r.id].name : 'Accessory', photo: 'Photometrics', compare: 'Compare', cphoto: 'Compare photometrics', package: 'Projects', pkgedit: r.id && pkgById(r.id) ? pkgTitle(pkgById(r.id)) : 'Order', shared: 'Shared order', account: 'Account',
+  return { gear: (r.grip ? GSTEPS : LSTEPS).find((s) => s.k === r.step)?.t || 'Gear', home: 'Home', favs: 'Favorites', accs: 'Accessories', catalog: 'Lights', detail: r.id && byId[r.id] ? byId[r.id].model : 'Light', acc: r.id && accById[r.id] ? accById[r.id].name : 'Accessory', photo: 'Photometrics', compare: 'Compare', cphoto: 'Compare photometrics', package: 'Projects', pkgedit: r.id && pkgById(r.id) ? pkgTitle(pkgById(r.id)) : 'Order', shared: 'Shared order', account: 'Account',
     project: r.id && projById(r.id) ? projTitle(projById(r.id)) : 'Project', version: `Version ${r.n}`, vdiff: 'Compare versions' }[r.name];
 }
 const pkgParent = (p) => (p && projOf(p) ? `#/project/${projOf(p)}` : '#/package');
@@ -1285,11 +1454,16 @@ function render() {
   const gated = needsLogin() && r.name !== 'shared';
   document.body.classList.toggle('gated', gated);
   if (gated) { renderAccount(view, r, true); syncChrome(); window.scrollTo(0, 0); lastRouteKey = key; return; }
-  ({ home: renderHome, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
+  ({ home: renderHome, gear: renderGear, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
   // Any package screen (opened from a project or from the tab) lights up the Packages tab.
   const inCur = ['pkgedit', 'version', 'vdiff'].includes(r.name);
-  const tabOf = inCur ? 'pkgedit' : ({ accs: 'accs', catalog: 'lights', detail: 'lights', acc: 'lights', photo: 'lights', compare: 'compare', cphoto: 'compare', package: 'package', pkgedit: 'package', shared: 'package', account: '', favs: '', home: '', project: 'package', version: 'package', vdiff: 'package' })[r.name];
+  const tabOf = inCur ? 'pkgedit' : r.name === 'gear' ? (r.grip ? 'grip' : 'lights') : ({ accs: 'lights', catalog: 'lights', detail: 'lights', acc: 'lights', photo: 'lights', compare: 'lights', cphoto: 'lights', package: 'package', pkgedit: 'package', shared: 'package', account: '', favs: '', home: '', project: 'package', version: 'package', vdiff: 'package' })[r.name];
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tabOf));
+  bindStepBar(view);
+  // Lighting and Grip tabs reopen the step / category you were last on.
+  if (r.name === 'catalog' || (r.name === 'accs' && !r.lid) || (r.name === 'gear' && !r.grip)) TABLAST.lit = key;
+  if (r.name === 'gear' && r.grip) TABLAST.grip = key;
+  const lt = $('#litTab'), gt = $('#gripTab'); if (lt) lt.href = r.name === 'catalog' ? '#/' : TABLAST.lit; if (gt) gt.href = TABLAST.grip;
   syncChrome();
   window.scrollTo(0, scrollMem[key] || 0);
   lastRouteKey = key;
@@ -1485,7 +1659,7 @@ const bigNum = (txt) => esc(txt).replace(/\s+([^\s\d][^\s]*)$/, ' <span class="u
 const TIER_SHORT = { 1: '150–300W', 2: '650W–1K', 3: '2K · 575W HMI', 4: '5K · 1.2K HMI', 5: '2.5–4K HMI', 6: '6–18K HMI' };
 const tierIco = (n) => `<svg class="tierico" viewBox="0 0 44 24" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((i) => { const h = 6 + i * 3.4; return `<rect x="${2 + i * 7}" y="${22 - h}" width="5" height="${h}" rx="1.6" class="${i < n ? 'f' : ''}"/>`; }).join('')}</svg>`;
 function renderCatalog(view) {
-  view.innerHTML = `
+  view.innerHTML = `${stepBarHtml(false, 'lights')}
     <div class="searchrow">
       <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="q" type="search" placeholder="Search lights…" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label>
@@ -3943,7 +4117,7 @@ function openAccTab(lid, pid = '') {
 // Rows for the current light and filters: { a, tier, hot, ways }. Also returns what the chip rows should offer.
 function axRows() {
   const l = byId[AX.lid];
-  let rows = l ? fitList(l) : ACCS.filter((a) => !isAddon(a)).map((a) => ({ a, tier: null, hot: '', ways: [] }));
+  let rows = l ? fitList(l) : ACCS.filter((a) => !isAddon(a) && !a.gearItem).map((a) => ({ a, tier: null, hot: '', ways: [] }));
   if (l) rows = rows.filter((r) => !r.hot); // never offer what can't take the light's heat
   if (l && AX.fit.length) rows = rows.filter((r) => AX.fit.some((k) => (k === 'made' ? r.tier === 0 : k === 'own' ? r.a.brand === l.brand : k === 'fits' ? r.tier === 1 || r.tier === 2 : r.tier === 3)));
   const ws = AX.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -4138,7 +4312,7 @@ function renderAccs(view, r) {
     ? `<div class="axscopew"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)}</b><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span><i aria-hidden="true">▾</i></button><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
     : `<div class="axscopew"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras</b><small>Not on a light · tap to pick a light</small></span><i aria-hidden="true">▾</i></button></div>`;
   view.innerHTML = `
-    ${l ? `<div class="pinhead axbackpin">${backBtn()}</div>` : ''}
+    ${l ? `<div class="pinhead axbackpin">${backBtn()}</div>` : ''}${stepBarHtml(false, 'accs')}
     <h1 class="axh1">Accessories</h1>
     ${scope}
     <p class="axhelp">Quantities are totals for the order. Changes save as you tap.</p>
