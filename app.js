@@ -1471,7 +1471,7 @@ function render() {
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tabOf));
   bindStepBar(view);
   // Lighting and Grip tabs reopen the step / category you were last on.
-  if (r.name === 'catalog' || (r.name === 'accs' && !r.lid) || (r.name === 'gear' && !r.grip)) TABLAST.lit = key;
+  if (r.name === 'catalog' || (r.name === 'accs' && r.lid) || (r.name === 'gear' && !r.grip)) TABLAST.lit = key; // never back to the bare Order-extras view
   if (r.name === 'gear' && r.grip) TABLAST.grip = key;
   const lt = $('#litTab'), gt = $('#gripTab'); if (lt) lt.href = r.name === 'catalog' ? '#/' : TABLAST.lit; if (gt) gt.href = TABLAST.grip;
   syncChrome();
