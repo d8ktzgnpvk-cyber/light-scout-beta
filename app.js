@@ -39,6 +39,7 @@ const gearIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GEAR_ICO[g
 // How much of each step the active order already holds.
 function stepCount(k, p = activePkg()) {
   if (!p) return 0;
+  if (k === 'trucks') return (p.trucks || []).reduce((t, x) => t + x.q, 0);
   if (k === 'lights') return p.items.reduce((t, it) => t + (byId[it.id] ? it.qty : 0), 0);
   if (k === 'accs') return p.items.reduce((t, it) => t + (it.acc || []).length, 0) + (p.acc || []).filter((a) => accById[a] && !accById[a].gearItem).length;
   return (p.acc || []).filter((a) => accById[a]?.gear === k).length;
@@ -60,6 +61,7 @@ function openStepsSheet(grip, cur) {
   const S = grip ? GSTEPS : LSTEPS, P = activePkg();
   const el = document.createElement('div'); el.className = 'sheetwrap';
   el.innerHTML = `<div class="sheet" role="dialog" aria-label="${grip ? 'Grip categories' : 'Build steps'}"><div class="sheethead"><b>${grip ? 'Grip' : 'Build steps'}</b><small class="gshsub">${P ? esc(fullTitle(P)) : ''}</small><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    ${grip ? '' : `<a class="gso gkits" href="#/kits"><span class="gix">${gearIco('kit')}</span><span class="gst"><b>Start from a kit or truck</b><small>HMI kit, tungsten kit, electric and G&E trucks</small></span><em>›</em></a>`}
     ${S.map((s, j) => { const n = stepCount(s.k); return `<a class="gso${s.k === cur ? ' on' : ''}" href="${stepHref(s)}"><span class="gix${n ? ' y' : ''}">${n ? '✓' : grip ? gearIco(s.k) : j + 1}</span><span class="gst"><b>${grip ? '' : `${j + 1} · `}${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><em>${n || ''}</em></a>`; }).join('')}</div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
@@ -714,9 +716,12 @@ function deleteProject(j, withPkgs) {
   savePkgs();
 }
 
+// Trucks and kits in an order: [{ k: package id, name, q: how many, c: [[light or gear id, qty], …] }]. The contents are a
+// copy taken when it was added, so later edits to the package don't change orders already made.
+const cleanTrucks = (a) => (Array.isArray(a) ? a : []).filter((t) => t && Array.isArray(t.c)).map((t) => ({ k: String(t.k || ''), name: String(t.name || 'Package'), q: Math.max(1, t.q | 0), c: t.c.filter((x) => Array.isArray(x) && (byId[x[0]] || accById[x[0]])).map(([id, n]) => [id, Math.max(1, n | 0)]) }));
 function createPkg(name = '', from = null, project = lastProj()) {
   const now = Date.now();
-  const p = { id: newPkgId(), name, notes: from ? from.notes || '' : '', items: from ? clone(from.items) : [], acc: from?.acc ? [...from.acc] : [], project, versions: [], shares: [], created: now, updated: now };
+  const p = { id: newPkgId(), name, notes: from ? from.notes || '' : '', items: from ? clone(from.items) : [], acc: from?.acc ? [...from.acc] : [], trucks: cleanTrucks(from?.trucks), project, versions: [], shares: [], created: now, updated: now };
   PKGS.list.push(p); if (project) setLastProj(project); savePkgs(); return p;
 }
 
@@ -724,8 +729,8 @@ function createPkg(name = '', from = null, project = lastProj()) {
    numbered copy of it (v1, v2, …), made by "Save as vN" or when the order is sent. Versions are read-only:
    they can be viewed, compared and restored into the draft, and numbers only go up (no branches). */
 // `acc` = accessories in the package that aren't on a particular light (its "Accessories" section).
-const snapOf = (p) => ({ items: clone(p.items), notes: p.notes || '', acc: [...(p.acc || [])] });
-const sameSnap = (a, b) => JSON.stringify([a.items, a.notes || '', a.acc || []]) === JSON.stringify([b.items, b.notes || '', b.acc || []]);
+const snapOf = (p) => ({ items: clone(p.items), notes: p.notes || '', acc: [...(p.acc || [])], trucks: clone(p.trucks || []) });
+const sameSnap = (a, b) => JSON.stringify([a.items, a.notes || '', a.acc || [], a.trucks || []]) === JSON.stringify([b.items, b.notes || '', b.acc || [], b.trucks || []]);
 const lastVer = (p) => p.versions[p.versions.length - 1] || null;
 // The draft is always measured against the newest version, the same on every device.
 const baseVer = (p) => lastVer(p);
@@ -744,7 +749,7 @@ function saveVersion(p, label = '') {
 // Copy a version into the draft.
 function loadVersion(p, n) {
   const V = p.versions.find((v) => v.n === n); if (!V) return;
-  p.items = clone(V.items).filter((it) => byId[it.id]); p.notes = V.notes || ''; p.acc = (V.acc || []).filter((a) => accById[a]);
+  p.items = clone(V.items).filter((it) => byId[it.id]); p.notes = V.notes || ''; p.acc = (V.acc || []).filter((a) => accById[a]); p.trucks = cleanTrucks(V.trucks);
   touchPkg(p);
 }
 // Restore an older version into the draft. Draft changes not in any version are saved as one first,
@@ -1374,7 +1379,10 @@ function currentRoute(hash = location.hash) {
   if (a === 'acc' && accById[b]) return { name: 'acc', id: b };
   if (a === 'accessories') return { name: 'accs', lid: byId[b] ? b : '', pid: parts[2] && pkgById(parts[2]) ? parts[2] : '' };
   if (a === 'gear') return { name: 'gear', grip: false, step: LSTEPS.some((s) => s.k === b && s.k !== 'lights' && s.k !== 'accs') ? b : 'stands' };
+  if (a === 'grip' && (b || 'trucks') === 'trucks') return { name: 'trucks', grip: true };
   if (a === 'grip') return { name: 'gear', grip: true, step: GSTEPS.some((s) => s.k === b) ? b : 'trucks' };
+  if (a === 'kits') return { name: 'trucks', grip: false };
+  if (a === 'truck' && b) return { name: 'truck', id: b };
   if (a === 'compare' && b === 'photometrics') return { name: 'cphoto' };
   if (a === 'compare') return { name: 'compare' };
   if (a === 'account') return { name: 'account' };
@@ -1412,7 +1420,7 @@ function trackHistory() {
   try { sessionStorage.setItem('ls.hist', JSON.stringify(HIST)); } catch { /* private mode */ }
 }
 function routeLabel(r) {
-  return { gear: (r.grip ? GSTEPS : LSTEPS).find((s) => s.k === r.step)?.t || 'Gear', home: 'Home', favs: 'Favorites', accs: 'Accessories', catalog: 'Lights', detail: r.id && byId[r.id] ? byId[r.id].model : 'Light', acc: r.id && accById[r.id] ? accById[r.id].name : 'Accessory', photo: 'Photometrics', compare: 'Compare', cphoto: 'Compare photometrics', package: 'Projects', pkgedit: r.id && pkgById(r.id) ? pkgTitle(pkgById(r.id)) : 'Order', shared: 'Shared order', account: 'Account',
+  return { trucks: r.grip ? 'Trucks & kits' : 'Kits & trucks', truck: truckById(r.id)?.name || 'Package', gear: (r.grip ? GSTEPS : LSTEPS).find((s) => s.k === r.step)?.t || 'Gear', home: 'Home', favs: 'Favorites', accs: 'Accessories', catalog: 'Lights', detail: r.id && byId[r.id] ? byId[r.id].model : 'Light', acc: r.id && accById[r.id] ? accById[r.id].name : 'Accessory', photo: 'Photometrics', compare: 'Compare', cphoto: 'Compare photometrics', package: 'Projects', pkgedit: r.id && pkgById(r.id) ? pkgTitle(pkgById(r.id)) : 'Order', shared: 'Shared order', account: 'Account',
     project: r.id && projById(r.id) ? projTitle(projById(r.id)) : 'Project', version: `Version ${r.n}`, vdiff: 'Compare versions' }[r.name];
 }
 const pkgParent = (p) => (p && projOf(p) ? `#/project/${projOf(p)}` : '#/package');
@@ -1464,15 +1472,15 @@ function render() {
   const gated = needsLogin() && r.name !== 'shared';
   document.body.classList.toggle('gated', gated);
   if (gated) { renderAccount(view, r, true); syncChrome(); window.scrollTo(0, 0); lastRouteKey = key; return; }
-  ({ home: renderHome, gear: renderGear, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
+  ({ home: renderHome, trucks: renderTrucks, truck: renderTruck, gear: renderGear, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
   // Any package screen (opened from a project or from the tab) lights up the Packages tab.
   const inCur = ['pkgedit', 'version', 'vdiff'].includes(r.name);
-  const tabOf = inCur ? 'pkgedit' : r.name === 'gear' ? (r.grip ? 'grip' : 'lights') : ({ accs: 'lights', catalog: 'lights', detail: 'lights', acc: 'lights', photo: 'lights', compare: 'lights', cphoto: 'lights', package: 'package', pkgedit: 'package', shared: 'package', account: '', favs: '', home: '', project: 'package', version: 'package', vdiff: 'package' })[r.name];
+  const tabOf = inCur ? 'pkgedit' : r.name === 'trucks' ? (r.grip ? 'grip' : 'lights') : r.name === 'truck' ? (truckById(r.id)?.dept === 'grip' ? 'grip' : 'lights') : r.name === 'gear' ? (r.grip ? 'grip' : 'lights') : ({ accs: 'lights', catalog: 'lights', detail: 'lights', acc: 'lights', photo: 'lights', compare: 'lights', cphoto: 'lights', package: 'package', pkgedit: 'package', shared: 'package', account: '', favs: '', home: '', project: 'package', version: 'package', vdiff: 'package' })[r.name];
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tabOf));
   bindStepBar(view);
   // Lighting and Grip tabs reopen the step / category you were last on.
   if (r.name === 'catalog' || (r.name === 'accs' && r.lid) || (r.name === 'gear' && !r.grip)) TABLAST.lit = key; // never back to the bare Order-extras view
-  if (r.name === 'gear' && r.grip) TABLAST.grip = key;
+  if ((r.name === 'gear' && r.grip) || (r.name === 'trucks' && r.grip)) TABLAST.grip = key;
   const lt = $('#litTab'), gt = $('#gripTab'); if (lt) lt.href = r.name === 'catalog' ? '#/' : TABLAST.lit; if (gt) gt.href = TABLAST.grip;
   syncChrome();
   window.scrollTo(0, scrollMem[key] || 0);
@@ -2547,6 +2555,8 @@ function pkgText(p, n, extra = []) {
     accBlocks([...accTally(it)], l).forEach((b) => { lines.push(`${IN}◦ ${accName(b.main)}`); b.kids.forEach(([kid, kn]) => lines.push(`${IN2}▪ ${kn > 1 ? `${kn}× ` : ''}${kidName(accById[kid], accById[b.main[0]])}`)); });
     if (it.note) lines.push(`${IN}Note: ${it.note}`);
   }); });
+  (p.trucks || []).forEach((t) => { lines.push('', boldLine(`${t.q > 1 ? `${t.q}× ` : ''}${t.name.toUpperCase()}`), '');
+    tkGroups(t.c).forEach(([h, g]) => { lines.push(`${L0}${h}`); g.forEach(([id, n]) => lines.push(`${IN}• ${n * t.q}× ${tkName(id)}`)); }); });
   const loose = [...accTally({ acc: p.acc || [] })];
   if (loose.length) lines.push('', boldLine('ACCESSORIES'), '', ...loose.map((x) => `${L0}• ${accName(x)}`));
   if (p.notes) lines.push('', boldLine('NOTES'), '', ...p.notes.split('\n').map((x) => (x.trim() ? `${L0}${x}` : x)));
@@ -2558,11 +2568,11 @@ const unb64u = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replac
 function encodePkg(p, n, extra = []) {
   const j = projOf(p) ? projTitle(projById(projOf(p))) : '';
   const d = [...projDetails(projById(projOf(p))), ...extra];
-  return b64u(JSON.stringify({ n: p.name, o: p.notes, ...(j ? { j } : {}), ...(d.length ? { d } : {}), ...(n ? { v: n } : {}), i: p.items.map((it) => [it.id, it.qty, it.batt ? 1 : 0, it.acc || [], it.note || '']), ...(p.acc?.length ? { a: p.acc } : {}) }));
+  return b64u(JSON.stringify({ n: p.name, o: p.notes, ...(j ? { j } : {}), ...(d.length ? { d } : {}), ...(n ? { v: n } : {}), i: p.items.map((it) => [it.id, it.qty, it.batt ? 1 : 0, it.acc || [], it.note || '']), ...(p.acc?.length ? { a: p.acc } : {}), ...(p.trucks?.length ? { t: p.trucks.map((t) => [t.k, t.name, t.q, t.c]) } : {}) }));
 }
 function decodePkg(s) {
   const o = JSON.parse(unb64u(s));
-  return { name: o.n || '', notes: o.o || '', project: o.j || '', details: Array.isArray(o.d) ? o.d.filter((x) => Array.isArray(x) && x.length === 2).map(([k, v]) => [String(k), String(v)]) : [], v: o.v || 0, acc: (o.a || []).filter((a) => accById[a]), items: (o.i || []).filter((x) => byId[x[0]]).map(([id, qty, b, acc, note]) => ({ id, qty: Math.max(1, qty | 0), batt: !!b, acc: (acc || []).filter((a) => accById[a]), note: note || '' })) };
+  return { name: o.n || '', notes: o.o || '', project: o.j || '', details: Array.isArray(o.d) ? o.d.filter((x) => Array.isArray(x) && x.length === 2).map(([k, v]) => [String(k), String(v)]) : [], v: o.v || 0, acc: (o.a || []).filter((a) => accById[a]), trucks: cleanTrucks((o.t || []).map(([k, name, q, c]) => ({ k, name, q, c }))), items: (o.i || []).filter((x) => byId[x[0]]).map(([id, qty, b, acc, note]) => ({ id, qty: Math.max(1, qty | 0), batt: !!b, acc: (acc || []).filter((a) => accById[a]), note: note || '' })) };
 }
 const shareUrl = (p, n, extra) => `${location.origin}${location.pathname}#/pkg/${encodePkg(p, n, extra)}`;
 
@@ -3236,9 +3246,10 @@ function renderPackage(view, { id }) {
         <span class="pgearw"><button type="button" class="btn small gearbtn" data-pgear aria-haspopup="dialog">+ Gear</button></span><span id="psave">${hdrSaveHtml(PKG)}</span></div></div>
     </div>
     <div class="pcard"><div id="psum">${pkgSummaryHtml(PKG)}</div><div id="ptop">${draftBarHtml(PKG)}</div><div id="pvers">${versionsHtml(PKG)}</div></div>
-    ${PKG.items.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
+    ${PKG.items.length || PKG.trucks?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
     <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length ? '' : ' hidden'}><button type="button" class="pclear" id="pclear">Clear list</button></div>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
+    <div id="ptrucks">${trucksHtml(PKG, true)}</div>
     <div id="ploose" data-pid="${PKG.id}">${looseHtml(PKG, true)}</div>
     <div id="paccsum" data-pid="${PKG.id}">${pkgAccSumHtml(PKG)}</div>
     ${PKG.items.length ? `<div class="section"><h2>Notes</h2><textarea class="pnote" id="pnotes" placeholder="Location power, access, call times…">${esc(PKG.notes)}</textarea></div>` : ''}
@@ -3259,6 +3270,7 @@ function renderPackage(view, { id }) {
   if (!renderPackage.fitRO) { renderPackage.fitRO = true; addEventListener('resize', () => { if ($('#pname')) fitName(); }); }
   const notes = $('#pnotes'); if (notes) notes.oninput = (e) => { PKG.notes = e.target.value; savePkg(); refreshVers(); };
   // + Gear (header and bottom): make this the order being added to, then pick a step — Lights, Accessories, Stands…
+  bindTrucks(PKG, $('#ptrucks'), () => { const y = scrollY; render(); scrollTo(0, y); });
   view.querySelectorAll('[data-pgear]').forEach((b) => { b.onclick = () => { if (activePkg() !== PKG) setActivePkg(PKG); openStepsSheet(false, ''); }; });
 
   $('#pitems').onclick = (e) => {
@@ -3498,6 +3510,7 @@ function renderVdiff(view, { id, a, b }) {
 /* ---------- account + sync ---------- */
 // Packages are saved on the device first (works offline on a scout); when signed in they also sync
 // to the account. Each package carries an edit time; the newer copy wins.
+const TRUCKROW = '_trucks'; // marker row holding the order's trucks and kits
 const LOOSE = '_acc'; // marker row in a synced package's items holding its loose accessories (older apps skip it)
 // Projects and packages sync the same way: newest edit wins, deletions travel as "deleted" rows.
 const SYNC_KINDS = [
@@ -3510,8 +3523,8 @@ const SYNC_KINDS = [
     to: (l) => ({ id: l.id, name: l.name || '', notes: l.notes || '', info: l.info || {}, created: l.created || l.updated, updated: l.updated }),
     blank: { name: '', notes: '', info: {} } },
   { table: 'packages', list: () => PKGS.list, gone: 'gone',
-    from: (r) => ({ id: r.id, name: r.name, notes: r.notes || '', project: r.project || '', items: (r.items || []).filter((it) => byId[it.id]), acc: ((r.items || []).find((it) => it.id === LOOSE)?.acc || []).filter((a) => accById[a]), versions: r.versions || [], shares: r.shares || [], created: r.created, updated: r.updated }),
-    to: (l) => ({ id: l.id, name: l.name || '', notes: l.notes || '', project: l.project || '', items: l.acc?.length ? [...l.items, { id: LOOSE, acc: l.acc }] : l.items, versions: l.versions || [], shares: l.shares || [], created: l.created || l.updated, updated: l.updated }),
+    from: (r) => ({ id: r.id, name: r.name, notes: r.notes || '', project: r.project || '', items: (r.items || []).filter((it) => byId[it.id]), acc: ((r.items || []).find((it) => it.id === LOOSE)?.acc || []).filter((a) => accById[a]), trucks: cleanTrucks((r.items || []).find((it) => it.id === TRUCKROW)?.trucks), versions: r.versions || [], shares: r.shares || [], created: r.created, updated: r.updated }),
+    to: (l) => ({ id: l.id, name: l.name || '', notes: l.notes || '', project: l.project || '', items: [...l.items, ...(l.acc?.length ? [{ id: LOOSE, acc: l.acc }] : []), ...(l.trucks?.length ? [{ id: TRUCKROW, trucks: l.trucks }] : [])], versions: l.versions || [], shares: l.shares || [], created: l.created || l.updated, updated: l.updated }),
     blank: { name: '', notes: '', project: '', items: [], versions: [], shares: [] } },
 ];
 async function syncKind(K) {
@@ -3784,6 +3797,9 @@ function pkgPdfDoc(p, n) {
   const amps = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : ampsOf(byId[it.id]) * it.qty), 0);
   const loose = accPdf({ acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }, null);
   // Gear (stands, distro, control, power, other, grip): one group per step, same rows as loose accessories.
+  // Trucks and kits: one group each (×how many), then what's in it, totals for that many.
+  const truckPdf = (p.trucks || []).flatMap((t) => [{ group: t.name, count: `${t.q > 1 ? `×${t.q} · ` : ''}${tkMeta(t.c)}${t.q > 1 ? ' each' : ''}` },
+    { loose: true, acc: tkGroups(t.c).flatMap(([h, g]) => g.map(([id, n], k) => ({ q: n * t.q, t: tkName(id), kid: false, ty: k ? '' : h }))), lines: [] }]);
   const gearPdf = LSTEPS.concat(GSTEPS).flatMap((s) => { const g = [...accTally({ acc: (p.acc || []).filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
     const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });
   return {
@@ -3806,7 +3822,7 @@ function pkgPdfDoc(p, n) {
         acc: accPdf(it, l),
         lines: it.note ? [`Note: ${it.note}`] : [],
       };
-    })]; }).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(gearPdf)
+    })]; }).concat(truckPdf).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(gearPdf)
       .concat(tot.length ? [{ group: 'Accessory totals', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : []),
     details: projDetails(projById(projOf(p))),
     notes: p.notes,
@@ -4049,6 +4065,7 @@ function renderShared(view, { data }) {
     <h1 style="font-size:22px;margin-bottom:4px">${esc(p.name || 'Light order')}${p.v ? ` <span class="faint">v${p.v}</span>` : ''}</h1>
     ${detailsHtml(p.details)}
     ${groupedItemsHtml(p.items, false)}
+    <div id="strucks">${trucksHtml(p, false)}</div>
     ${looseHtml(p, false)}
     ${p.notes ? `<div class="section"><h2>Notes</h2><div class="box"><div class="note" style="white-space:pre-wrap">${esc(p.notes)}</div></div></div>` : ''}
     <label class="projpick" style="margin-top:14px"><span>Save into</span><select id="sproj">${projOptions(match ? match.id : '', match ? '' : p.project)}</select></label>
@@ -4056,6 +4073,7 @@ function renderShared(view, { data }) {
       <button class="btn" id="simport">Save as new order</button>
       ${PKGS.list.length ? '<button class="btn ghost" id="smerge">Add to a saved order…</button>' : ''}
     </div>`;
+  bindTrucks(p, $('#strucks'), () => {});
   wireProjSelect($('#sproj'), () => {});
   $('#simport').onclick = () => {
     let pid = $('#sproj').value;
@@ -4322,6 +4340,163 @@ function pickLightSheet(onPick) {
   };
 }
 const axSetLight = (lid) => replaceHash(axHash(lid, AX.pid));
+/* ---------- Trucks & kits (beta) ----------
+   Starter packages (data/trucks.js) and your own (copies you duplicate and edit, kept on this device).
+   Adding one puts it in the order as a single line with a copy of its contents: see cleanTrucks. */
+const MYTRUCKS = loadArr('ls.mytrucks');
+const saveMyTrucks = () => save('ls.mytrucks', MYTRUCKS);
+const allTrucks = () => [...MYTRUCKS, ...(window.TRUCKS || [])];
+const truckById = (id) => allTrucks().find((t) => t.id === id) || null;
+GEAR_ICO.kit = '<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M11 12v2h2v-2"/>';
+const DEPT = { grip: 'Grip', electric: 'Electric', ge: 'G&E' };
+const tkIco = (t) => gearIco(t.kind === 'kit' ? 'kit' : 'trucks');
+const tkName = (id) => (byId[id] ? `${byId[id].brand} ${nameTxt(byId[id])}` : accById[id]?.name || id);
+const tkStats = (c) => { let n = 0, l = 0; c.forEach(([id, q]) => { n += q; if (byId[id]) l += q; }); return { n, l }; };
+const tkMeta = (c) => { const { n, l } = tkStats(c); return `${n} item${n === 1 ? '' : 's'}${l ? ` · ${l} light${l === 1 ? '' : 's'}` : ''}`; };
+const inOrderQ = (P, k) => (P?.trucks || []).filter((t) => t.k === k).reduce((s, t) => s + t.q, 0);
+// Contents grouped the way the app thinks: lights by source, then gear by Lighting step, then Grip category.
+function tkGroups(c) {
+  const lights = c.filter(([id]) => byId[id]);
+  const out = srcGroups(lights.map(([id, q]) => ({ id, qty: q }))).map(([lab, g]) => [`Lights · ${lab}`, g.map(([it]) => [it.id, it.qty])]);
+  LSTEPS.concat(GSTEPS).forEach((s) => { const g = c.filter(([id]) => accById[id]?.gear === s.k); if (g.length) out.push([GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, g]); });
+  return out;
+}
+function tkRowHtml([id, q], mode, mult = 1) {
+  const l = byId[id], a = accById[id], nm = esc(tkName(id));
+  const pic = l ? `<span class="pi"><img loading="lazy" src="${esc(imgOf(id))}" alt=""></span>` : `<span class="pi gico">${gearIco(a)}</span>`;
+  const meta = l ? `${esc(l.source)} · ${esc(fmtW(l.powerW))}` : esc(a.meta || a.type || '');
+  const right = mode === 'edit'
+    ? `<span class="qcol"><span class="stepper sm lq" data-tkid="${id}"><button type="button" data-tkd="-1" aria-label="One less ${nm}">−</button><span>${q}</span><button type="button" data-tkd="1" aria-label="One more ${nm}">+</button></span></span>`
+    : `<b class="tkq">×${q * mult}</b>`;
+  return `<div class="pitem pv slim looserow gearrow tkrow"><div class="rowfg">${pic}<div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${meta}</div></div>${right}</div></div>`;
+}
+const tkContentsHtml = (c, mode, mult = 1) => (c.length
+  ? `<div class="ptable"><section class="loosegrp gearlist">${tkGroups(c).map(([h, g]) => `<h3 class="gtype">${esc(h)}</h3>${g.map((x) => tkRowHtml(x, mode, mult)).join('')}`).join('')}</section></div>`
+  : '<p class="gempty">Nothing in this package yet. Tap <b>+ Add items</b>.</p>');
+const tkTags = (t, mine) => `<span class="tktags"><em class="tkt d-${t.dept}">${DEPT[t.dept] || ''}</em><em class="tkt">${t.kind === 'kit' ? 'Kit' : t.size ? `${esc(t.size)} truck` : 'Truck'}</em>${mine ? '<em class="tkt mine">Mine</em>' : ''}</span>`;
+function addTruckToOrder(t) {
+  const P = activePkg(); if (!P) { chooseActivePkg(); return; }
+  P.trucks = P.trucks || [];
+  const same = P.trucks.find((x) => x.k === t.id && JSON.stringify(x.c) === JSON.stringify(t.c));
+  if (same) same.q++; else P.trucks.push({ k: t.id, name: t.name, q: 1, c: clone(t.c) });
+  touchPkg(P); tick(); toast(`${t.name} added to ${pkgTitle(P)}`);
+}
+// The list: your packages first, then the starters most useful from where you came (Grip tab: grip first).
+const TKF = { kind: 'all' };
+function renderTrucks(view, r) {
+  const grip = r.grip, P = activePkg();
+  const rank = grip ? { grip: 0, ge: 1, electric: 2 } : { electric: 0, ge: 1, grip: 2 };
+  const pass = (t) => TKF.kind === 'all' || t.kind === TKF.kind;
+  const mine = MYTRUCKS.filter(pass), starters = (window.TRUCKS || []).filter(pass).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'truck' ? -1 : 1) || rank[a.dept] - rank[b.dept]);
+  const card = (t, m) => { const q = inOrderQ(P, t.id);
+    return `<a class="tkcard" href="#/truck/${t.id}"><span class="tkico">${tkIco(t)}</span><span class="tkb"><b>${esc(t.name)}</b>${tkTags(t, m)}<small>${esc(t.desc || '')}</small><span class="tkmeta">${tkMeta(t.c)}${q ? ` · <i>✓ ${q} in ${esc(pkgTitle(P))}</i>` : ''}</span></span><span class="tkgo" aria-hidden="true">›</span></a>`; };
+  view.innerHTML = `${grip ? stepBarHtml(true, 'trucks') : `<div class="pinhead">${backBtn()}</div>`}
+    <h1 class="axh1 gh1">${grip ? 'Trucks & kits' : 'Kits & trucks'}</h1>
+    <p class="axhelp">Start from a package, then add or change what you need. Duplicate one to make it your own.</p>
+    <div class="tkseg" role="group" aria-label="Show">${[['all', 'All'], ['truck', 'Trucks'], ['kit', 'Kits']].map(([k, lab]) => `<button type="button" data-tkf="${k}" aria-pressed="${TKF.kind === k}">${lab}</button>`).join('')}</div>
+    <button type="button" class="btn ghost tknew" data-tknew>+ New package</button>
+    ${mine.length ? `<h3 class="gtype">My packages</h3>${mine.map((t) => card(t, true)).join('')}` : ''}
+    <h3 class="gtype">Starter packages</h3>${starters.map((t) => card(t, false)).join('') || '<p class="gempty">None of this kind.</p>'}
+    <p class="hint tkfoot">Starter packages are typical rental-house lists, not any one vendor's exact truck.</p>`;
+  bindStepBar(view);
+  view.onclick = async (e) => {
+    const f = e.target.closest('[data-tkf]'); if (f) { TKF.kind = f.dataset.tkf; renderTrucks(view, r); return; }
+    if (e.target.closest('[data-tknew]')) {
+      const name = await askText({ title: 'New package', placeholder: 'e.g. My 1-ton, Night exterior kit', ok: 'Create' }); if (!name) return;
+      const t = { id: `my-${Date.now().toString(36)}`, kind: TKF.kind === 'kit' ? 'kit' : 'truck', dept: grip ? 'grip' : 'electric', size: '', name, desc: '', c: [] };
+      MYTRUCKS.unshift(t); saveMyTrucks(); location.hash = `#/truck/${t.id}`;
+    }
+  };
+}
+// One package: its contents, Add to order, Duplicate. Your own ones can be renamed and edited here.
+function renderTruck(view, r) {
+  const t = truckById(r.id);
+  if (!t) { view.innerHTML = `<div class="pinhead">${backBtn()}</div><div class="empty">This package isn't on this device.</div>`; return; }
+  const mine = MYTRUCKS.includes(t), P = activePkg(), q = inOrderQ(P, t.id);
+  const seg = (key, opts) => `<div class="tkseg sm" role="group">${opts.map(([v, lab]) => `<button type="button" data-tkset="${key}" data-v="${v}" aria-pressed="${t[key] === v}">${lab}</button>`).join('')}</div>`;
+  view.innerHTML = `<div class="pinhead">${backBtn()}</div>
+    <div class="tkhead"><span class="tkico big">${tkIco(t)}</span><div class="tkhb">
+      ${mine ? `<input class="pkgname big tkname" id="tkname" value="${esc(t.name)}" aria-label="Package name">` : `<h1 class="tkh1">${esc(t.name)}</h1>`}
+      ${tkTags(t, mine)}<div class="tkmeta">${tkMeta(t.c)}</div></div></div>
+    ${mine ? `<textarea class="pnote tkdesc" id="tkdesc" placeholder="What it's for, which vendor list it follows…">${esc(t.desc || '')}</textarea>
+      <div class="tksets">${seg('kind', [['truck', 'Truck'], ['kit', 'Kit']])}${seg('dept', [['grip', 'Grip'], ['electric', 'Electric'], ['ge', 'G&E']])}</div>` : `<p class="tkdesc ro">${esc(t.desc || '')}</p>`}
+    <div class="tkacts"><button type="button" class="btn gearbtn tkadd" data-tk="add"${t.c.length ? '' : ' disabled'}>+ Add to ${P ? esc(pkgTitle(P)) : 'order'}</button><button type="button" class="btn ghost" data-tk="dup">Duplicate</button></div>
+    ${q ? `<p class="tkin">✓ ${q} in ${esc(fullTitle(P))} · <a href="#/package/${P.id}">View order</a></p>` : ''}
+    ${mine ? '' : '<p class="hint">Starter packages can\'t be changed. Duplicate it to edit your own copy.</p>'}
+    <div class="tkcbar"><h2>Contents</h2>${mine ? '<button type="button" class="btn small ghost" data-tk="additems">+ Add items</button>' : ''}</div>
+    <div id="tkc">${tkContentsHtml(t.c, mine ? 'edit' : 'view')}</div>
+    ${mine ? '<button type="button" class="linkbtn tkdel" data-tk="del">Delete this package</button>' : ''}`;
+  const keep = () => { saveMyTrucks(); };
+  const repaint = () => { const y = scrollY; renderTruck(view, r); scrollTo(0, y); };
+  if (mine) {
+    $('#tkname').onchange = () => { t.name = $('#tkname').value.trim() || t.name; keep(); };
+    $('#tkdesc').onchange = () => { t.desc = $('#tkdesc').value.trim(); keep(); };
+  }
+  view.onclick = async (e) => {
+    const sd = e.target.closest('[data-tkd]');
+    if (sd && mine) { const id = sd.closest('[data-tkid]').dataset.tkid, x = t.c.find((y) => y[0] === id); if (!x) return;
+      x[1] += +sd.dataset.tkd; if (x[1] <= 0) t.c.splice(t.c.indexOf(x), 1); keep(); repaint(); return; }
+    const st = e.target.closest('[data-tkset]'); if (st && mine) { t[st.dataset.tkset] = st.dataset.v; keep(); repaint(); return; }
+    const b = e.target.closest('[data-tk]'); if (!b) return;
+    const k = b.dataset.tk;
+    if (k === 'add') { addTruckToOrder(t); repaint(); }
+    else if (k === 'dup') { const c = { ...clone(t), id: `my-${Date.now().toString(36)}`, name: `${t.name} (my copy)` }; MYTRUCKS.unshift(c); saveMyTrucks(); toast('Copied · edit it as you like'); location.hash = `#/truck/${c.id}`; }
+    else if (k === 'del' && await askConfirm({ title: `Delete ${t.name}?`, body: 'Orders it was added to keep their copy.', ok: 'Delete', danger: true })) { MYTRUCKS.splice(MYTRUCKS.indexOf(t), 1); saveMyTrucks(); location.hash = '#/grip/trucks'; }
+    else if (k === 'additems') openTkAdd(t, repaint);
+  };
+}
+// Pull-up to add lights or gear to your package: search, then + to add (tap again for more).
+function openTkAdd(t, done) {
+  const el = document.createElement('div'); el.className = 'sheetwrap';
+  el.innerHTML = `<div class="sheet lpick" role="dialog" aria-label="Add items"><div class="sheethead"><b>Add to ${esc(t.name)}</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tkq" type="search" placeholder="Search lights, stands, distro, grip…" autocomplete="off" enterkeyhint="search"></div>
+    <div class="lplist" id="tkres"></div></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  const POOL = [...LIGHTS.map((l) => ({ id: l.id, t: `${l.brand} ${l.model} ${l.series || ''} ${l.source}`, light: true })), ...GEARS.map((g) => ({ id: g.id, t: `${g.name} ${g.type} ${g.meta}` }))];
+  const qOf = (id) => t.c.find((x) => x[0] === id)?.[1] || 0;
+  const draw = () => { const ws = el.querySelector('#tkq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = ws.length ? POOL.filter((x) => ws.every((w) => x.t.toLowerCase().includes(w))).slice(0, 60) : [];
+    el.querySelector('#tkres').innerHTML = ws.length ? (hits.map((x) => { const n = qOf(x.id), nm = esc(tkName(x.id));
+      return `<div class="tkaddrow">${x.light ? `<img src="${esc(imgOf(x.id))}" alt="">` : `<span class="gico">${gearIco(accById[x.id])}</span>`}<span class="tkan"><b>${nm}</b><small>${x.light ? esc(byId[x.id].source) : esc(accById[x.id].meta || accById[x.id].type)}</small></span>
+        <button type="button" class="tkplus${n ? ' on' : ''}" data-tka="${x.id}" aria-label="Add one ${nm}">${n ? `${n} +` : '+'}</button></div>`; }).join('') || '<p class="hint">Nothing matches.</p>') : '<p class="hint">Type a light, a stand, "Bates", "flag"…</p>'; };
+  draw(); const inp = el.querySelector('#tkq'); inp.oninput = draw; inp.focus();
+  const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); done(); };
+  el.onclick = (e) => {
+    if (e.target === el || e.target.closest('[data-s="close"]')) return close();
+    const b = e.target.closest('[data-tka]'); if (!b) return;
+    const id = b.dataset.tka, x = t.c.find((y) => y[0] === id); if (x) x[1]++; else t.c.push([id, 1]);
+    saveMyTrucks(); draw();
+  };
+}
+// Order page: trucks and kits as single lines with a − n + stepper; tap the name for what's in it.
+function trucksHtml(P, editable) {
+  const T = P.trucks || []; if (!T.length) return '';
+  return `<div class="ptable"><section class="srcgrp loosegrp trkgrp"><h3 class="srchd"><span class="tag accsrc gtag">Trucks & kits</span></h3><div class="looserows">${T.map((t, i) => {
+    const kind = truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck'), nm = esc(t.name);
+    return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
+      <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${tkMeta(t.c)}</div><button type="button" class="rowchip has" data-tkopen="${i}" aria-haspopup="dialog">What's in it<i aria-hidden="true">›</i></button></div>
+      ${editable ? `<span class="qcol"><span class="stepper sm lq" data-tki="${i}"><button type="button" data-tkq="-1" aria-label="One less ${nm}">−</button><span>${t.q}</span><button type="button" data-tkq="1" aria-label="One more ${nm}">+</button></span></span>` : `<b class="tkq">×${t.q}</b>`}</div></div>`; }).join('')}</div></section></div>`;
+}
+function openTruckContents(t) {
+  const el = document.createElement('div'); el.className = 'sheetwrap';
+  el.innerHTML = `<div class="sheet tksheet" role="dialog" aria-label="${esc(t.name)}"><div class="sheethead"><b>${esc(t.name)}${t.q > 1 ? ` ×${t.q}` : ''}</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    <p class="hint" style="margin:0 2px 8px">${tkMeta(t.c)} each${t.q > 1 ? ` · totals below are for ${t.q}` : ''}. ${truckById(t.k) ? `<a href="#/truck/${t.k}" data-s="close">Open package</a>` : ''}</p>
+    ${tkContentsHtml(t.c, 'view', t.q)}</div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
+  el.onclick = (e) => { if (e.target === el || e.target.closest('[data-s="close"]')) close(); };
+}
+function bindTrucks(P, host, after) {
+  if (!host) return;
+  host.onclick = (e) => {
+    const o = e.target.closest('[data-tkopen]'); if (o) { openTruckContents(P.trucks[+o.dataset.tkopen]); return; }
+    const b = e.target.closest('[data-tkq]'); if (!b) return;
+    const i = +b.closest('[data-tki]').dataset.tki, t = P.trucks[i]; if (!t) return;
+    t.q += +b.dataset.tkq; if (t.q <= 0) { P.trucks.splice(i, 1); toast(`${t.name} removed`, true); }
+    touchPkg(P); tick(); after();
+  };
+}
+
 function renderAccs(view, r) {
   if ('flid' in AX && AX.flid !== r.lid) { AX.q = ''; AX.fit = []; AX.grp = []; AX.kind = []; AX.brand = []; AX.fav = false; AX.limit = 60; AX.xtra = []; } // another light: filters start fresh
   AX.flid = r.lid;
