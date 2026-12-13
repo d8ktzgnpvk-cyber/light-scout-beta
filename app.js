@@ -1538,7 +1538,7 @@ const CHIPCLS = {
   cct: { hi10000: 'k10', hi15000: 'k15', hi20000: 'k20', lo2700: 'k27', lo2000: 'k20w' },
 };
 const GROUPS = [
-  { k: 'fav', label: 'Favorites', opts: [['on', '♥ Favorites']] },
+  { k: 'fav', label: 'Favorites', opts: [['on', '♥ Favorites'], ['inorder', '✓ Added to order']] },
   { k: 'tier', label: 'Brightness', opts: TIERS.slice(1).map((t) => [String(t.n), t.label, t.eq]) },
   // Brands come from the data, A–Z (case-insensitive), so new brands appear in order automatically.
   { k: 'brand', label: 'Brand', opts: [...new Set(LIGHTS.map((l) => l.brand))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).map((b) => [b, b]) },
@@ -1571,7 +1571,8 @@ function matches(l) {
     const hay = `${l.brand} ${l.series || ''} ${l.model} ${l.subtitle || ''} ${l.source} ${colorName(l)} ${FORM[l.form]}`.toLowerCase();
     if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
   }
-  if (F.fav.length && !FAVS.has(l.id)) return false;
+  if (F.fav.includes('on') && !FAVS.has(l.id)) return false;
+  if (F.fav.includes('inorder') && !activePkg()?.items.some((it) => it.id === l.id && it.qty > 0)) return false; // only lights in the order you're adding to
   if (F.brand.length && !F.brand.includes(l.brand)) return false;
   if (F.tier.length && !F.tier.includes(String(l.tier))) return false;
   if (F.color.length && !F.color.includes(l.color)) return false;
@@ -1686,7 +1687,7 @@ function renderCatalog(view) {
       </span>
     </div>
     <div class="filters" id="filters" hidden>
-      <div class="fgroup ffav"><div class="opts"><button type="button" class="chip" data-g="fav" data-v="on">♥ Favorites</button></div></div>
+      <div class="fgroup ffav"><div class="opts"><button type="button" class="chip" data-g="fav" data-v="on">♥ Favorites</button><button type="button" class="chip inorderchip" data-g="fav" data-v="inorder">✓ Added to order</button></div></div>
       <div class="fgroup fsrcg"><div class="srcbar">${[['Tungsten', 'TUNG'], ['HMI', 'HMI'], ['LED', 'LED']].map(([v, lab]) => `<button type="button" class="chip tc ${CHIPCLS.source[v]}" data-g="source" data-v="${v}" aria-label="${v} only">${lab}</button>`).join('')}</div></div>
       ${GROUPS.filter((g) => g.k !== 'source' && g.k !== 'fav').map((g) => `<div class="fgroup${g.k === 'tier' ? ' ftier' : ''}">${g.k === 'fav' ? '' : `<h4>${esc(g.label)}</h4>`}<div class="opts">
         ${g.k === 'tier' ? g.opts.map(([v, lab]) => `<button type="button" class="chip tierchip" data-g="tier" data-v="${esc(v)}" aria-label="${esc(lab)} (${esc(TIER_SHORT[v])})" title="${esc(lab)}">${tierIco(+v)}<small>${esc(TIER_SHORT[v])}</small></button>`).join('')
