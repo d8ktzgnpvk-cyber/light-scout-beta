@@ -79,6 +79,26 @@ function standFor(l) {
   if (pin === 'junior' || kg > 14) return kg > 36 ? 'g-wide-base' : kg > 25 ? 'g-hi-roller' : 'g-combo-3r';
   return kg && kg <= 5 ? 'g-kit-stand' : 'g-beefy-baby';
 }
+// What the order already holds of each gear id: loose items plus what's inside its trucks and kits.
+function gearHave(p) {
+  const m = new Map(), put = (id, n) => m.set(id, (m.get(id) || 0) + n);
+  (p?.acc || []).forEach((id) => { if (accById[id]?.gearItem) put(id, 1); });
+  (p?.trucks || []).forEach((t) => t.c.forEach(([id, n]) => { if (accById[id]?.gearItem) put(id, n * t.q); }));
+  return m;
+}
+// Items that can stand in for each other when checking what's already there: a different stand of the same class,
+// any sandbag, any stinger, any length of the same Bates or feeder.
+const gearKin = (id) => { const a = accById[id]; if (!a) return id;
+  if (a.gear === 'stands') return a.type === 'Sandbags' ? 'bag' : a.type === 'Baby stands' ? 'baby' : /Junior|Rollers|Crank/.test(a.type) ? 'junior' : id;
+  const m = /^g-(st|b100|b60|cam-(?:20|40|2))-\d+$/.exec(id); return m ? m[1] : id; };
+// Turn "what this order should have" into "what to add": take off what's already in it (same item first, then a kin item).
+function gearNet(want, p) {
+  const pool = gearHave(p), add = new Map(), have = new Map();
+  const take = (id, from, n) => { const g = Math.min(n, pool.get(from) || 0); if (g) { pool.set(from, pool.get(from) - g); have.set(id, (have.get(id) || 0) + g); } return n - g; };
+  const left = new Map(); want.forEach((n, id) => left.set(id, take(id, id, n)));
+  left.forEach((n, id) => { const kin = gearKin(id); for (const [o] of pool) { if (!n) break; if (o !== id && gearKin(o) === kin) n = take(id, o, n); } if (n) add.set(id, n); });
+  return { add, have };
+}
 function gearSuggest(k, p) {
   const L = lightsIn(p); if (!L.length) return null;
   const add = new Map(), lines = [], put = (id, n) => add.set(id, (add.get(id) || 0) + n), nm = (id) => accById[id].name;
@@ -121,12 +141,17 @@ function renderGear(view, r) {
   const grip = r.grip, k = r.step, S = grip ? GSTEPS : LSTEPS, st = S.find((s) => s.k === k) || S[0];
   const all = gearOf(st.k), types = [...new Set(all.map((g) => g.type))];
   const P = activePkg(), sug = !grip && !GX.hide[k] ? gearSuggest(k, P) : null;
+  if (sug) { sug.want = sug.add; Object.assign(sug, gearNet(sug.want, P)); }
   const helpHtml = () => {
     if (!sug) return '';
+    const nWant = [...sug.want.values()].reduce((t, v) => t + v, 0), nHave = [...sug.have.values()].reduce((t, v) => t + v, 0), nAdd = nWant - nHave;
+    const nmq = (id, n) => `${n} × ${esc(accById[id].name)}`;
+    const status = !nWant ? '' : !nAdd ? `<div class="gnet ok">✓ Covered: the order already has all ${nWant} of these.</div>`
+      : nHave ? `<div class="gnet">Already in the order: <b>${nHave}</b> of ${nWant}. Still to add: ${[...sug.add].map(([id, n]) => `<b>${nmq(id, n)}</b>`).join(', ')}</div>` : '';
     const card = sug.power ? `<div class="gpw"><div><b>${sug.kw.toFixed(1)}</b><small>kW total</small></div><div><b>${sug.amps.toFixed(0)}</b><small>amps</small></div><div><b>${sug.over}</b><small>over 20 A</small></div></div>` : '';
     return `<div class="ghelp${sug.power ? ' pw' : ''}"><div class="gk">For ${esc(pkgTitle(P))} · ${lightsIn(P).reduce((t, x) => t + x.n, 0)} lights</div><div class="gt">${sug.power ? sug.title : `Suggested: ${sug.title}`}</div>${card}
-      <div class="glines">${sug.lines.map((x) => `<div>${x}</div>`).join('')}</div>
-      ${sug.add.size ? `<div class="gbtns"><button type="button" class="btn gadd" data-gh="add">Add all</button><button type="button" class="btn ghost" data-gh="hide">I'll pick myself</button></div>` : ''}</div>`;
+      <div class="glines">${sug.lines.map((x) => `<div>${x}</div>`).join('')}</div>${status}
+      ${sug.add.size ? `<div class="gbtns"><button type="button" class="btn gadd" data-gh="add">${nHave ? `Add the ${nAdd} missing` : 'Add all'}</button><button type="button" class="btn ghost" data-gh="hide">I'll pick myself</button></div>` : ''}</div>`;
   };
   const rowHtml = (g) => { const n = looseCount(P, g.id), nm = esc(g.name);
     return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(g)}</span>
@@ -159,7 +184,7 @@ function renderGear(view, r) {
     if (h && h.dataset.gh === 'hide') { GX.hide[k] = true; refresh(); return; }
     if (h && h.dataset.gh === 'add' && sug) { const p = activePkg(); if (!p) { chooseActivePkg(); return; }
       let t = 0; sug.add.forEach((n, id) => { for (let i = 0; i < n; i++) p.acc = [...(p.acc || []), id]; t += n; });
-      touchPkg(p); tick(); toast(`Added ${t} item${t === 1 ? '' : 's'} to ${pkgTitle(p)}`); GX.hide[k] = true; refresh(); return; }
+      touchPkg(p); tick(); toast(`Added ${t} item${t === 1 ? '' : 's'} to ${pkgTitle(p)}`); refresh(); return; }
     const f = e.target.closest('[data-gf]');
     if (f && f.dataset.gf === 'clear') { GX.f[k] = []; refresh(); return; }
     if (f && f.dataset.gf === 'open') openGearFilter(k, types, all, refresh);
