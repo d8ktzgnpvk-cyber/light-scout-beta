@@ -60,7 +60,8 @@ function openStepsSheet(grip, cur) {
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
   const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
-  el.onclick = (e) => { if (e.target === el || e.target.closest('[data-s="close"]') || e.target.closest('a.gso')) close(); };
+  el.onclick = (e) => { if (e.target.closest('a.gso')) LEAVE_OK = true; // same as the old + Lights: going to add gear isn't leaving the order
+    if (e.target === el || e.target.closest('[data-s="close"]') || e.target.closest('a.gso')) close(); };
 }
 function bindStepBar(view) { view.querySelectorAll('[data-gs]').forEach((b) => { b.onclick = () => openStepsSheet(b.dataset.gs === 'grip', b.dataset.cur); }); }
 
@@ -3227,16 +3228,16 @@ function renderPackage(view, { id }) {
     <div class="pinhead pin2 pkhdr">
       <div class="pkghero">
         <div class="pkgnamerow"><span class="pknamewrap"><input class="pkgname big" id="pname" aria-label="Order name" placeholder="Order name (e.g. Main unit, 2nd unit, Stage 5)" value="${esc(PKG.name)}"><button type="button" class="pkswico" data-act="pkswitch" aria-label="Switch order, compare or clear" title="Switch order, compare or clear" aria-haspopup="menu">${CHEV_ICO}</button></span>
-        <span id="psave">${hdrSaveHtml(PKG)}</span></div></div>
+        <span class="pgearw"><button type="button" class="btn small gearbtn" data-pgear aria-haspopup="dialog">+ Gear</button></span><span id="psave">${hdrSaveHtml(PKG)}</span></div></div>
     </div>
     <div class="pcard"><div id="psum">${pkgSummaryHtml(PKG)}</div><div id="ptop">${draftBarHtml(PKG)}</div><div id="pvers">${versionsHtml(PKG)}</div></div>
-    ${PKG.items.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Lights</b>, then <b>+ Order</b> on any light.</div>`}
+    ${PKG.items.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
     <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length ? '' : ' hidden'}><button type="button" class="pclear" id="pclear">Clear list</button></div>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
     <div id="ploose" data-pid="${PKG.id}">${looseHtml(PKG, true)}</div>
     <div id="paccsum" data-pid="${PKG.id}">${pkgAccSumHtml(PKG)}</div>
     ${PKG.items.length ? `<div class="section"><h2>Notes</h2><textarea class="pnote" id="pnotes" placeholder="Location power, access, call times…">${esc(PKG.notes)}</textarea></div>` : ''}
-    <div class="addrow"><button class="btn ghost addto${activePkg() === PKG ? ' on' : ''}" id="paddto">+ Lights</button>
+    <div class="addrow"><button class="btn ghost addto${activePkg() === PKG ? ' on' : ''}" id="paddto" data-pgear aria-haspopup="dialog">+ Gear</button>
       <span id="vsave2w">${isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''}</span></div>
     ${actRow('p', PKG.items.length)}`;
 
@@ -3252,7 +3253,8 @@ function renderPackage(view, { id }) {
   fitName(); requestAnimationFrame(fitName); document.fonts?.ready.then(fitName);
   if (!renderPackage.fitRO) { renderPackage.fitRO = true; addEventListener('resize', () => { if ($('#pname')) fitName(); }); }
   const notes = $('#pnotes'); if (notes) notes.oninput = (e) => { PKG.notes = e.target.value; savePkg(); refreshVers(); };
-  $('#paddto').onclick = () => { setActivePkg(PKG); toast(`Adding lights to ${fullTitle(PKG)}`); LEAVE_OK = true; location.hash = '#/'; };
+  // + Gear (header and bottom): make this the order being added to, then pick a step — Lights, Accessories, Stands…
+  view.querySelectorAll('[data-pgear]').forEach((b) => { b.onclick = () => { if (activePkg() !== PKG) setActivePkg(PKG); openStepsSheet(false, ''); }; });
 
   $('#pitems').onclick = (e) => {
     const rb = e.target.closest('[data-xres]');

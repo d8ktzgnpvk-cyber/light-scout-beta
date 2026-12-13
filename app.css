@@ -3001,3 +3001,7 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .gearrow .rowfg > .gico svg { width: 44px; height: 44px; stroke-width: 1.5; }
 .gearrow .pbody { align-self: center; }
 .gtype { padding-left: 12px; }
+/* Beta: green + Gear in the order header */
+.pkhdr .pgearw { grid-area: draft; justify-self: end; }
+.gearbtn { min-height: 38px; padding: 0 16px; border-radius: 99px; font-size: 14px; font-weight: 700; border: 0; color: #fff; background: linear-gradient(160deg, #1fb894, #0e7a63); box-shadow: 0 4px 14px rgba(31, 184, 148, .3); white-space: nowrap; }
+#paddto.btn { background: linear-gradient(160deg, #1fb894, #0e7a63); color: #fff; border: 0; }
