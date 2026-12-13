@@ -4526,9 +4526,11 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     return (isBtn(a, MINUS) && isBtn(b, PLUS)) || (isBtn(a, PLUS) && isBtn(b, MINUS)) ? el : null; };
   // A way to find the same button again after the list redraws.
   const keyOf = (btn) => { const at = (n) => [...n.attributes].filter((x) => x.name.startsWith('data-') || x.name === 'aria-label').map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
-    const host = btn.closest('[data-acc][data-lid], [data-g], [data-pid][data-acc]');
+    const host = btn.closest('[data-acc][data-lid], [data-g], [data-pid][data-acc], .axt[data-aid]');
     return `${host && host !== btn ? `${host.tagName.toLowerCase()}${at(host)} ` : ''}button${at(btn)}`; };
-  const nameOf = (btn) => (btn.getAttribute('aria-label') || '').replace(/^(One more|More|Add)\s+(in\s+)?/i, '').trim();
+  const nameOf = (btn) => { const d = btn.dataset, h = btn.closest('[data-acc], [data-g], [data-aid]')?.dataset || {};
+    const id = d.id && byId[d.id] ? byId[d.id].model : null, aid = d.acc || h.acc || h.g || h.aid;
+    return id || (aid && accById[aid]?.name) || (btn.getAttribute('aria-label') || '').replace(/^(One more|More|Add)\s+(in\s+)?/i, '').trim(); };
   function askQty(cur, title) {
     return new Promise((resolve) => {
       const el = document.createElement('div'); el.className = 'sheetwrap';
