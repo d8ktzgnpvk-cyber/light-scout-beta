@@ -4406,7 +4406,8 @@ function renderAccs(view, r) {
     else if (k === 'pick') pickLightSheet((lid) => axSetLight(lid)); // pick or change the light here, same package
     else if (k === 'nolight') replaceHash(axHash('', AX.pid));
     else if ((k === 'lprev' || k === 'lnext') && b.dataset.to) { axSetLight(b.dataset.to); scrollTo(0, 0); }
-    else if (k === 'donenext') { // Done: on to the next light in the order; after the last one, on to Stands
+    else if (k === 'donenext' && /^#\/package/.test(cameFrom((x) => x.name === 'accs')?.hash || '')) goBack(); // opened from the order: Done goes back to it
+    else if (k === 'donenext') { // Done in the build steps: on to the next light in the order; after the last one, on to Stands
       const LS = orderLightIds(axPkg()), nx = LS[LS.indexOf(AX.lid) + 1];
       if (nx) { axSetLight(nx); scrollTo(0, 0); toast(`Next light · ${byId[nx].model}`, true); }
       else { location.hash = stepHref(LSTEPS.find((x) => x.k === 'stands')); toast(LS.length > 1 ? 'All lights done · on to Stands' : 'On to Stands', true); }
