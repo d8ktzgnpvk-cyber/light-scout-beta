@@ -43,10 +43,14 @@ function stepCount(k, p = activePkg()) {
   if (k === 'accs') return p.items.reduce((t, it) => t + (it.acc || []).length, 0) + (p.acc || []).filter((a) => accById[a] && !accById[a].gearItem).length;
   return (p.acc || []).filter((a) => accById[a]?.gear === k).length;
 }
+// Lights in an order, in the order page's own order (LED, HMI, …): the Accessories step walks them one by one.
+const orderLightIds = (P) => (P ? srcGroups(P.items).flatMap(([, g]) => g.map(([x]) => x.id)).filter((id, i, a) => a.indexOf(id) === i) : []);
+// Step 2 opens on the order's first light, so accessories go straight onto it.
+const stepHref = (s) => { if (s.k !== 'accs') return s.h; const P = activePkg(), f = orderLightIds(P)[0]; return f ? axHash(f, P.id) : s.h; };
 // The step bar: ‹ Step 3 of 7 · Stands › — never scrolls sideways; the middle opens every step in a pull-up.
 function stepBarHtml(grip, cur) {
   const S = grip ? GSTEPS : LSTEPS, i = Math.max(0, S.findIndex((s) => s.k === cur)), s = S[i], n = stepCount(s.k);
-  const arr = (j, ch, lab) => (S[j] ? `<a class="garr" href="${S[j].h}" aria-label="${lab}: ${esc(S[j].t)}">${ch}</a>` : `<span class="garr off" aria-hidden="true">${ch}</span>`);
+  const arr = (j, ch, lab) => (S[j] ? `<a class="garr" href="${stepHref(S[j])}" aria-label="${lab}: ${esc(S[j].t)}">${ch}</a>` : `<span class="garr off" aria-hidden="true">${ch}</span>`);
   return `<div class="gstepbar${grip ? ' grip' : ''}"><div class="gsb">${arr(i - 1, '‹', 'Back')}
     <button type="button" class="gcur" data-gs="${grip ? 'grip' : 'light'}" data-cur="${s.k}" aria-haspopup="dialog"><span class="gtx"><small>${grip ? 'Category' : `Step ${i + 1} of ${S.length}`}</small><b>${esc(s.t)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></span>${n ? `<em>${n}</em>` : ''}</button>
     ${arr(i + 1, '›', 'Next')}</div>
@@ -56,7 +60,7 @@ function openStepsSheet(grip, cur) {
   const S = grip ? GSTEPS : LSTEPS, P = activePkg();
   const el = document.createElement('div'); el.className = 'sheetwrap';
   el.innerHTML = `<div class="sheet" role="dialog" aria-label="${grip ? 'Grip categories' : 'Build steps'}"><div class="sheethead"><b>${grip ? 'Grip' : 'Build steps'}</b><small class="gshsub">${P ? esc(fullTitle(P)) : ''}</small><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
-    ${S.map((s, j) => { const n = stepCount(s.k); return `<a class="gso${s.k === cur ? ' on' : ''}" href="${s.h}"><span class="gix${n ? ' y' : ''}">${n ? '✓' : grip ? gearIco(s.k) : j + 1}</span><span class="gst"><b>${grip ? '' : `${j + 1} · `}${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><em>${n || ''}</em></a>`; }).join('')}</div>`;
+    ${S.map((s, j) => { const n = stepCount(s.k); return `<a class="gso${s.k === cur ? ' on' : ''}" href="${stepHref(s)}"><span class="gix${n ? ' y' : ''}">${n ? '✓' : grip ? gearIco(s.k) : j + 1}</span><span class="gst"><b>${grip ? '' : `${j + 1} · `}${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><em>${n || ''}</em></a>`; }).join('')}</div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
   const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
@@ -4248,7 +4252,7 @@ function axBarHtml() {
   }
   const { main, add } = accSplit(it), probs = lineProblems(it);
   // Left: the light's summary (tap for its panel). Right: Done, back to where you came from.
-  return `<div class="axbarrow"><button type="button" class="axsumbar${probs.length ? ' warn' : ''}" data-ax="onlight" aria-haspopup="dialog"><img src="${esc(imgOf(l.id))}" alt=""><span><b>${probs.length ? '⚠ ' : ''}${esc(l.model)}</b><small>${main} accessor${main === 1 ? 'y' : 'ies'}${add ? ` · ${add} add-on${add === 1 ? '' : 's'}` : ''}</small></span><i aria-hidden="true">›</i></button><button type="button" class="axdone" data-act="back">Done</button></div>`;
+  return `<div class="axbarrow"><button type="button" class="axsumbar${probs.length ? ' warn' : ''}" data-ax="onlight" aria-haspopup="dialog"><img src="${esc(imgOf(l.id))}" alt=""><span><b>${probs.length ? '⚠ ' : ''}${esc(l.model)}</b><small>${main} accessor${main === 1 ? 'y' : 'ies'}${add ? ` · ${add} add-on${add === 1 ? '' : 's'}` : ''}</small></span><i aria-hidden="true">›</i></button><button type="button" class="axdone" data-ax="donenext">Done</button></div>`;
 }
 // Make sure a package line has the rings and adapters its accessories need: one per accessory that uses it,
 // but never more than the number of lights (banks on the same light swap onto the same ring).
@@ -4277,11 +4281,11 @@ function lineProblems(it) {
 function pickLightSheet(onPick) {
   const el = document.createElement('div');
   el.className = 'sheetwrap';
-  const P = axPkg(), inPkg = P ? P.items.map((it) => byId[it.id]).filter(Boolean) : [];
+  const P = axPkg(), inPkg = orderLightIds(P).map((id) => byId[id]);
   // A switch picks the list: just the lights in this order (the default), or every light. Search works in either.
   let only = inPkg.length > 0;
   el.innerHTML = `<div class="sheet lpick" role="dialog" aria-label="Pick a light"><div class="sheethead"><b>Pick a light</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
-    <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lpq" type="search" placeholder="Search lights" autocomplete="off" enterkeyhint="search"></div>
+    <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lpq" type="search" placeholder="Search any light" autocomplete="off" enterkeyhint="search"></div>
     ${inPkg.length ? `<div class="shsw lpscope"><label class="shck"><span><b>Only lights in ${esc(pkgTitle(P))}</b><small>Turn off to pick from all lights</small></span><input type="checkbox" id="lponly" role="switch" checked></label></div>` : ''}
     <div class="lplist"></div></div>`;
   document.body.appendChild(el);
@@ -4296,8 +4300,11 @@ function pickLightSheet(onPick) {
     const list = (ws.length ? from.filter(hit) : from).slice(0, only ? 999 : 80);
     const more = !only && (ws.length ? from.filter(hit).length : from.length) > list.length;
     const head = only ? `<div class="pklabel">In ${esc(pkgTitle(P))}</div>` : `<div class="pklabel">All lights${ws.length ? '' : ` · ${ALL.length}`}</div>`;
-    el.querySelector('.lplist').innerHTML = list.length
-      ? `${head}${list.map(row).join('')}${more ? '<p class="hint">Type a brand or model to find more.</p>' : ''}`
+    // Searching with "Only lights in this order" on still finds every other light, listed under the order's own.
+    const others = only && ws.length ? ALL.filter((l) => hit(l) && !inPkg.includes(l)).slice(0, 60) : [];
+    const oth = others.length ? `<div class="pklabel">Not in ${esc(pkgTitle(P))}</div>${others.map(row).join('')}` : '';
+    el.querySelector('.lplist').innerHTML = list.length || others.length
+      ? `${list.length ? head + list.map(row).join('') : ''}${oth}${more ? '<p class="hint">Type a brand or model to find more.</p>' : ''}`
       : `<p class="hint">${ws.length ? (only ? `No lights in ${esc(pkgTitle(P))} match. Turn the switch off to search all lights.` : 'No lights match.') : 'Type a brand or model.'}</p>`;
   };
   draw('');
@@ -4319,7 +4326,7 @@ function renderAccs(view, r) {
   const l = byId[AX.lid], P = axPkg(), it = axItem();
   const AL = axListHtml();
   // ‹ › steps through the lights in the order, in the order page's own order (LED, HMI, …).
-  const LS = P ? srcGroups(P.items).flatMap(([, g]) => g.map(([x]) => x.id)).filter((id, i, a) => a.indexOf(id) === i) : [];
+  const LS = orderLightIds(P);
   const li = LS.indexOf(AX.lid), prevL = li > 0 ? LS[li - 1] : '', nextL = li < 0 ? LS[0] || '' : LS[li + 1] || '';
   const pager = LS.length ? `<span class="axpager"><button type="button" class="axpg" data-ax="lprev" data-to="${esc(prevL)}" aria-label="${prevL ? `Previous light: ${esc(byId[prevL].model)}` : 'Previous light'}"${prevL ? '' : ' disabled'}>‹</button><small>${li < 0 ? `${LS.length} light${LS.length === 1 ? '' : 's'}` : `${li + 1} of ${LS.length}`}</small><button type="button" class="axpg" data-ax="lnext" data-to="${esc(nextL)}" aria-label="${nextL ? `Next light: ${esc(byId[nextL].model)}` : 'Next light'}"${nextL ? '' : ' disabled'}>›</button></span>` : '';
   const scope = l
@@ -4399,6 +4406,11 @@ function renderAccs(view, r) {
     else if (k === 'pick') pickLightSheet((lid) => axSetLight(lid)); // pick or change the light here, same package
     else if (k === 'nolight') replaceHash(axHash('', AX.pid));
     else if ((k === 'lprev' || k === 'lnext') && b.dataset.to) { axSetLight(b.dataset.to); scrollTo(0, 0); }
+    else if (k === 'donenext') { // Done: on to the next light in the order; after the last one, on to Stands
+      const LS = orderLightIds(axPkg()), nx = LS[LS.indexOf(AX.lid) + 1];
+      if (nx) { axSetLight(nx); scrollTo(0, 0); toast(`Next light · ${byId[nx].model}`, true); }
+      else { location.hash = stepHref(LSTEPS.find((x) => x.k === 'stands')); toast(LS.length > 1 ? 'All lights done · on to Stands' : 'On to Stands', true); }
+    }
     else if (k === 'addtog') axAddons(aid);
     else if (k === 'pkpick') chooseActivePkg();
     else if (k === 'onlight') { const P2 = axPkg(), it2 = axItem(); if (P2 && it2) openRowSheet(P2, it2, () => { touchPkg(P2); refresh(); }, { qty: true, noAdd: true }); }
