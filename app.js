@@ -4291,7 +4291,11 @@ function pickLightSheet(onPick) {
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
   const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
-  const row = (l) => `<button type="button" class="lprow" data-lid="${l.id}"><img src="${esc(imgOf(l.id))}" alt=""><span><small>${esc(l.brand)}</small><b>${esc(nameTxt(l))}</b></span></button>`;
+  // Lights in the order show what's already on them: accessories in the lavender pill the order rows use, add-ons outlined.
+  const tagsOf = (l) => { const it = P?.items.find((x) => x.id === l.id); if (!it) return '';
+    const { main, add } = accSplit(it);
+    return `${main ? `<em class="lpt acc">${main} accessor${main === 1 ? 'y' : 'ies'}</em>` : ''}${add ? `<em class="lpt add">${add} add-on${add === 1 ? '' : 's'}</em>` : ''}`; };
+  const row = (l) => `<button type="button" class="lprow" data-lid="${l.id}"><img src="${esc(imgOf(l.id))}" alt=""><span><small>${esc(l.brand)}</small><b>${esc(nameTxt(l))}</b>${tagsOf(l) ? `<span class="lptags">${tagsOf(l)}</span>` : ''}</span></button>`;
   const ALL = [...LIGHTS].sort((x, y) => x.brand.localeCompare(y.brand, undefined, { sensitivity: 'base' }) || x.model.localeCompare(y.model, undefined, { numeric: true }));
   const draw = (q) => {
     const ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
