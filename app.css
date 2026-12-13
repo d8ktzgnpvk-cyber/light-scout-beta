@@ -2982,3 +2982,17 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .gopt.on { background: rgba(141, 99, 255, .28); outline: 1.5px solid var(--accent); } .gopt i { font-style: normal; color: var(--lav); font-weight: 900; }
 .gshow { width: 100%; min-height: 48px; justify-content: center; border-radius: 999px; background: linear-gradient(180deg, #9b74ff, #7a4dff); color: #fff; border: 0; font-weight: 700; margin-bottom: 6px; }
 .srchd .tag.gtag { background: rgba(94, 234, 212, .14); color: var(--teal); }
+/* Beta: ‹ n of N › light pager inside the "For" card */
+.axscopecard { flex: 1; min-width: 0; display: flex; align-items: center; background: var(--panel); border-radius: var(--r-md); padding-right: 8px; }
+.axscopecard .axscope { background: none; min-width: 0; }
+.axscope b i { font-style: normal; font-size: 11px; color: var(--faint); vertical-align: middle; }
+.axscope b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.axpager { display: flex; align-items: center; gap: 4px; flex: none; }
+.axpager small { min-width: 38px; text-align: center; font-size: 12px; font-weight: 700; color: var(--dim); }
+.axpg { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--accent); background: rgba(141, 99, 255, .22); color: #fff; font-size: 26px; font-weight: 700; line-height: 1; padding-bottom: 3px; cursor: pointer; }
+.axpg:disabled { border-color: var(--panel3); background: var(--panel2); color: var(--panel3); }
+/* Beta: step-bar arrows read as real buttons */
+.gsb { grid-template-columns: 56px minmax(0, 1fr) 56px; }
+.garr { border: 1.5px solid var(--accent); background: rgba(141, 99, 255, .22); color: #fff; font-size: 32px; font-weight: 700; padding-bottom: 4px; }
+.gstepbar.grip .garr { border-color: #5b7bff; background: rgba(74, 104, 238, .25); }
+.garr.off { border-color: var(--panel2); background: var(--panel); color: var(--panel3); }

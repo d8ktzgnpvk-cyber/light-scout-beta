@@ -4311,9 +4311,13 @@ function renderAccs(view, r) {
   if (AX.pid && pkgById(AX.pid) && AX.pidSet !== AX.pid) { AX.pidSet = AX.pid; if (activePkg() !== pkgById(AX.pid)) setActivePkg(pkgById(AX.pid)); }
   const l = byId[AX.lid], P = axPkg(), it = axItem();
   const AL = axListHtml();
+  // ‹ › steps through the lights in the order, in the order page's own order (LED, HMI, …).
+  const LS = P ? srcGroups(P.items).flatMap(([, g]) => g.map(([x]) => x.id)).filter((id, i, a) => a.indexOf(id) === i) : [];
+  const li = LS.indexOf(AX.lid), prevL = li > 0 ? LS[li - 1] : '', nextL = li < 0 ? LS[0] || '' : LS[li + 1] || '';
+  const pager = LS.length ? `<span class="axpager"><button type="button" class="axpg" data-ax="lprev" data-to="${esc(prevL)}" aria-label="${prevL ? `Previous light: ${esc(byId[prevL].model)}` : 'Previous light'}"${prevL ? '' : ' disabled'}>‹</button><small>${li < 0 ? `${LS.length} light${LS.length === 1 ? '' : 's'}` : `${li + 1} of ${LS.length}`}</small><button type="button" class="axpg" data-ax="lnext" data-to="${esc(nextL)}" aria-label="${nextL ? `Next light: ${esc(byId[nextL].model)}` : 'Next light'}"${nextL ? '' : ' disabled'}>›</button></span>` : '';
   const scope = l
-    ? `<div class="axscopew"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)}</b><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span><i aria-hidden="true">▾</i></button><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
-    : `<div class="axscopew"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras</b><small>Not on a light · tap to pick a light</small></span><i aria-hidden="true">▾</i></button></div>`;
+    ? `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)} <i aria-hidden="true">▾</i></b><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span></button>${pager}</div><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
+    : `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras <i aria-hidden="true">▾</i></b><small>Not on a light · tap to pick one</small></span></button>${pager}</div></div>`;
   view.innerHTML = `
     ${l ? `<div class="pinhead axbackpin">${backBtn()}</div>` : ''}${stepBarHtml(false, 'accs')}
     <h1 class="axh1">Accessories</h1>
@@ -4387,6 +4391,7 @@ function renderAccs(view, r) {
     else if (k === 'filters') openFilters();
     else if (k === 'pick') pickLightSheet((lid) => axSetLight(lid)); // pick or change the light here, same package
     else if (k === 'nolight') replaceHash(axHash('', AX.pid));
+    else if ((k === 'lprev' || k === 'lnext') && b.dataset.to) { axSetLight(b.dataset.to); scrollTo(0, 0); }
     else if (k === 'addtog') axAddons(aid);
     else if (k === 'pkpick') chooseActivePkg();
     else if (k === 'onlight') { const P2 = axPkg(), it2 = axItem(); if (P2 && it2) openRowSheet(P2, it2, () => { touchPkg(P2); refresh(); }, { qty: true, noAdd: true }); }
