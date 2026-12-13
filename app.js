@@ -4512,3 +4512,52 @@ window.addEventListener('hashchange', () => { if (location.hash === LAST_HASH) r
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+/* ---------- Beta: tap the number in any − n + stepper to type a quantity ----------
+   One handler for every stepper (light cards, order rows, accessories, gear…): it presses that stepper's own + or −
+   the right number of times, so saving, versions, the unsaved-changes bar and the PDF work exactly as with taps. */
+(() => {
+  const MINUS = /^[−-]$/, PLUS = /^\+$/;
+  const isBtn = (n, re) => n && n.tagName === 'BUTTON' && re.test(n.textContent.trim());
+  // The number of a stepper: a span/b with a − button on one side and a + button on the other.
+  const stepNum = (t) => { const el = t.closest('.stepper > span, .stepper > b, .pkstep > b, .pkstep > span');
+    if (!el || !/^\d+$/.test(el.textContent.trim())) return null;
+    const a = el.previousElementSibling, b = el.nextElementSibling;
+    return (isBtn(a, MINUS) && isBtn(b, PLUS)) || (isBtn(a, PLUS) && isBtn(b, MINUS)) ? el : null; };
+  // A way to find the same button again after the list redraws.
+  const keyOf = (btn) => { const at = (n) => [...n.attributes].filter((x) => x.name.startsWith('data-') || x.name === 'aria-label').map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+    const host = btn.closest('[data-acc][data-lid], [data-g], [data-pid][data-acc]');
+    return `${host && host !== btn ? `${host.tagName.toLowerCase()}${at(host)} ` : ''}button${at(btn)}`; };
+  const nameOf = (btn) => (btn.getAttribute('aria-label') || '').replace(/^(One more|More|Add)\s+(in\s+)?/i, '').trim();
+  function askQty(cur, title) {
+    return new Promise((resolve) => {
+      const el = document.createElement('div'); el.className = 'sheetwrap';
+      el.innerHTML = `<div class="sheet" role="dialog" aria-label="Quantity"><div class="sheethead"><b>${esc(title || 'Quantity')}</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+        <form class="pknew qtyform"><input id="qtyin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" value="${cur}" aria-label="Quantity"><button class="btn" type="submit">Set</button></form>
+        <p class="hint" style="margin:0 2px 8px">Now ${cur}. Type a number, 0 to remove.</p></div>`;
+      document.body.appendChild(el);
+      const inp = el.querySelector('#qtyin');
+      inp.focus(); inp.select(); // in the tap itself, so phones raise the number pad
+      requestAnimationFrame(() => el.classList.add('open'));
+      const done = (v) => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); resolve(v); };
+      inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 3); };
+      el.querySelector('form').onsubmit = (e) => { e.preventDefault(); const v = inp.value === '' ? null : Math.min(999, parseInt(inp.value, 10)); done(v); };
+      el.onclick = (e) => { if (e.target === el || e.target.closest('[data-s="close"]')) done(null); };
+    });
+  }
+  document.addEventListener('click', async (e) => {
+    const num = stepNum(e.target); if (!num) return;
+    e.preventDefault(); e.stopPropagation();
+    const cur = +num.textContent.trim(), sib = [num.previousElementSibling, num.nextElementSibling];
+    const plus = sib.find((b) => isBtn(b, PLUS)), minus = sib.find((b) => isBtn(b, MINUS));
+    const kp = keyOf(plus), km = keyOf(minus), scope = num.closest('.sheet') || document;
+    const want = await askQty(cur, nameOf(plus));
+    if (want == null || want === cur) return;
+    const key = want > cur ? kp : km;
+    for (let i = 0; i < Math.abs(want - cur); i++) {
+      const b = scope.querySelector(key) || document.querySelector(key);
+      if (!b || b.disabled) break;
+      b.click();
+    }
+  }, true);
+})();

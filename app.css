@@ -3029,3 +3029,6 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .axscope .gchev svg { width: 14px; height: 14px; }
 .axscope.none .gchev { position: static; width: 26px; height: 26px; }
 .btn.gearbtn, .pkhdr .btn.gearbtn, #paddto.btn.addto, #paddto.btn.addto.on { background: linear-gradient(160deg, #1fb894, #0e7a63); color: #fff; border: 0; box-shadow: 0 4px 14px rgba(31, 184, 148, .3); }
+/* Beta: stepper numbers are tappable (type a quantity) */
+.stepper > span, .stepper > b, .pkstep > b { cursor: pointer; }
+.qtyform input { flex: 1; min-width: 0; font-size: 28px; font-weight: 800; text-align: center; letter-spacing: .02em; }
