@@ -6,6 +6,9 @@ const LIGHTS = window.LIGHTS || [];
 const ACCS = window.ACCESSORIES || [];
 const IMAGES = window.IMAGES || {};
 const byId = Object.fromEntries(LIGHTS.map((l) => [l.id, l]));
+// One word for the unmodified head: the makers say No Reflector / No Modifier / Naked / Native hard light; show "Bare" (maker wording kept in .c0).
+const bareName = (c) => c.replace(/^(?:No Reflector|No Modifier|Native hard light)\b/, 'Bare').replace(/^Naked\b/, 'Bare');
+LIGHTS.forEach((l) => (l.photo || []).forEach((p) => { const b = bareName(p.c); if (b !== p.c) { p.c0 = p.c; p.c = b; } }));
 const accById = Object.fromEntries(ACCS.map((a) => [a.id, a]));
 /* ---------- Lighting steps + Grip categories (beta) ----------
    The Lighting tab walks the order a gaffer builds a list in: Lights → Accessories → Stands → Distro → Control → Power → Other.
@@ -107,7 +110,7 @@ function gearSuggest(k, p) {
     const st = [...add.values()].reduce((t, v) => t + v, 0); put('g-sand-25', st); lines.push(`+ <b>${st} sandbags</b>, one per stand`);
     return { title: `a stand for each light`, lines, add };
   }
-  const amps = L.reduce((t, { l, n }) => t + ampsOf(l) * n, 0), kw = L.reduce((t, { l, n }) => t + drawW(l) * n, 0) / 1000;
+  const amps = L.reduce((t, { l, n }) => t + ampsOf(l) * n, 0), kw = L.reduce((t, { l, n }) => t + w120(l) * n, 0) / 1000;
   if (k === 'distro') {
     let small = 0;
     L.forEach(({ l, n }) => { const a = ampsOf(l); if (a > 60) { put('g-b100-50', n); lines.push(`${n} × ${esc(l.model)} <small>(${a.toFixed(0)} A)</small> → <b>100 A Bates 50′</b>`); }
@@ -351,7 +354,10 @@ const KG_LB = 2.20462, M_FT = 3.28084, LUX_FC = 10.7639;
 const weightKg = (l) => l.headKg ?? l.systemKg ?? null;
 const totalKg = (l) => (weightKg(l) == null ? null : weightKg(l) + (l.boxKg ?? 0));
 const drawW = (l) => l.powerW; // rated draw; HMI = lamp watts (PFC ballasts add only a few %)
-const ampsOf = (l) => drawW(l) / 120;
+const w120 = (l) => Math.min(drawW(l), l.max120W ?? Infinity); // some big LEDs are capped on 120 V
+const ampsOf = (l) => w120(l) / 120;
+const capped = (l) => w120(l) < drawW(l);
+const capNote = (l) => (capped(l) ? `${fmtW(l.max120W)} max on 120 V` : '');
 const ipScore = (l) => { const m = /IP(\d)(\d)/.exec(l.ip || ''); return m ? +m[1] * 10 + +m[2] : null; };
 const weatherOK = (l) => { const m = /IP(\d)(\d)/.exec(l.ip || ''); return !!m && +m[1] >= 5 && +m[2] >= 4; };
 const wClass = (l) => { const w = weightKg(l); return w == null ? null : WCLS.find((c) => w <= c.max).k; };
@@ -1192,8 +1198,8 @@ function accPanelHtml(l) {
 }
 // The one way into Accessories for a light (light page, quick look, package row panel), worded the same everywhere.
 function accEntryHtml(l, pid = '') {
-  const P = pid ? pkgById(pid) : activePkg(), it = P?.items.find((x) => x.id === l.id), on = it ? accTotal(it) : 0, fit = compatAccs(l).length;
-  return `<button type="button" class="sopt accentry" data-act="accgo" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><span><b>${on ? 'Add more accessories' : 'Add accessories'}</b><small>${on ? `${on} on this light · ` : ''}${fit ? `${fit} fit` : 'Universal ones'}</small></span><i aria-hidden="true">›</i></button>`;
+  const P = pid ? pkgById(pid) : activePkg(), it = P?.items.find((x) => x.id === l.id), on = it ? accTotal(it) : 0, fit = compatAccs(l).length, parts = compatAccs(l, true).length - fit;
+  return `<button type="button" class="sopt accentry" data-act="accgo" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><span><b>${on ? 'Add more accessories' : 'Add accessories'}</b><small>${on ? `${on} on this light · ` : ''}${fit ? `${fit} fit${parts > 0 ? ` · plus ${parts} ring${parts === 1 ? '' : 's'} & adapter${parts === 1 ? '' : 's'}` : ''}` : 'Universal ones'}</small></span><i aria-hidden="true">›</i></button>`;
 }
 // A light's page: the accessories already on this light in the active package, each with − n +.
 function inPkgAccHtml(lid) {
@@ -1578,10 +1584,10 @@ const GROUPS = [
   { k: 'form', label: 'Type', opts: Object.entries(FORM) },
   { k: 'source', label: 'Source', opts: [['Tungsten', 'Tungsten', '3200K'], ['HMI', 'HMI', 'daylight'], ['LED', 'LED', 'varies by fixture']] },
   { k: 'color', label: 'Color', opts: [['tungsten', 'Tungsten', '3200K'], ['bicolor', 'Bi-color', 'tungsten ↔ daylight'], ['daylight', 'Daylight', '5600K fixed'], ['fullcolor', 'Full color', 'CCT + RGB / gels']] },
-  { k: 'cct', label: 'Color temperature range', opts: [['lo2000', '2,000K or warmer', 'candle / sodium vapor'], ['lo2700', 'Down to 2,700K', 'household tungsten'], ['hi10000', 'Up to 10,000K+', 'overcast / blue hour'], ['hi15000', 'Up to 15,000K+', 'deep shade blue'], ['hi20000', 'Up to 20,000K+', 'extreme blue / moonlight']] },
+  { k: 'cct', label: 'Color temperature range', opts: [['lo2000', '2,000K or warmer', 'candle / sodium vapor'], ['lo2700', 'Down to 2,700K', 'household tungsten'], ['hi10000', 'Reaches 10,000K', 'overcast / blue hour'], ['hi15000', 'Reaches 15,000K', 'deep shade blue'], ['hi20000', 'Reaches 20,000K', 'extreme blue / stylized moon']] },
   { k: 'emit', label: 'Emitter type (full color)', opts: EMITTERS.map(([k, hint]) => [k, k, hint]) },
   { k: 'wt', label: 'Size / weight (head)', opts: WCLS.map((w) => [w.k, w.label, w.hint]) },
-  { k: 'pwr', label: 'Power', opts: [['batt', 'Runs on battery'], ['house', 'House circuit OK', '≤ 16A @ 120V'], ['distro', 'Needs distro', '> 16A @ 120V']] },
+  { k: 'pwr', label: 'Power', opts: [['batt', 'Runs on battery'], ['house', 'House circuit OK', '≤ 16 A · 20 A circuit, 120 V'], ['distro', 'Needs distro', '> 16 A @ 120 V']] },
   { k: 'feat', label: 'Must have', opts: [['wx', 'Weather-resistant', 'IP54 or better'], ['crmx', 'Wireless DMX', 'CRMX built in'], ['photo', 'Published photometrics'], ['moving', 'Moving head', 'motorized pan / tilt'], ['pixels', 'Pixel control', '2+ addressable zones']] },
 ];
 const SORTS = {
@@ -1677,7 +1683,7 @@ function quickLook(id) {
       <button class="btn ghost" data-act="cmp" data-id="${id}" data-ql-cmp>${cmpLabel()}</button></div>
     <div class="qlstats">
       <div class="qlstat wide"><small>Output ${esc(at3())}</small><b class="num">${lx != null ? bigNum(fmtAt3(lx)) : '—'}</b>${bars(l.tier, false, true)}</div>
-      <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
+      <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V${capped(l) ? ` (${capNote(l)})` : ''}">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
       ${colorTile(l)}
       <div class="qlstat"><small>Weight</small><b class="num">${w != null ? esc(fmtKg(w)) : '—'}</b><span class="faint">${l.boxKg ? `+ ${esc(fmtKg(l.boxKg))} box` : 'head'}</span></div>
     </div>
@@ -1968,7 +1974,7 @@ function renderDetail(view, { id }) {
     ['CRI / TLCI', [l.cri, l.tlci].map((v) => v ?? '—').join(' / ') + (l.tm30 ? ` · TM-30 Rf ${l.tm30}` : '')],
     l.gm ? ['Green / magenta', esc(l.gm)] : null,
     l.engine ? ['Light engine', esc(l.engine) + ax('engine')] : null,
-    ['Power draw', `${fmtW(l.powerW)}${l.source === 'HMI' ? ' lamp' : ''} · ${ampsOf(l).toFixed(1)} A @ 120V`],
+    ['Power draw', capped(l) ? `${fmtW(l.powerW)} · ${(drawW(l) / (l.fullV || 240)).toFixed(1)} A @ ${l.fullV || 240} V · ${capNote(l)} (${ampsOf(l).toFixed(1)} A)` : `${fmtW(l.powerW)}${l.source === 'HMI' ? ' lamp' : ''} · ${ampsOf(l).toFixed(1)} A @ 120V`],
     ['Battery', l.battery ? esc(l.battery) : 'No — AC only'],
     ['Head weight', `${fmtKg(weightKg(l))}${ax('headKg')}${l.headKg == null && l.systemKg ? ' (system)' : ''}`],
     ['Control box / ballast', `${l.boxKg ? fmtKg(l.boxKg) : '—'}${ax('boxKg')}`],
@@ -2015,7 +2021,7 @@ function renderDetail(view, { id }) {
         </div>
         <div class="qlstats hstats">
           <div class="qlstat wide"><small>Output ${esc(at3())}</small><b class="num">${lux3(l) != null ? bigNum(fmtAt3(lux3(l))) : '—'}</b>${bars(l.tier, false, true)}</div>
-          <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
+          <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V${capped(l) ? ` (${capNote(l)})` : ''}">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
           ${colorTile(l)}
           <div class="qlstat"><small>Weight</small><b class="num">${weightKg(l) != null ? esc(fmtKg(weightKg(l))) : '—'}</b><span class="faint">${l.boxKg ? `+ ${esc(fmtKg(l.boxKg))} box` : 'head'}</span></div>
         </div>
@@ -2032,7 +2038,7 @@ function renderDetail(view, { id }) {
 
     <div class="section"><h2>Output & throw</h2>${expoRowHtml()}<div class="box" id="expoBox">
       ${l.photo.length ? `<table class="ptable"><thead><tr><th>Configuration</th><th class="n">${imp() ? '@ 10 ft' : '@ 3 m'}</th><th class="n">${fmtLux(luxNeeded())} at*</th></tr></thead><tbody>${photoRows}</tbody></table>
-        <div class="note">* Farthest distance the center of the beam still gives ${fmtLux(luxNeeded())} — ${SET.need > 0 ? 'your typed-in target' : `enough for ${expoTxt()}`}. No diffusion. ★ = manufacturer's standard configuration.</div>`
+        <div class="note">* Farthest distance the center of the beam still gives ${fmtLux(luxNeeded())} — ${SET.need > 0 ? 'your typed-in target' : `enough for ${expoTxt()}`}. No diffusion. Worked out from the maker's published photometrics (inverse square, center of beam). ★ = manufacturer's standard configuration.</div>`
         : `<div class="note">${esc(l.brand)} doesn't publish a single photometric figure for this fixture in our dataset. ${l.brand === 'ARRI' ? 'Use the ARRI Photometric app for exact numbers.' : 'Check the manufacturer photometric chart.'} Brightness tier is based on power and source type.</div>`}
     </div>
     </div>
@@ -2104,8 +2110,8 @@ const DIFF_GROUPS = [
     ['qspun', '¼ Tough Spun', 0.5], ['lwd', 'Light Tough Frost', 0.5],
   ]],
   ['Grid cloth', [
-    ['qgrid', '¼ Grid', 0.75], ['lgrid', 'Light Grid', 1.25], ['hgrid', '½ Grid', 1.5], ['grid', 'Full Grid', 2],
-    ['bgrid', 'Bleached Grid', 2.25],
+    ['qgrid', '¼ Grid Cloth', 0.75], ['lgrid', 'Light Grid Cloth', 1.25], ['hgrid', '½ Grid Cloth', 1.5], ['grid', 'Full Grid Cloth', 2],
+    ['bgrid', 'Bleached Grid Cloth', 2.25],
   ]],
   ['Silks & cloth', [
     ['qsilk', '¼ Silk', 0.33], ['hsilk', '½ Silk', 0.67], ['csilk', 'Full Silk (China)', 1],
@@ -2215,7 +2221,7 @@ const diffChips = () => (PH.sort === 'stops' ? [['Lightest to heaviest', DIFF_GR
 const diffNames = () => { const m = new Map(); DSTACK.forEach((k) => m.set(k, (m.get(k) || 0) + 1)); return [...m].map(([k, c]) => `${DIFF[k].n}${c > 1 ? ` ×${c}` : ''}`).join(', '); };
 function diffBoxHtml(dStops) {
   return `<div class="section"><h2>Modifiers</h2>
-    <button type="button" class="sopt dopen" data-act="dopen" aria-haspopup="dialog"><span class="dotxt"><b>${DSTACK.length ? esc(diffNames()) : 'None'}</b><small>${DSTACK.length ? 'Tap to change' : 'Add diffusion, grid or silk'}</small></span>${dStops ? `<span class="dtot num">−${fmtStop(dStops)} stops</span>` : ''}<i aria-hidden="true">›</i></button></div>`;
+    <button type="button" class="sopt dopen" data-act="dopen" aria-haspopup="dialog"><span class="dotxt"><b>${DSTACK.length ? esc(diffNames()) : 'None'}</b><small>${DSTACK.length ? 'Tap to change' : 'Add diffusion, grid cloth or silk'}</small></span>${dStops ? `<span class="dtot num">−${fmtStop(dStops)} stops</span>` : ''}<i aria-hidden="true">›</i></button></div>`;
 }
 function bindDiff(view, rerender, live = null) {
   view.querySelector('[data-act="dopen"]').onclick = () => openDiffSheet(rerender, live);
@@ -2334,7 +2340,7 @@ const ROWS = [
   { k: 'tlci', label: 'TLCI', v: (l) => l.tlci, best: 'max' },
   { k: 'tm30', label: 'TM-30 Rf', v: (l) => l.tm30, best: 'max' },
   { k: 'power', label: 'Power draw', v: (l) => l.powerW, f: (l) => fmtW(l.powerW), best: 'min' },
-  { k: 'amps', label: 'Amps @ 120V', v: ampsOf, f: (l) => `${ampsOf(l).toFixed(1)} A${ampsOf(l) > CIRCUIT_A ? '<span class="sm">needs distro</span>' : ''}`, best: 'min' },
+  { k: 'amps', label: 'Amps @ 120V', v: ampsOf, f: (l) => `${ampsOf(l).toFixed(1)} A${capped(l) ? `<span class="sm">${capNote(l)}</span>` : ''}${ampsOf(l) > CIRCUIT_A ? '<span class="sm">needs distro</span>' : ''}`, best: 'min' },
   { k: 'batt', label: 'Battery', v: (l) => (l.battery ? 1 : 0), f: (l) => esc(l.battery || 'No'), best: 'max' },
   { k: 'head', label: 'Head weight', v: weightKg, f: (l) => fmtKg(weightKg(l)) + (isApprox(l, 'headKg') ? ' ≈' : ''), best: 'min' },
   { k: 'box', label: 'Control box / ballast', v: (l) => l.boxKg || null, f: (l) => (l.boxKg ? fmtKg(l.boxKg) + (isApprox(l, 'boxKg') ? ' ≈' : '') : '—'), best: 'min' },
@@ -2487,7 +2493,7 @@ function renderCphoto(view) {
       <li><span class="kok">▲</span> Brightest light at that distance</li>
       <li><span class="kdim">Ø</span> Beam diameter, from the angle in the configuration name</li>
       <li><span class="kstar">★</span> Manufacturer's standard configuration</li>
-      <li class="faint">Worked out by inverse-square law from each maker's published figure${dStops ? `, less ${fmtStop(dStops)} stops for the modifier stack` : ''}.</li>
+      <li class="faint">Worked out by inverse-square law from each maker's published figure, center of beam${dStops ? `, less ${fmtStop(dStops)} stops for the modifier stack. With diffusion, figures are approximate: the frame becomes the source` : ''}.</li>
     </ul>`;
 
   const rerender = () => { const y = window.scrollY, sx = view.querySelector('.cmpbwrap')?.scrollLeft || 0; renderCphoto(view); window.scrollTo(0, y); view.querySelectorAll('.cmpwrap').forEach((w) => { w.scrollLeft = sx; }); };
@@ -2507,7 +2513,7 @@ function pkgTotals(items) {
     const tk = totalKg(l); if (tk == null) unknownKg = true; else kg += tk * it.qty;
     if (it.batt && l.battery) { batt += it.qty; return; }
     const a = ampsOf(l);
-    for (let i = 0; i < it.qty; i++) { units.push(a); acW += drawW(l); }
+    for (let i = 0; i < it.qty; i++) { units.push(a); acW += w120(l); }
     if (a > CIRCUIT_A) big.add(l.model);
   });
   const bins = [];
@@ -2660,7 +2666,7 @@ function pkgItemHtml(it, idx, editable, pid = '') {
   const l = byId[it.id];
   const probs = editable ? lineProblems(it) : [];
   const chosen = accList(it);
-  const powerStr = it.batt && l.battery ? 'Battery' : `${fmtW(drawW(l))} · ${ampsOf(l).toFixed(1)} A each`;
+  const powerStr = it.batt && l.battery ? 'Battery' : capped(l) ? `${fmtW(l.max120W)} on 120 V · ${ampsOf(l).toFixed(1)} A each` : `${fmtW(drawW(l))} · ${ampsOf(l).toFixed(1)} A each`;
   const noteHtml = `<input class="pnote" data-pact="note" placeholder="Add note" value="${esc(it.note || '')}">`;
   // Every row is a grid: quantity column on the left (lined up down the whole list), photo, text, trash on the right.
   // Accessory rows span the full width with the same columns, so their quantities line up with the lights'.

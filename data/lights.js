@@ -136,7 +136,7 @@ window.LIGHTS = [
     id: 'ap-storm-xt52', brand: 'Aputure', model: 'STORM XT52', series: 'STORM', use: 'Very high-output bi-color LED that stands in for an 18K HMI; exterior sun and big night ambience.',
     source: 'LED', color: 'bicolor', form: 'point',
     cct: [2500, 10000], cri: 96, tlci: 96, tm30: 96, gm: '±G', engine: 'BLAIR',
-    powerW: 5600, battery: null, ip: 'IP65',
+    powerW: 5600, max120W: 3200, fullV: 240, battery: null, ip: 'IP65',
     headKg: 31.3, boxKg: 13.4, beam: '93° bare · 20–50° reflectors', mount: ['Aputure Mount'],
     control: ['On-board', 'Sidus Link app', 'DMX', 'CRMX', 'Art-Net/sACN'], noise: 56,
     photo: [
