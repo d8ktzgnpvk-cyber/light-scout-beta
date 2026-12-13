@@ -25,12 +25,17 @@ LSTEPS.concat(GSTEPS).forEach((s) => { s.h ||= `${GSTEPS.includes(s) ? '#/grip/'
 const GEARS = window.GEAR || [];
 const gearOf = (k) => GEARS.filter((g) => g.gear === k);
 const GEAR_ICO = {
-  stands: '<path d="M12 4v13M12 17l-6 4M12 17l6 4M12 17v4M8 4h8"/>', 'g-stands': '<path d="M9 5v14M9 19l-5 2M9 19l5 2M9 6h11"/>',
+  stands: '<path d="M12 2.5v2M10.5 4.5h3M12 4.5v6"/><path d="M11 10.5h2v5h-2z"/><path d="M13 12h1.6"/><path d="M12 15.5 4 21M12 15.5 20 21M12 15.5V20M12 13 7.8 18.4M12 13l4.2 5.4"/>',
+  roller: '<path d="M12 2.5v2M10.5 4.5h3M12 4.5v5"/><path d="M11 9.5h2v5h-2z"/><path d="M13 11h1.6"/><path d="M12 14.5 5 18.5M12 14.5 19 18.5M12 14.5v3.5M12 12l-4 5M12 12l4 5"/><circle cx="4.5" cy="20" r="1.5"/><circle cx="19.5" cy="20" r="1.5"/><circle cx="12" cy="19.5" r="1.5"/>',
+  crank: '<path d="M12 2.5v2M10.5 4.5h3M12 4.5v5"/><path d="M10.5 9.5h3v6h-3z"/><path d="M13.5 12.5h2.5v2"/><path d="M12 15.5 4 21M12 15.5 20 21M12 15.5V20M12 13 7.8 18.4M12 13l4.2 5.4"/>',
+  sandbag: '<path d="M5 10c0-2 2-3 7-3s7 1 7 3v7c0 2-2 3-7 3s-7-1-7-3z"/><path d="M9 7V5h6v2"/>',
   distro: '<path d="M8 3v5M16 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/>', control: '<path d="M4 10a11 11 0 0 1 16 0M7 13a7 7 0 0 1 10 0M10 16a3 3 0 0 1 4 0"/><circle cx="12" cy="19" r="1"/>',
   power: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>', other: '<path d="M4 7h16l-2 12H6zM9 7V4h6v3"/>', hardware: '<path d="M6 4h6v6H6zM9 10v10M15 8l5 5-3 3-5-5"/>',
   rigging: '<path d="M3 6h18M3 18h18M6 6l6 12 6-12"/>', flags: '<path d="M5 3v18M5 4h14v10H5"/>', wood: '<path d="M3 9h18v10H3zM3 9l3-4h12l3 4"/>',
   'g-carts': '<path d="M3 5h3l3 10h10M9 19a1.5 1.5 0 1 0 0 .1M17 19a1.5 1.5 0 1 0 0 .1M8 11h12"/>', 'g-exp': '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>', trucks: '<path d="M2 7h12v9H2zM14 10h4l3 3v3h-7M6 18a2 2 0 1 0 0 .1M17 18a2 2 0 1 0 0 .1"/>' };
-const gearIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GEAR_ICO[k] || GEAR_ICO.other}</svg>`;
+// Stands get a small stand diagram (riser, lock knob, tripod legs with braces); rollers get wheels, crank stands a handle.
+const gearIcoKey = (g) => (!g || typeof g === 'string' ? g : g.gear !== 'stands' ? g.gear : /sand/i.test(g.name) ? 'sandbag' : /roller|wheel/i.test(g.name) ? 'roller' : /crank|vator|wind-up/i.test(g.name) ? 'crank' : 'stands');
+const gearIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GEAR_ICO[gearIcoKey(k)] || GEAR_ICO.other}</svg>`;
 // How much of each step the active order already holds.
 function stepCount(k, p = activePkg()) {
   if (!p) return 0;
@@ -117,7 +122,7 @@ function renderGear(view, r) {
       ${sug.add.size ? `<div class="gbtns"><button type="button" class="btn gadd" data-gh="add">Add all</button><button type="button" class="btn ghost" data-gh="hide">I'll pick myself</button></div>` : ''}</div>`;
   };
   const rowHtml = (g) => { const n = looseCount(P, g.id), nm = esc(g.name);
-    return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(g.gear)}</span>
+    return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(g)}</span>
       <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div>${g.meta ? `<div class="meta">${esc(g.meta)}</div>` : ''}</div>
       <span class="qcol"><span class="stepper sm lq${n ? '' : ' zero'}" data-g="${g.id}"><button type="button" data-gd="-1" aria-label="One less ${nm}"${n ? '' : ' disabled'}>−</button><span>${n}</span><button type="button" data-gd="1" aria-label="One more ${nm}">+</button></span></span></div></div>`; };
   const listHtml = () => {
@@ -1234,7 +1239,7 @@ function looseHtml(p, editable) {
   const all = [...accTally({ acc: p.acc || [] })]; if (!all.length) return '';
   // Same row as a light above it: photo (or the gear icon), name and type, and the tall + n − stepper on the right.
   const row = ([aid, n]) => { const a = accById[aid], nm = esc(a.name), g = a.gearItem;
-    return `<div class="pitem pv slim looserow${g ? ' gearrow' : ''}"><div class="rowfg">${g ? `<span class="pi gico">${gearIco(a.gear)}</span>` : `<a class="pi" href="#/acc/${aid}"><img loading="lazy" src="${esc(imgOf(aid))}" alt=""></a>`}
+    return `<div class="pitem pv slim looserow${g ? ' gearrow' : ''}"><div class="rowfg">${g ? `<span class="pi gico">${gearIco(a)}</span>` : `<a class="pi" href="#/acc/${aid}"><img loading="lazy" src="${esc(imgOf(aid))}" alt=""></a>`}
       <div class="pbody"><div class="nmrow"><span class="nmwrap">${g ? `<span class="nm">${nm}</span>` : `<a class="nm" href="#/acc/${aid}">${nm}</a>`}</span></div><div class="meta">${esc(g ? a.meta || a.type : `${a.brand} · ${a.type}`)}</div></div>
       <span class="qcol"><span class="tstep" data-acc="${aid}" data-lid="" data-pid="${p.id}"><span class="stepper sm lq"><button type="button" data-act="tdec" aria-label="One less ${nm}">−</button><span>${n}</span><button type="button" data-act="tinc" aria-label="One more ${nm}">+</button></span></span></span></div></div>`; };
   const sec = (label, sub, rows) => `<section class="srcgrp loosegrp"><h3 class="srchd"><span class="tag accsrc${sub === null ? ' gtag' : ''}">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</h3>

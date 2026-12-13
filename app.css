@@ -2996,3 +2996,8 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .garr { border: 1.5px solid var(--accent); background: rgba(141, 99, 255, .22); color: #fff; font-size: 32px; font-weight: 700; padding-bottom: 4px; }
 .gstepbar.grip .garr { border-color: #5b7bff; background: rgba(74, 104, 238, .25); }
 .garr.off { border-color: var(--panel2); background: var(--panel); color: var(--panel3); }
+/* Beta: gear rows line up — icon tile centred in its 52px column like the light photos, header indented to the row edge */
+.gearrow .rowfg > .gico { align-self: center; width: 52px; height: 52px; padding: 0; box-sizing: border-box; background: #141414; border: 1px solid rgba(255, 255, 255, .06); }
+.gearrow .rowfg > .gico svg { width: 34px; height: 34px; stroke-width: 1.4; }
+.gearrow .pbody { align-self: center; }
+.gtype { padding-left: 12px; }
