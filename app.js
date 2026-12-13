@@ -48,7 +48,7 @@ function stepBarHtml(grip, cur) {
   const S = grip ? GSTEPS : LSTEPS, i = Math.max(0, S.findIndex((s) => s.k === cur)), s = S[i], n = stepCount(s.k);
   const arr = (j, ch, lab) => (S[j] ? `<a class="garr" href="${S[j].h}" aria-label="${lab}: ${esc(S[j].t)}">${ch}</a>` : `<span class="garr off" aria-hidden="true">${ch}</span>`);
   return `<div class="gstepbar${grip ? ' grip' : ''}"><div class="gsb">${arr(i - 1, '‹', 'Back')}
-    <button type="button" class="gcur" data-gs="${grip ? 'grip' : 'light'}" data-cur="${s.k}" aria-haspopup="dialog"><span class="gtx"><small>${grip ? 'Category' : `Step ${i + 1} of ${S.length}`}</small><b>${esc(s.t)} <i aria-hidden="true">▾</i></b></span>${n ? `<em>${n}</em>` : ''}</button>
+    <button type="button" class="gcur" data-gs="${grip ? 'grip' : 'light'}" data-cur="${s.k}" aria-haspopup="dialog"><span class="gtx"><small>${grip ? 'Category' : `Step ${i + 1} of ${S.length}`}</small><b>${esc(s.t)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></span>${n ? `<em>${n}</em>` : ''}</button>
     ${arr(i + 1, '›', 'Next')}</div>
     ${grip ? '' : `<div class="gdots" aria-hidden="true">${S.map((x, j) => `<i class="${j === i ? 'o' : stepCount(x.k) ? 'd' : ''}"></i>`).join('')}</div>`}</div>`;
 }
@@ -4323,8 +4323,8 @@ function renderAccs(view, r) {
   const li = LS.indexOf(AX.lid), prevL = li > 0 ? LS[li - 1] : '', nextL = li < 0 ? LS[0] || '' : LS[li + 1] || '';
   const pager = LS.length ? `<span class="axpager"><button type="button" class="axpg" data-ax="lprev" data-to="${esc(prevL)}" aria-label="${prevL ? `Previous light: ${esc(byId[prevL].model)}` : 'Previous light'}"${prevL ? '' : ' disabled'}>‹</button><small>${li < 0 ? `${LS.length} light${LS.length === 1 ? '' : 's'}` : `${li + 1} of ${LS.length}`}</small><button type="button" class="axpg" data-ax="lnext" data-to="${esc(nextL)}" aria-label="${nextL ? `Next light: ${esc(byId[nextL].model)}` : 'Next light'}"${nextL ? '' : ' disabled'}>›</button></span>` : '';
   const scope = l
-    ? `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)} <i aria-hidden="true">▾</i></b><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span></button>${pager}</div><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
-    : `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras <i aria-hidden="true">▾</i></b><small>Not on a light · tap to pick one</small></span></button>${pager}</div></div>`;
+    ? `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span></button>${pager}</div><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
+    : `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i><small>Not on a light · tap to pick one</small></span></button>${pager}</div></div>`;
   view.innerHTML = `
     ${l ? `<div class="pinhead axbackpin">${backBtn()}</div>` : ''}${stepBarHtml(false, 'accs')}
     <h1 class="axh1">Accessories</h1>
