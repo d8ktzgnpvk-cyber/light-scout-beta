@@ -71,9 +71,9 @@ function gearSuggest(k, p) {
   const L = lightsIn(p); if (!L.length) return null;
   const add = new Map(), lines = [], put = (id, n) => add.set(id, (add.get(id) || 0) + n), nm = (id) => accById[id].name;
   if (k === 'stands') {
-    L.forEach(({ l, n }) => { const s = standFor(l), pin = pinOf(l); put(s, n); lines.push(`${n} × ${esc(l.model)} <small>(${pin || 'no pin listed'}${l.headKg ? `, ${l.headKg} kg` : ''})</small> → <b>${esc(nm(s))}</b>`); });
+    L.forEach(({ l, n }) => { const s = standFor(l), pin = pinOf(l); put(s, n); lines.push(`${n} × ${esc(l.model)} <small>(${[pin && `${pin} pin`, l.headKg && `${l.headKg} kg`].filter(Boolean).join(', ') || 'no specs'})</small> → <b>${esc(nm(s))}</b>`); });
     const st = [...add.values()].reduce((t, v) => t + v, 0); put('g-sand-25', st); lines.push(`+ <b>${st} sandbags</b>, one per stand`);
-    return { title: `A stand for each light`, lines, add };
+    return { title: `a stand for each light`, lines, add };
   }
   const amps = L.reduce((t, { l, n }) => t + ampsOf(l) * n, 0), kw = L.reduce((t, { l, n }) => t + drawW(l) * n, 0) / 1000;
   if (k === 'distro') {
@@ -84,7 +84,7 @@ function gearSuggest(k, p) {
     if (small) lines.push(`${small} small light${small === 1 ? '' : 's'} → <b>${small} × stinger 25′</b>`);
     if (amps > 100) { put('g-cam-20-100', 1); put('g-spider-400', 1); lines.push(`${amps.toFixed(0)} A total → <b>Camlock feeder 2/0 100′</b> + <b>400 A spider box</b>`); }
     else if (amps > 20) { put('g-lunch-100', 1); put('g-b100-50', 1); lines.push(`${amps.toFixed(0)} A total → <b>lunch box</b> on a <b>100 A Bates</b> run`); }
-    return { title: `Distro for ${amps.toFixed(0)} A`, lines, add, kw, amps };
+    return { title: `distro for ${amps.toFixed(0)} A`, lines, add, kw, amps };
   }
   if (k === 'power') {
     const g = amps <= 16 ? '' : amps <= 50 ? 'g-gen-7k' : amps <= 350 ? 'g-tow-400' : amps <= 550 ? 'g-tow-600' : amps <= 900 ? 'g-tow-1000' : 'g-tow-1400';
@@ -99,7 +99,7 @@ function gearSuggest(k, p) {
     if (!dmx.length) return null;
     put('g-crmx-tx', 1); lines.push(`<b>1 × CRMX transmitter</b> for ${dmx.reduce((t, { n }) => t + n, 0)} DMX lights`);
     if (rx) { put('g-crmx-rx', rx); need.forEach(({ l, n }) => lines.push(`${n} × ${esc(l.model)} has no built-in wireless → <b>receiver</b>`)); }
-    return { title: 'Wireless DMX', lines, add };
+    return { title: 'wireless DMX', lines, add };
   }
   return null;
 }
@@ -112,7 +112,7 @@ function renderGear(view, r) {
   const helpHtml = () => {
     if (!sug) return '';
     const card = sug.power ? `<div class="gpw"><div><b>${sug.kw.toFixed(1)}</b><small>kW total</small></div><div><b>${sug.amps.toFixed(0)}</b><small>amps</small></div><div><b>${sug.over}</b><small>over 20 A</small></div></div>` : '';
-    return `<div class="ghelp${sug.power ? ' pw' : ''}"><div class="gk">For ${esc(pkgTitle(P))} · ${lightsIn(P).reduce((t, x) => t + x.n, 0)} lights</div><div class="gt">${sug.power ? sug.title : `Suggested: ${sug.title.toLowerCase()}`}</div>${card}
+    return `<div class="ghelp${sug.power ? ' pw' : ''}"><div class="gk">For ${esc(pkgTitle(P))} · ${lightsIn(P).reduce((t, x) => t + x.n, 0)} lights</div><div class="gt">${sug.power ? sug.title : `Suggested: ${sug.title}`}</div>${card}
       <div class="glines">${sug.lines.map((x) => `<div>${x}</div>`).join('')}</div>
       ${sug.add.size ? `<div class="gbtns"><button type="button" class="btn gadd" data-gh="add">Add all</button><button type="button" class="btn ghost" data-gh="hide">I'll pick myself</button></div>` : ''}</div>`;
   };
@@ -3762,7 +3762,7 @@ const pdfName = (p, n) => `${(fullTitle(p) || 'Light order').replace(/ · /g, ' 
 const accPdf = (it, l) => accBlocks([...accTally(it)], l).flatMap((b) => [b.main, ...b.kids].map(([aid, n], k) => {
   const a = accById[aid]; return { q: n, t: accBrandName(a), kid: k > 0, ty: k > 0 ? (isAddon(a) ? 'Add-on' : 'Needed') : '' }; }));
 // Every accessory in the package once, with its total across all lights (and loose ones).
-const accTotals = (p) => { const m = new Map(); [...p.items.filter((it) => byId[it.id]), { acc: p.acc || [] }].forEach((it) => accTally(it).forEach((n, a) => m.set(a, (m.get(a) || 0) + n)));
+const accTotals = (p) => { const m = new Map(); [...p.items.filter((it) => byId[it.id]), { acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }].forEach((it) => accTally(it).forEach((n, a) => m.set(a, (m.get(a) || 0) + n)));
   return [...m].map(([a, n]) => ({ q: n, t: accBrandName(accById[a]) })); };
 function pkgPdfDoc(p, n) {
   const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -3770,7 +3770,10 @@ function pkgPdfDoc(p, n) {
   const fx = lights.reduce((t, it) => t + it.qty, 0), tot = accTotals(p), nAcc = tot.reduce((t, x) => t + x.q, 0);
   const watts = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : drawW(byId[it.id]) * it.qty), 0);
   const amps = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : ampsOf(byId[it.id]) * it.qty), 0);
-  const loose = accPdf({ acc: p.acc || [] }, null);
+  const loose = accPdf({ acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }, null);
+  // Gear (stands, distro, control, power, other, grip): one group per step, same rows as loose accessories.
+  const gearPdf = LSTEPS.concat(GSTEPS).flatMap((s) => { const g = [...accTally({ acc: (p.acc || []).filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
+    const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });
   return {
     kicker: 'GEAR ORDER · REQUEST FOR QUOTE',
     title: fullTitle(p) || 'Light order',
@@ -3791,7 +3794,7 @@ function pkgPdfDoc(p, n) {
         acc: accPdf(it, l),
         lines: it.note ? [`Note: ${it.note}`] : [],
       };
-    })]; }).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : [])
+    })]; }).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(gearPdf)
       .concat(tot.length ? [{ group: 'Accessory totals', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : []),
     details: projDetails(projById(projOf(p))),
     notes: p.notes,
