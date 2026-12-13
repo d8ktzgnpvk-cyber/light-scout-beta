@@ -3028,3 +3028,4 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .axscope .gchev { position: absolute; left: 40px; bottom: 4px; width: 22px; height: 22px; background: var(--accent); border: 2px solid var(--panel); color: #fff; }
 .axscope .gchev svg { width: 14px; height: 14px; }
 .axscope.none .gchev { position: static; width: 26px; height: 26px; }
+.btn.gearbtn, .pkhdr .btn.gearbtn, #paddto.btn.addto, #paddto.btn.addto.on { background: linear-gradient(160deg, #1fb894, #0e7a63); color: #fff; border: 0; box-shadow: 0 4px 14px rgba(31, 184, 148, .3); }
