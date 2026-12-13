@@ -3002,7 +3002,7 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .gearrow .pbody { align-self: center; }
 .gtype { padding-left: 12px; }
 /* Beta: green + Gear in the order header */
-.pkhdr .pgearw { grid-area: draft; justify-self: end; }
+
 .gearbtn { min-height: 38px; padding: 0 16px; border-radius: 99px; font-size: 14px; font-weight: 700; border: 0; color: #fff; background: linear-gradient(160deg, #1fb894, #0e7a63); box-shadow: 0 4px 14px rgba(31, 184, 148, .3); white-space: nowrap; }
 #paddto.btn { background: linear-gradient(160deg, #1fb894, #0e7a63); color: #fff; border: 0; }
 /* Beta: a clear round chevron (like the order switcher) instead of a tiny ▾ */
@@ -3016,7 +3016,15 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .axscope span b { max-width: calc(100% - 36px); }
 .axscope .gchev { background: var(--panel2); border: 1px solid var(--line); color: var(--lav); }
 /* + Gear sits on the name row, Save after it; nothing wraps */
-.pkhdr #psave { grid-area: acts; }
+.pkhdr .pkghero, .pkhdr .pkghero:not(#x) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "lab lab lab" "name gear save"; }
+.pkhdr .pgearw { grid-area: gear; } .pkhdr #psave { grid-area: save; } .pkhdr #psave:empty { display: none; }
 .pkhdr .pkghero { column-gap: 10px; }
 .pkhdr .pknamewrap { display: flex; align-items: center; }
 @media (max-width: 480px) { .gearbtn { padding: 0 12px; } .pkhdr .hsave { padding: 0 12px; } }
+
+/* Beta: the "For" card's chevron sits on the light photo, so the name keeps its room next to ‹ n of N › */
+.axscope { position: relative; }
+.axscope span b { max-width: 100%; }
+.axscope .gchev { position: absolute; left: 40px; bottom: 4px; width: 22px; height: 22px; background: var(--accent); border: 2px solid var(--panel); color: #fff; }
+.axscope .gchev svg { width: 14px; height: 14px; }
+.axscope.none .gchev { position: static; width: 26px; height: 26px; }
