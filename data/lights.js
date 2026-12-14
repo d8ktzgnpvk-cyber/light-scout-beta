@@ -179,6 +179,7 @@ window.LIGHTS = [
       { c: '50° Reflector', d: 3, lux: 33600 },
       { c: '20° Reflector', d: 3, lux: 193100 },
     ],
+    notes: 'Rated 3,500 W maximum input (2,600 W light output, hence the name); 100–240 V AC, 36–14 A. Runs at full power on 120 V.',
     tier: 5, img: 'https://cdn.shopify.com/s/files/1/1343/1935/files/XT26_Meuium_Barndoor-5.png?v=1703558287',
     url: 'https://www.aputure.com/en-US/products/electro-storm-xt26',
   },
