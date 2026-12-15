@@ -3150,3 +3150,8 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .rownotetxt { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .chiprow .rowchip { white-space: nowrap; flex: none; }
 .chiprow .rowchip { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
+/* Beta: order rows back to plain grey chips; the note button never highlights */
+.rowchip.acc, .rowchip.acc.add, .rowchip.acc.has { background: var(--panel2); color: var(--dim); box-shadow: none; }
+.rowchip.acc.has { color: var(--text); }
+.rowchip.acc.warn { background: rgba(255, 159, 10, .18); color: #ffb340; }
+.rownote.on, .rownote.xchg { background: var(--panel2); color: var(--dim); box-shadow: none; }
