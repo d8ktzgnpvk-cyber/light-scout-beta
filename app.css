@@ -3159,3 +3159,7 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .accbtn.solid { border-color: transparent; background: linear-gradient(180deg, #ff964f, #e8650f); }
 .accbtn.solid small { color: rgba(255, 255, 255, .85); }
 .accbtn.solid:active { background: linear-gradient(180deg, #f2853d, #d65a0a); }
+/* Beta: Add to order / Accessories / Compare — one height */
+.actions:has(.cmpsm) > .bigpk, .actions:has(.cmpsm) > .accbtn, .actions:has(.cmpsm) > .btn.cmpsm { height: 52px; min-height: 52px; margin-top: 0; margin-bottom: 0; box-sizing: border-box; }
+.actions:has(.cmpsm) > .bigpk { display: flex; }
+.actions:has(.cmpsm) > .bigpk .pkcell { height: 100%; min-height: 0; box-sizing: border-box; }
