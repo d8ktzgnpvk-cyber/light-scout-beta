@@ -3128,3 +3128,4 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .actions .btn.ghost.cmpsm, .qlacts .btn.ghost.cmpsm { min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 13px; }
 .qlacts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .accbtn { padding: 4px 6px; }
+.rowsheet .chosen .accrow.pvrow > .acclink { background: none; border: 0; padding: 0; border-radius: 0; }
