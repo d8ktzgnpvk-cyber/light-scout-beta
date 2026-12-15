@@ -2770,7 +2770,7 @@ function openRowSheet(PKG, it, changed, opts = {}) {
   const redraw = () => { const t = document.createElement('div'); t.innerHTML = body(); el.firstElementChild.replaceChildren(...t.firstElementChild.childNodes); };
   el.addEventListener('click', (e) => {
     if (e.target === el || e.target.closest('[data-s="close"]')) return close();
-    if (e.target.closest('[data-act="accgo"]')) { ROW_REOPEN = { pid: PKG.id, lid: l.id }; return; } // the panel comes back with you
+    if (e.target.closest('[data-act="accgo"]')) return; // Accessories opens; Done comes back to the order where you were (the panel stays closed)
     const q = e.target.closest('[data-rs="qinc"], [data-rs="qdec"]');
     if (q) {
       const d = q.dataset.rs === 'qinc' ? 1 : -1;
