@@ -3122,3 +3122,7 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .rowsheet .chosen .pvrow .stepper.sm button { width: 44px; height: 34px; font-size: 18px; }
 .rowsheet .chosen .pvrow .stepper.sm span { min-width: 0; line-height: 1; padding: 1px 0; font-size: 17px; font-weight: 800; }
 .rowsheet .chosen .accblock .rsaddon { margin: 0 8px 8px; }
+/* Beta: order · accessories · compare always sit on one row */
+.actions:has(.cmpsm) { flex-wrap: nowrap; align-items: stretch; }
+.actions:has(.cmpsm) > .bigpk, .actions:has(.cmpsm) > .accbtn { min-width: 0; }
+.actions .btn.ghost.cmpsm, .qlacts .btn.ghost.cmpsm { min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 13px; }
