@@ -216,6 +216,7 @@ const MAX_CMP = 6;
 const AX = { lid: '', pid: '', q: '', fit: [], brand: [], grp: [], kind: [], fav: false, famSel: {}, limit: 60, cur: '#/accessories' };
 // After "Accessories" in a package row's panel, coming back to that package reopens the panel: { pid, lid }.
 let ROW_REOPEN = null;
+let QL_REOPEN = ''; // a Quick look that opened Accessories comes back when you return to the list
 const CMP_SRC = {}; // detail page: which source's closest comparison is showing, per light
 let CMP_OPEN = false; // detail page: closest comparison unfolded (folded by default, for this visit)
 const CIRCUIT_A = 16; // usable continuous amps on a 20A, 120V circuit (80% rule)
@@ -1484,6 +1485,8 @@ function goBack() {
 }
 // Done goes the same place as Back: Compare → where you came from, Compare photometrics → Compare.
 const DONE_BTN = '<button type="button" class="btn small donebtn" data-act="back">Done</button>';
+// Accessories reached from another step page (Lights, Stands …, Kits): the step bar's arrows already go there, so no extra back link.
+const fromStep = () => { const h = backTarget().hash || '#/', r = currentRoute(h); return r.name === 'catalog' || (r.name === 'gear' && !r.grip) || (r.name === 'trucks' && !r.grip); };
 const backBtn = () => `<button class="back" data-act="back">‹ ${esc(routeLabel(currentRoute(backTarget().hash)))}</button>`;
 // The active package is the green tab's home page: show where it lives instead of a Back that seems to leave the tab.
 function crumbsHtml(p) {
@@ -1497,6 +1500,7 @@ function render() {
   const key = location.hash || '#/';
   trackHistory();
   if (!['accs', 'acc', 'pkgedit'].includes(r.name)) ROW_REOPEN = null;
+  if (!['accs', 'acc', 'catalog'].includes(r.name)) QL_REOPEN = '';
   const view = $('#view');
   if (lastRouteKey) scrollMem[lastRouteKey] = window.scrollY;
   view.onclick = null; view.onchange = null; document.body.classList.remove('has-axtray'); view.style.transform = ''; view.style.transition = ''; view.ontouchstart = view.ontouchmove = view.ontouchend = view.ontouchcancel = view.onmousedown = null; 
@@ -1505,6 +1509,7 @@ function render() {
   document.body.classList.toggle('gated', gated);
   if (gated) { renderAccount(view, r, true); syncChrome(); window.scrollTo(0, 0); lastRouteKey = key; return; }
   ({ home: renderHome, trucks: renderTrucks, truck: renderTruck, gear: renderGear, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
+  if (r.name === 'catalog' && QL_REOPEN) { const q = QL_REOPEN; QL_REOPEN = ''; setTimeout(() => { if (currentRoute().name === 'catalog') quickLook(q); }, 450); }
   // Any package screen (opened from a project or from the tab) lights up the Packages tab.
   const inCur = ['pkgedit', 'version', 'vdiff'].includes(r.name);
   const tabOf = inCur ? 'pkgedit' : r.name === 'trucks' ? (r.grip ? 'grip' : 'lights') : r.name === 'truck' ? (truckById(r.id)?.dept === 'grip' ? 'grip' : 'lights') : r.name === 'gear' ? (r.grip ? 'grip' : 'lights') : ({ accs: 'lights', catalog: 'lights', detail: 'lights', acc: 'lights', photo: 'lights', compare: 'lights', cphoto: 'lights', package: 'package', pkgedit: 'package', shared: 'package', account: '', favs: '', home: '', project: 'package', version: 'package', vdiff: 'package' })[r.name];
@@ -1698,6 +1703,7 @@ function quickLook(id) {
   addEventListener('hashchange', close); // Accessories / Full details move to another page: the sheet goes with it
   el.addEventListener('click', (e) => {
     if (e.target === el || e.target.closest('[data-s="close"]')) return close();
+    if (e.target.closest('[data-act="accgo"]')) QL_REOPEN = id;
     // Compare is handled by the page-wide handler; refresh this sheet's label after it runs.
     if (e.target.closest('[data-ql-cmp]')) setTimeout(() => { const b = el.querySelector('[data-ql-cmp]'); if (b) b.textContent = cmpLabel(); });
   });
@@ -4550,7 +4556,7 @@ function renderAccs(view, r) {
     ? `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span></button>${pager}</div><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
     : `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i><small>Not on a light · tap to pick one</small></span></button>${pager}</div></div>`;
   view.innerHTML = `
-    ${stepBarHtml(false, 'accs', l ? `<div class="axback">${backBtn()}</div>` : '')}
+    ${stepBarHtml(false, 'accs', l && !fromStep() ? `<div class="axback">${backBtn()}</div>` : '')}
     <h1 class="axh1">Accessories</h1>
     ${scope}
     <p class="axhelp">Quantities are totals for the order.</p>
