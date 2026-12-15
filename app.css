@@ -3129,3 +3129,9 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .qlacts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .accbtn { padding: 4px 6px; }
 .rowsheet .chosen .accrow.pvrow > .acclink { background: none; border: 0; padding: 0; border-radius: 0; }
+/* Beta: light panel accessory boxes look like the order list's rows — plain rounded box, no coloured side edge */
+.rowsheet .chosen .accrow.pvrow, .rowsheet .chosen .accblock { border: 0; border-left: 0; border-radius: 16px; background: var(--panel2); box-shadow: none; }
+.rowsheet .chosen .accrow.pvrow { padding: 10px 10px 10px 12px; }
+.rowsheet .chosen .accblock .accrow.pvrow { background: none; border-radius: 0; }
+.rowsheet .chosen .accblock .accrow.pvrow + .accrow.pvrow { border-top: 1px solid var(--line); }
+.rowsheet .chosen .pvrow .acclink img { background: var(--panel); border-radius: 12px; padding: 2px; box-sizing: border-box; }
