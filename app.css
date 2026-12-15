@@ -3148,3 +3148,4 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .rownote.on { background: rgba(141, 99, 255, .18); color: var(--lav); }
 .rownote.xchg { box-shadow: 0 0 0 1.5px var(--good); }
 .rownotetxt { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.chiprow .rowchip { white-space: nowrap; flex: none; }
