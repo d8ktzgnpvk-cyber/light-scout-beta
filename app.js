@@ -52,10 +52,10 @@ const orderLightIds = (P) => (P ? srcGroups(P.items).flatMap(([, g]) => g.map(([
 // Step 2 opens on the order's first light, so accessories go straight onto it.
 const stepHref = (s) => { if (s.k !== 'accs') return s.h; const P = activePkg(), f = orderLightIds(P)[0]; return f ? axHash(f, P.id) : s.h; };
 // The step bar: ‹ Step 3 of 7 · Stands › — never scrolls sideways; the middle opens every step in a pull-up.
-function stepBarHtml(grip, cur) {
+function stepBarHtml(grip, cur, pre = '') {
   const S = grip ? GSTEPS : LSTEPS, i = Math.max(0, S.findIndex((s) => s.k === cur)), s = S[i], n = stepCount(s.k);
   const arr = (j, ch, lab) => (S[j] ? `<a class="garr" href="${stepHref(S[j])}" aria-label="${lab}: ${esc(S[j].t)}">${ch}</a>` : `<span class="garr off" aria-hidden="true">${ch}</span>`);
-  return `<div class="gstepbar${grip ? ' grip' : ''}"><div class="gsb">${arr(i - 1, '‹', 'Back')}
+  return `<div class="gstepbar${grip ? ' grip' : ''}${s.k === 'accs' ? ' accs' : ''}">${pre}<div class="gsb">${arr(i - 1, '‹', 'Back')}
     <button type="button" class="gcur" data-gs="${grip ? 'grip' : 'light'}" data-cur="${s.k}" aria-haspopup="dialog"><span class="gtx"><small>${grip ? 'Category' : `Step ${i + 1} of ${S.length}`}</small><b>${esc(s.t)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></span>${n ? `<em>${n}</em>` : ''}</button>
     ${arr(i + 1, '›', 'Next')}</div>
     ${grip ? '' : `<div class="gdots" aria-hidden="true">${S.map((x, j) => `<i class="${j === i ? 'o' : stepCount(x.k) ? 'd' : ''}"></i>`).join('')}</div>`}</div>`;
@@ -1197,19 +1197,20 @@ function accPanelHtml(l) {
   </div>`;
 }
 // The one way into Accessories for a light (light page, quick look, package row panel), worded the same everywhere.
-function accEntryHtml(l, pid = '') {
+function accEntryHtml(l, pid = '', compact = false) {
   const P = pid ? pkgById(pid) : activePkg(), it = P?.items.find((x) => x.id === l.id), on = it ? accTotal(it) : 0, fit = compatAccs(l).length, parts = compatAccs(l, true).length - fit;
+  if (compact) return `<button type="button" class="accbtn accentry" data-act="accgo" data-c="1" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><b>Accessories</b><small>${on ? `${on} added` : fit ? `${fit + parts} fit` : 'Universal'}</small></button>`;
   return `<button type="button" class="sopt accentry" data-act="accgo" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><span><b>${on ? 'Add more accessories' : 'Add accessories'}</b><small>${on ? `${on} on this light · ` : ''}${fit ? `${fit} fit${parts > 0 ? ` · plus ${parts} ring${parts === 1 ? '' : 's'} & adapter${parts === 1 ? '' : 's'}` : ''}` : 'Universal ones'}</small></span><i aria-hidden="true">›</i></button>`;
 }
 // A light's page: the accessories already on this light in the active package, each with − n +.
 function inPkgAccHtml(lid) {
   const it = activePkg()?.items.find((x) => x.id === lid);
-  return it && accTally(it).size ? `<div class="accinpkg"><div class="k">In ${esc(pkgTitle(activePkg()))}</div>${accRowsHtml(it, 'light')}</div>` : '';
+  return it && accTally(it).size ? `<div class="accinpkg"><div class="k">In ${esc(pkgTitle(activePkg()))}</div>${accRowsHtml(it, 'light')}</div>` : `<div class="note">None on this light${activePkg() ? ` in ${esc(pkgTitle(activePkg()))}` : ''} yet. Tap <b class="acctxt">Accessories</b> at the top to add them.</div>`;
 }
 function refreshAccPanel(id) {
   const ip = document.getElementById('inpkgacc'); if (ip && currentRoute().name === 'detail' && currentRoute().id === id) ip.innerHTML = inPkgAccHtml(id);
   document.querySelectorAll(`.accpanel[data-accfor="${id}"]`).forEach((el) => { el.outerHTML = accPanelHtml(byId[id]); });
-  document.querySelectorAll(`.accentry[data-id="${id}"]`).forEach((el) => { el.outerHTML = accEntryHtml(byId[id], el.dataset.pid || ''); });
+  document.querySelectorAll(`.accentry[data-id="${id}"]`).forEach((el) => { el.outerHTML = accEntryHtml(byId[id], el.dataset.pid || '', el.dataset.c === '1'); });
 }
 async function editLightNote(id) {
   const a = activePkg(); if (!a) { chooseActivePkg(); return; }
@@ -1672,22 +1673,22 @@ function quickLook(id) {
   const lx = lux3(l), w = weightKg(l);
   const el = document.createElement('div');
   el.className = 'sheetwrap detents';
-  const cmpLabel = () => (CMP.includes(id) ? '✓ In compare' : 'Add to compare');
+  const cmpLabel = () => `${CMP.includes(id) ? '✓' : '+'} Compare`;
   el.innerHTML = `<div class="sheet ql" role="dialog" aria-label="${esc(nameTxt(l))}">
     <div class="qlhead"><span><span class="brand">${esc(l.brand)}${l.series && l.series !== l.model ? ` · ${esc(l.series)}` : ''}</span>
       <b class="qlname">${esc(l.model)}${lenTag(l)}</b></span>
       <span class="qlhbtns">${favBtn(id)}<button class="xbtn" data-s="close" aria-label="Close">×</button></span></div>
     <a class="qlimg" href="#/light/${id}"><img src="${esc(imgOf(id))}" alt=""></a>
     <div class="qltags">${tags(l)}${FORM[l.form] ? `<span class="ctype">${esc(FORM[l.form])}</span>` : ''}</div>
-    <div class="actions qlacts"><div class="bigpk" data-pkl="${id}">${pkCellHtml(id, 'Add to order')}</div>
-      <button class="btn ghost" data-act="cmp" data-id="${id}" data-ql-cmp>${cmpLabel()}</button></div>
+    <div class="actions qlacts"><div class="bigpk" data-pkl="${id}">${pkCellHtml(id, 'Add to order')}</div>${accEntryHtml(l, '', true)}
+      <button class="btn ghost cmpsm" data-act="cmp" data-id="${id}" data-ql-cmp>${cmpLabel()}</button></div>
     <div class="qlstats">
       <div class="qlstat wide"><small>Output ${esc(at3())}</small><b class="num">${lx != null ? bigNum(fmtAt3(lx)) : '—'}</b>${bars(l.tier, false, true)}</div>
       <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V${capped(l) ? ` (${capNote(l)})` : ''}">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
       ${colorTile(l)}
       <div class="qlstat"><small>Weight</small><b class="num">${w != null ? esc(fmtKg(w)) : '—'}</b><span class="faint">${l.boxKg ? `+ ${esc(fmtKg(l.boxKg))} box` : 'head'}</span></div>
     </div>
-    <div class="qllinks">${accEntryHtml(l)}${compatAccs(l).length ? '' : accPanelHtml(l)}
+    <div class="qllinks">${compatAccs(l).length ? '' : accPanelHtml(l)}
       <a class="sopt" href="#/light/${id}"><span><b>Full details</b><small>Photometrics, specs, closest matches</small></span><i>›</i></a></div>
   </div>`;
   document.body.appendChild(el);
@@ -1798,6 +1799,12 @@ function renderCatalog(view) {
   pinCatalogBars();
 }
 
+// The step bar is pinned under the top bar; pinned rows below it add its height (--step-h, 0 when there is none).
+{ const v = document.getElementById('view'); let ro;
+  const setStep = () => { ro?.disconnect(); const sb = v.querySelector('.gstepbar');
+    const put = () => document.documentElement.style.setProperty('--step-h', sb ? `${Math.floor(sb.getBoundingClientRect().height)}px` : '0px');
+    put(); if (sb) { ro = new ResizeObserver(put); ro.observe(sb); } };
+  if (v) { new MutationObserver(setStep).observe(v, { childList: true }); setStep(); } }
 // Every pinned header sits right under the top bar, whose height changes (Adding-to pill, wrapping).
 { const tb = document.querySelector('.topbar');
   if (tb) new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', `${Math.floor(tb.getBoundingClientRect().height)}px`)).observe(tb); }
@@ -2028,8 +2035,8 @@ function renderDetail(view, { id }) {
         <div class="tierbox"><div class="tierhd">Brightness</div>${bars(l.tier, true)}<p><b style="color:var(--text)">${esc(t.eq)}.</b></p>${l.use ? `<p class="use">${esc(l.use)}</p>` : `<p>${esc(t.use)}</p>`}</div>
         <div class="pinhead lacts">
         <div class="actions">
-          <div class="bigpk" data-pkl="${l.id}">${pkCellHtml(l.id, 'Add to order')}</div>
-          <button class="btn ghost" data-act="cmp" data-id="${l.id}">${CMP.includes(l.id) ? '✓ In compare' : 'Add to compare'}</button>
+          <div class="bigpk" data-pkl="${l.id}">${pkCellHtml(l.id, 'Add to order')}</div>${accEntryHtml(l, '', true)}
+          <button class="btn ghost cmpsm" data-act="cmp" data-id="${l.id}">${CMP.includes(l.id) ? '✓' : '+'} Compare</button>
         </div>
         </div>
         ${l.photo.length ? `<a class="sopt phrow phtop" href="#/light/${l.id}/photometrics"><span><b>${PHOTO_ICON}Full photometrics</b><small>Every distance, modifiers, beam size</small></span><i aria-hidden="true">›</i></a>` : ''}
@@ -2054,7 +2061,6 @@ function renderDetail(view, { id }) {
     <div class="section"><h2>Accessories & modifiers (${accs.length})</h2><div class="box accsum">
       ${accs.length ? '' : '<div class="note">No dedicated modifiers in our list yet — universal ones are in the Accessories tab.</div>'}
       <div id="inpkgacc">${inPkgAccHtml(l.id)}</div>
-      ${accEntryHtml(l)}
     </div></div>
 
     ${matchSets.length ? `<div class="section cmpfold${CMP_OPEN ? ' open' : ''}" id="cmpSec"><h2 class="cmph2"><button type="button" class="cmptog" aria-expanded="${CMP_OPEN}" aria-label="${CMP_OPEN ? 'Hide' : 'Show'} closest comparison"><i aria-hidden="true">▸</i></button>Closest
@@ -4544,7 +4550,7 @@ function renderAccs(view, r) {
     ? `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope" data-ax="pick" aria-haspopup="dialog" aria-label="Change light"><img src="${esc(imgOf(l.id))}" alt=""><span><small>For</small><b>${esc(l.model)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i><small>${it ? `${it.qty}× in ${esc(pkgTitle(P))}` : P ? `Not in ${esc(pkgTitle(P))} yet` : 'No order picked'}</small></span></button>${pager}</div><button type="button" class="axscopex" data-ax="nolight" aria-label="Accessories not for a particular light">×</button></div>`
     : `<div class="axscopew"><div class="axscopecard"><button type="button" class="axscope none" data-ax="pick" aria-haspopup="dialog"><span><small>For</small><b>Order extras</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i><small>Not on a light · tap to pick one</small></span></button>${pager}</div></div>`;
   view.innerHTML = `
-    ${l ? `<div class="pinhead axbackpin">${backBtn()}</div>` : ''}${stepBarHtml(false, 'accs')}
+    ${stepBarHtml(false, 'accs', l ? `<div class="axback">${backBtn()}</div>` : '')}
     <h1 class="axh1">Accessories</h1>
     ${scope}
     <p class="axhelp">Quantities are totals for the order.</p>
@@ -4638,7 +4644,7 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     if (toggleCmp(id) && currentRoute().name === 'detail') {
       const inc = CMP.includes(id);
-      b.textContent = b.closest('.match') ? `${inc ? '✓' : '+'} Compare` : inc ? '✓ In compare' : 'Add to compare';
+      b.textContent = b.closest('.match') || b.classList.contains('cmpsm') ? `${inc ? '✓' : '+'} Compare` : inc ? '✓ In compare' : 'Add to compare';
     }
   } else if (act === 'pkswitch') { e.preventDefault(); pkgMenu(b);
   } else if (act === 'accgo') {

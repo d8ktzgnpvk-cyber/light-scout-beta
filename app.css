@@ -3079,3 +3079,46 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .trkgrp .rowchip { margin-top: 6px; }
 .ghelp .gnet { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 14px; line-height: 1.45; color: var(--dim); }
 .ghelp .gnet b { color: #fff; } .ghelp .gnet.ok { color: var(--good); background: rgba(48, 209, 88, .12); font-weight: 650; }
+
+/* ── Beta: accessories colour (orange) — the Accessories button, the order row's accessories link and the Accessories step ── */
+:root { --accy: #ff8a3d; --accy-ink: #ffb27a; }
+.accbtn { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; min-height: 44px; padding: 4px 8px; border-radius: 12px;
+  border: 1.5px solid var(--accy); background: rgba(255, 138, 61, .16); color: #fff; font: inherit; cursor: pointer; min-width: 0; text-align: center; }
+.accbtn b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.accbtn small { font-size: 11.5px; color: var(--accy-ink); font-weight: 600; white-space: nowrap; }
+.accbtn:active { background: rgba(255, 138, 61, .3); }
+.actions .accbtn { flex: 1; min-width: 104px; }
+.btn.ghost.cmpsm { flex: 0 0 auto; min-width: 0; width: auto; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.qlacts { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; }
+.qlacts .btn.cmpsm { width: auto; }
+.sopt.accentry { border: 1.5px solid var(--accy); background: rgba(255, 138, 61, .16); }
+.sopt.accentry:active { background: rgba(255, 138, 61, .3); }
+.sopt.accentry small { color: var(--accy-ink); }
+.sopt.accentry > i { color: var(--accy-ink); }
+.acctxt { color: var(--accy-ink); }
+.gstepbar.accs .gcur { background: linear-gradient(180deg, #ff964f, #e8650f); }
+.gstepbar.accs .garr:not(.off) { border-color: var(--accy); background: rgba(255, 138, 61, .2); }
+/* ── Beta: the step bar stays pinned under the top bar on every step page ── */
+.gstepbar { position: sticky; top: var(--hdr-h, 56px); z-index: 23; margin: -12px -14px 12px; padding: 12px 14px 8px; background: var(--bg); box-shadow: 0 8px 16px -12px rgba(0,0,0,.7); }
+.gstepbar .axback { margin: -6px 0 6px; } .gstepbar .axback .back { padding: 4px 0; }
+.searchrow { top: calc(var(--hdr-h, 56px) + var(--step-h, 0px)); margin-top: -12px; }
+.resultbar { top: calc(var(--hdr-h, 56px) + var(--step-h, 0px) + var(--srch-h, 60px)); }
+.axpin, .axpin.under { top: calc(var(--hdr-h, 56px) + var(--step-h, 0px)); }
+
+/* ── Beta: a light's pull-up panel lists its accessories like the order list — photo and name on the left, a vertical + n − on the right ── */
+.rowsheet .chosen .accrows { display: flex; flex-direction: column; gap: 8px; }
+.rowsheet .chosen .accrow.pvrow { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 10px; align-items: center; padding: 8px 8px 8px 10px; border-left: 3px solid var(--accy); }
+.rowsheet .chosen .accblock { border-left: 3px solid var(--accy); }
+.rowsheet .chosen .accblock .accrow.pvrow { border-left: 0; }
+.rowsheet .chosen .accrow.pvrow > .qcol { grid-column: 2; grid-row: 1; justify-self: end; }
+.rowsheet .chosen .accrow.pvrow > .acclink { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text); text-decoration: none; }
+.rowsheet .chosen .pvrow .acclink img { width: 48px; height: 48px; flex: none; border-radius: 10px; object-fit: contain; background: #141414; }
+.rowsheet .chosen .pvrow .accnm { min-width: 0; line-height: 1.25; }
+.rowsheet .chosen .pvrow .accnm .ty { display: block; font-size: 13px; font-weight: 500; color: var(--faint); margin-top: 2px; }
+.rowsheet .chosen .accblock .accrow.pvrow.kid { padding-left: 30px; }
+.rowsheet .chosen .accblock .accrow.pvrow.kid::before { left: 12px; }
+.rowsheet .chosen .pvrow.kid .acclink img { width: 36px; height: 36px; }
+.rowsheet .chosen .pvrow .stepper.sm { display: flex; flex-direction: column-reverse; align-items: center; width: 44px; border-radius: 14px; border: 1.5px solid rgba(255, 138, 61, .6); background: var(--panel2); }
+.rowsheet .chosen .pvrow .stepper.sm button { width: 44px; height: 34px; font-size: 18px; }
+.rowsheet .chosen .pvrow .stepper.sm span { min-width: 0; line-height: 1; padding: 1px 0; font-size: 17px; font-weight: 800; }
+.rowsheet .chosen .accblock .rsaddon { margin: 0 8px 8px; }
