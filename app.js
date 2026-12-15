@@ -2667,12 +2667,15 @@ function groupedItemsHtml(items, editable, pid = '') {
 // Package rows: one compact line per light. Its accessories, note and Remove live in a pull-up panel
 // opened from the chip under the name, so the list stays short.
 const accTotal = (it) => [...accTally(it).values()].reduce((a, b) => a + b, 0);
+// Under each light: an Accessories chip (none yet → straight to the Accessories page; some → its panel)
+// and a small note button; the note itself shows as a line of small text underneath.
+const NOTE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>';
 function rowChipHtml(it, probs) {
-  const n = accTotal(it), bits = [];
-  if (n) bits.push(`${n} accessor${n === 1 ? 'y' : 'ies'}`);
-  if (it.note) bits.push('note');
-  const label = bits.length ? bits.join(' · ') : '+ Accessories or note';
-  return `<button type="button" class="rowchip${bits.length ? ' has' : ''}${probs.length ? ' warn' : ''}" data-pact="rowsheet" aria-haspopup="dialog">${probs.length ? '⚠ ' : ''}${esc(label)}<i aria-hidden="true">›</i></button>`;
+  const n = accTotal(it);
+  const chip = n || probs.length
+    ? `<button type="button" class="rowchip has acc${probs.length ? ' warn' : ''}" data-pact="rowsheet" aria-haspopup="dialog">${probs.length ? '⚠ ' : ''}${n} accessor${n === 1 ? 'y' : 'ies'}<i aria-hidden="true">›</i></button>`
+    : '<button type="button" class="rowchip acc add" data-pact="addacc">+ Accessories<i aria-hidden="true">›</i></button>';
+  return `<div class="chiprow">${chip}<button type="button" class="rownote${it.note ? ' on' : ''}" data-pact="note" aria-label="${it.note ? 'Edit note' : 'Add a note'}">${NOTE_ICO}</button></div>${it.note ? `<button type="button" class="rownotetxt" data-pact="note">${esc(it.note)}</button>` : ''}`;
 }
 function pkgItemHtml(it, idx, editable, pid = '') {
   const l = byId[it.id];
@@ -3218,7 +3221,7 @@ function paintPkgDiff(PKG) {
     const dq = it.qty - (a?.qty || 0);
     if (dq) { st?.classList.add(dq > 0 ? 'xup' : 'xdown'); tags.push(xTag(dq > 0, xDelta(dq, a))); }
     if (a && !!a.batt !== !!it.batt) tags.push(xTag(true, it.batt ? 'Now on battery' : 'Now on AC'));
-    if (a && (a.note || '') !== (it.note || '')) row.querySelector('.rowchip')?.classList.add('xchg');
+    if (a && (a.note || '') !== (it.note || '')) row.querySelector('.rownote')?.classList.add('xchg');
     if (tags.length) row.querySelector('.meta')?.insertAdjacentHTML('afterend', `<div class="xmark xline">${tags.join('')}</div>`);
     // Accessories on this light: same outline + tag; ones taken off stay listed, struck through in red.
     const was = a ? accTally(a) : new Map(), now = accTally(it);
@@ -3322,6 +3325,12 @@ function renderPackage(view, { id }) {
     const b = e.target.closest('[data-pact]'); if (!b) return;
     const idx = +b.closest('.pitem').dataset.idx; const it = PKG.items[idx];
     const act = b.dataset.pact;
+    if (act === 'addacc') { openAccTab(it.id, PKG.id); return; }
+    if (act === 'note') {
+      askText({ title: `Note · ${byId[it.id]?.model || ''}`, placeholder: 'e.g. bring spare bulb, needs 100A feed', value: it.note || '', ok: 'Save', hint: it.note ? 'Clear the text and save to remove the note.' : '' })
+        .then((v) => { if (v == null || v === (it.note || '')) return; it.note = v; savePkg(); const y = window.scrollY; renderPackage(view, { id }); window.scrollTo(0, y); });
+      return;
+    }
     if (act === 'rowsheet') {
       openRowSheet(PKG, it, (full) => { savePkg(); if (full) { const y = window.scrollY; renderPackage(view, { id }); window.scrollTo(0, y); } else refreshVers(); });
       return;
