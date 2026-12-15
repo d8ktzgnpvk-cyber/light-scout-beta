@@ -1200,7 +1200,7 @@ function accPanelHtml(l) {
 // The one way into Accessories for a light (light page, quick look, package row panel), worded the same everywhere.
 function accEntryHtml(l, pid = '', compact = false) {
   const P = pid ? pkgById(pid) : activePkg(), it = P?.items.find((x) => x.id === l.id), on = it ? accTotal(it) : 0, fit = compatAccs(l).length, parts = compatAccs(l, true).length - fit;
-  if (compact) return `<button type="button" class="accbtn accentry" data-act="accgo" data-c="1" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><b>Accessories</b><small>${on ? `${on} added` : fit ? `${fit + parts} fit` : 'Universal'}</small></button>`;
+  if (compact) return `<button type="button" class="accbtn accentry${on ? '' : ' solid'}" data-act="accgo" data-c="1" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><b>Accessories</b><small>${on ? `${on} added` : fit ? `${fit + parts} fit` : 'Universal'}</small></button>`;
   return `<button type="button" class="sopt accentry" data-act="accgo" data-id="${l.id}"${pid ? ` data-pid="${pid}"` : ''}><span><b>${on ? 'Add more accessories' : 'Add accessories'}</b><small>${on ? `${on} on this light · ` : ''}${fit ? `${fit} fit${parts > 0 ? ` · plus ${parts} ring${parts === 1 ? '' : 's'} & adapter${parts === 1 ? '' : 's'}` : ''}` : 'Universal ones'}</small></span><i aria-hidden="true">›</i></button>`;
 }
 // A light's page: the accessories already on this light in the active package, each with − n +.

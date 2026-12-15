@@ -3155,3 +3155,7 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .rowchip.acc.has { color: var(--text); }
 .rowchip.acc.warn { background: rgba(255, 159, 10, .18); color: #ffb340; }
 .rownote.on, .rownote.xchg { background: var(--panel2); color: var(--dim); box-shadow: none; }
+/* Beta: Accessories button — solid orange until something is added, then the orange outline (like Add to order → stepper) */
+.accbtn.solid { border-color: transparent; background: linear-gradient(180deg, #ff964f, #e8650f); }
+.accbtn.solid small { color: rgba(255, 255, 255, .85); }
+.accbtn.solid:active { background: linear-gradient(180deg, #f2853d, #d65a0a); }
