@@ -137,6 +137,13 @@ body.filled .row.z, body.filled tr.z, body.filled .sub2, body.filled .addline, b
 .toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -150%); background: var(--panel3); padding: 10px 16px; border-radius: 14px; z-index: 60; font-weight: 600; font-size: 14px; transition: transform .25s; max-width: 90vw; }
 .toast.on { transform: translate(-50%, 0); }
 .mocknote { margin: 22px 0 0; color: var(--faint); font-size: 12px; text-align: center; }
+
+/* section icons */
+.sico { width: 34px; height: 34px; border-radius: 10px; background: rgba(141,99,255,.16); color: var(--sky); display: grid; place-items: center; flex: none; align-self: center; }
+.sico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sech { align-items: center; }
+.jgrid button { display: flex; align-items: center; gap: 10px; }
+.jgrid .sico { width: 32px; height: 32px; }
 </style>
 </head>
 <body>
@@ -145,7 +152,7 @@ body.filled .row.z, body.filled tr.z, body.filled .sub2, body.filled .addline, b
     <button class="back" data-mock="Goes back to the order">‹ ZZ Electric</button>
     <h1>Grip</h1>
     <p class="sub">Adding to ZZ Beta test › ZZ Electric</p>
-    <div class="mode" role="group"><button aria-pressed="false" data-mock="Browse is today's Grip steps with photos">Browse</button><button aria-pressed="true">Sheet</button></div>
+    <div class="mode" role="group"><button aria-pressed="true">Sheet</button><button aria-pressed="false" data-mock="Browse is today's Grip steps with photos">Browse</button></div>
   </div>
 
   <div class="presets">
@@ -233,6 +240,8 @@ const P = {
   'exp|2″ Black gaffer tape': [4, 8, 12], 'exp|2″ Grey gaffer tape': [4, 8, 12], 'exp|1″ White camera tape': [1, 2, 4], 'exp|4×8 Black/white foamcore': [4, 8, 12], 'exp|4×8×1″ Beadboard': [2, 4, 8], 'exp|#8 Black sash cord': [1, 1, 2], 'exp|Clothes pins (bag)': [1, 1, 2], 'exp|24″ Blackwrap': [1, 2, 2],
 };
 
+const ICO = {'stands': '<path d="M9 21V6M9 17l-5.5 4M9 17l5.5 4M9 14.5v6.5"/><circle cx="9" cy="6" r="2"/><path d="M11 6h10M9 4V2.5"/>', 'flags': '<rect x="8" y="3.5" width="13" height="11" rx="1"/><path d="M8 9H2.5M12 3.5l-4 4.5M16.5 3.5L8 12.5M21 6l-8.5 8.5M21 11l-3.5 3.5"/><path d="M5 9v12"/>', 'oh': '<rect x="3.5" y="2.5" width="17" height="12" rx="1"/><path d="M12 2.5v12M3.5 8.5h17"/><path d="M6 14.5V21M18 14.5V21M3.5 21h5M15.5 21h5"/>', 'bounce': '<path d="M6 20.5 9 3.5l3 .5-3 17z"/><path d="M21.5 5 12.5 10.5M21.5 18l-9-4.5"/><path d="M14.5 9.3l-2 1.2 2.3.4M18.6 16l-2.2.5"/><path d="M18.4 15.4l3.1 2.6-3.9.5"/>', 'bags': '<path d="M3.5 10.5h7v6.5a3.5 3.5 0 0 1-7 0z"/><path d="M13.5 10.5h7v6.5a3.5 3.5 0 0 1-7 0z"/><path d="M10.5 12h3"/><path d="M8.5 10.5c.5-4 6.5-4 7 0"/>', 'rail': '<rect x="2" y="9.5" width="20" height="5" rx="2.5"/><rect x="8.5" y="7.5" width="7" height="9" rx="1.5"/><path d="M10 7.5V2M14 7.5V2M10 16.5V22M14 16.5V22"/><path d="M15.5 12h2"/>', 'boxes': '<path d="M3 9h14v10H3zM3 9l4-4h14l-4 4M17 19l4-4V5"/><rect x="7" y="12.5" width="6" height="2" rx="1"/>', 'ladders': '<path d="M7 21 9 3M17 21 15 3"/><path d="M8.56 7H15.44M8.11 11H15.89M7.67 15H16.33M7.22 19H16.78"/>', 'hw': '<path d="M17 4H9a2.5 2.5 0 0 0-2.5 2.5v11A2.5 2.5 0 0 0 9 20h3"/><path d="M17 4v3.5M17 11v11M14 22h6M15 11h4"/><path d="M6.5 12H2"/>', 'carts': '<rect x="4" y="8" width="16" height="7" rx="1"/><path d="M4 11.5H2.5L1.5 5"/><circle cx="7.5" cy="18.5" r="2"/><circle cx="16.5" cy="18.5" r="2"/>', 'exp': '<circle cx="10" cy="13" r="7"/><circle cx="10" cy="13" r="2.5"/><path d="M10 6h11.5v4H16.6"/>'};
+const ico = (k) => `<span class="sico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ''}</svg></span>`;
 // ───────── State ─────────
 const LS = 'mockGripSheet1';
 const st = Object.assign({ q: {}, preset: null, mine: null, auto: true, custom: {}, closed: {} }, JSON.parse(localStorage.getItem(LS) || '{}'));
@@ -262,7 +271,7 @@ function build() {
         parts.push(`<div class="row" data-row="${esc(id)}"><span class="nm">${esc(n)}</span><span class="df"></span><button class="cell" data-id="${esc(id)}"></button></div>`); });
     });
     parts.push(`<button class="addline" data-add="${s.k}">+ Add a line</button>`);
-    return `<section class="sec${st.closed[s.k] ? ' closed' : ''}" id="s-${s.k}" data-sec="${s.k}"><button class="sech" data-tog="${s.k}"><h2>${s.t}</h2><small class="cnt"></small><span class="chev">⌄</span></button><div class="body">${parts.join('')}</div></section>`;
+    return `<section class="sec${st.closed[s.k] ? ' closed' : ''}" id="s-${s.k}" data-sec="${s.k}"><button class="sech" data-tog="${s.k}">${ico(s.k)}<h2>${s.t}</h2><small class="cnt"></small><span class="chev">⌄</span></button><div class="body">${parts.join('')}</div></section>`;
   }).join('');
   $('#sheet').innerHTML = h;
   CELLS = {}; document.querySelectorAll('.cell[data-id]').forEach((c) => { CELLS[c.dataset.id] = c; });
@@ -385,7 +394,7 @@ function jumpLabel() {
 addEventListener('scroll', jumpLabel, { passive: true });
 const closeJ = () => { $('#scrim').classList.remove('on'); $('#jsheet').classList.remove('on'); };
 $('#jump').onclick = () => { done();
-  $('#jgrid').innerHTML = SECS.map((s) => `<button data-j="${s.k}" class="${s._l ? 'has' : ''}"><b>${s.t}</b><small>${s._l ? `${s._l} lines · ${s._n} pcs` : 'Empty'}</small></button>`).join('');
+  $('#jgrid').innerHTML = SECS.map((s) => `<button data-j="${s.k}" class="${s._l ? 'has' : ''}">${ico(s.k)}<span><b>${s.t}</b><small>${s._l ? `${s._l} lines · ${s._n} pcs` : 'Empty'}</small></span></button>`).join('');
   $('#scrim').classList.add('on'); $('#jsheet').classList.add('on'); };
 $('#scrim').onclick = closeJ;
 $('#jgrid').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) return; closeJ(); const k = b.dataset.j; st.closed[k] = false; save(); const el = $(`#s-${k}`); el.classList.remove('closed');
