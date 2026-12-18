@@ -3291,6 +3291,6 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 /* b46: icons sit in the name row between the name and + Gear; on phones they go top-right, above + Gear / Save */
 @media (min-width: 620px) {
   .pkhdr .pkghero:has(.pkicons), .pkhdr .pkghero:has(.pkicons):not(#x) { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "lab lab lab lab" "name icons gear save"; }
-  .pkghero > .pkicons { grid-area: icons; margin-left: 0; }
+  .pkghero .pkicons { grid-area: icons; margin-left: 0; }
 }
-@media (max-width: 619px) { .pkghero > .pkicons { grid-area: lab; justify-self: end; margin: 0 0 6px; } }
+@media (max-width: 619px) { .pkghero .pkicons { grid-area: lab; justify-self: end; margin: 0 0 6px; } }
