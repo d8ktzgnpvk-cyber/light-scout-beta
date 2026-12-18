@@ -248,7 +248,7 @@ function renderGripSheet(view) {
       <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button></div>
     <label class="search gssearch${GSX.q ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsq" type="search" placeholder="Search the sheet" value="${esc(GSX.q)}" autocomplete="off" enterkeyhint="search"></label>
     <div id="gsheet" class="${GSX.filled ? 'filled' : ''}">${GSHEET.map(secHtml).join('')}</div>
-    <p class="hint gsfoot">Numbers go straight into ${esc(pkgTitle(P))}. Starting sizes are the starter grip trucks; save your own with “Save as my preset”.</p>
+    <p class="hint gsfoot">Numbers go straight into ${esc(pkgTitle(P))}. The 1- to 10-ton starting sizes are rough estimates of a typical grip truck, not any rental house’s list. Save your own with “Save as my preset”.</p>
     <div class="gskp" id="gskp"><div class="gskpin"><div class="gskstrip"><div class="what"><b id="gskt"></b><small id="gsks"></small></div><button type="button" class="gsauto" data-k="auto" aria-pressed="${GSX.auto}">${GSX.auto ? 'Auto-next ✓' : 'Auto-next off'}</button></div>
       <div class="gskeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join('')}
       <button type="button" class="fn" data-k="del" aria-label="Delete">⌫</button><button type="button" class="fn" data-k="up" aria-label="Previous box">↑</button><button type="button" class="next" data-k="next">Next ↓</button><button type="button" class="fn" data-k="done">Done</button></div></div></div>`;
@@ -266,8 +266,8 @@ function renderGripSheet(view) {
     GSHEET.forEach((s) => { const el = view.querySelector(`#gs-${s.k}`); if (!el) return; const m = per[s.k];
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
     const tot = GS_ALL.reduce((t, id) => t + q(id), 0), lines = GS_ALL.filter((id) => q(id)).length;
-    $('#gschips').innerHTML = gsPresets().map((t) => `<button type="button" data-pre="${t.id}" class="${t.id.startsWith('my-') ? 'mine' : ''}" aria-pressed="${base?.id === t.id}">${esc(gsPresetLabel(t))}</button>`).join('')
-      + '<button type="button" class="ghost" data-pre="">Clear</button>';
+    $('#gschips').innerHTML = `<button type="button" class="ghost" data-pre="" aria-pressed="${!base && !lines}">Scratch</button>`
+      + gsPresets().map((t) => `<button type="button" data-pre="${t.id}" class="${t.id.startsWith('my-') ? 'mine' : ''}" aria-pressed="${base?.id === t.id}">${esc(gsPresetLabel(t))}</button>`).join('');
     $('#gsstat').innerHTML = `<span>${base ? `From <b>${esc(base.name)}</b>${chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes'}` : lines ? `<b>${lines}</b> lines · ${tot} pieces` : 'Pick a size to fill the sheet, or tap any box and type'}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my preset</button>' : ''}`;
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
@@ -319,7 +319,7 @@ function renderGripSheet(view) {
   const loadPreset = async (id) => {
     const p = activePkg(); if (!p) return;
     const has = GS_ALL.some((x) => q(x));
-    if (!id) { if (has && !await askConfirm({ title: 'Clear the grip sheet?', body: `Every grip number in ${pkgTitle(p)} goes back to zero.`, ok: 'Clear', danger: true })) return;
+    if (!id) { if (has && !await askConfirm({ title: 'Start from scratch?', body: `Every grip number in ${pkgTitle(p)} goes back to zero.`, ok: 'Empty the sheet', danger: true })) return;
       GS_ALL.forEach((x) => { if (q(x)) gsSet(p, x, 0); }); localStorage.removeItem(gsBaseKey(p)); base = null; }
     else { const t = truckById(id); if (!t) return;
       if (has && !await askConfirm({ title: `Start from ${gsPresetLabel(t)}?`, body: `This replaces the grip numbers in ${pkgTitle(p)} with the ${t.name}.`, ok: 'Replace' })) return;

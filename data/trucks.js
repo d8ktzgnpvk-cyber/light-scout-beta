@@ -38,6 +38,13 @@
   const GRIP_5 = GRIP_3.map(([id, n]) => [id, Math.ceil(n * 1.5)]).concat(g([
     ['fr-20', 1], ['fr-1220', 1], ['speedrail-20', 4], ['truss-10', 2], ['car-rig', 1], ['gc-9crate', 1],
   ]));
+  // 10-ton: a rough step up from the 5-ton (half again), plus the big-frame and rigging kit a 10-ton usually adds.
+  const GRIP_10 = GRIP_5.map(([id, n]) => [id, Math.ceil(n * 1.5)]).concat(g([
+    ['oh-20x20-silk', 1], ['oh-20x20-solid', 1], ['oh-20x20-ultrabounce', 1], ['oh-12x20-silk', 1], ['oh-12x20-solid', 1],
+    ['oh-12x12-full-silent-grid', 1], ['oh-12x12-h-silent-grid', 1], ['long-john', 2], ['super-avenger', 2],
+    ['ladder-10', 2], ['ladder-ext-32', 1], ['ladder-aframe', 1], ['parallel-6', 1], ['basso-full', 1], ['basso-half', 1],
+    ['oh20-corners', 2], ['oh20-slider-ear', 8], ['dolly-doorway', 1],
+  ]));
 
   const ELEC_STANDS = g([['beefy-baby', 10], ['kit-stand', 6], ['combo-3r', 8], ['low-combo', 2], ['junior-roller', 2], ['hi-roller', 2], ['crank', 1], ['sand-25', 30], ['triple-header-baby', 1]]);
   const ELEC_DISTRO = g([
@@ -65,6 +72,8 @@
       desc: 'A full day-to-day grip truck: 20 C-stands, mombos, 6×6 to 12×12 frames and rags, speedrail and pole cats.', c: GRIP_3 },
     { id: 'st-grip-5', kind: 'truck', dept: 'grip', size: '5-ton', name: '5-Ton Grip Package',
       desc: 'Features and episodic: the 3-ton kit half again, plus 20×20 and 12×20 frames, truss and a car rig kit.', c: GRIP_5 },
+    { id: 'st-grip-10', kind: 'truck', dept: 'grip', size: '10-ton', name: '10-Ton Grip Package',
+      desc: 'Big features and stage work: the 5-ton kit half again, plus 20×20 and 12×20 rags, overhead stands, parallels and taller ladders.', c: GRIP_10 },
     { id: 'st-elec-3', kind: 'truck', dept: 'electric', size: '3-ton', name: '3-Ton Electric Package',
       desc: 'HMI, tungsten and LED heads with stands, 400 A of distro, wireless DMX, dimmers, carts and gel.', c: [...ELEC_LIGHTS, ...ELEC_STANDS, ...ELEC_DISTRO, ...ELEC_CONTROL, ...ELEC_OTHER] },
     { id: 'st-ge-5', kind: 'truck', dept: 'ge', size: '5-ton', name: '5-Ton G&E Package',
