@@ -3303,3 +3303,5 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 }
 /* Share sheet: Both / Electric / Grip */
 .shdept { margin: 4px 0 12px; } .shdept .pkdept { display: flex; } .shdept .pkdept button { flex: 1; min-height: 40px; font-size: 14px; }
+/* b51: a picked light's "For" card gets a purple outline (Order extras stays plain) */
+.axscopecard:has(.axscope:not(.none)) { box-shadow: inset 0 0 0 2px var(--accent); }
