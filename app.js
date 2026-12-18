@@ -315,6 +315,15 @@ function renderGripSheet(view) {
     if (k === 'next') step(1); else if (k === 'up') step(-1); else if (k === 'done') done();
     else if (k === 'del') { buf = String(q(cur) || '').slice(0, -1); setv(+buf || 0); } };
   kp.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); key(b.dataset.k); });
+  // Keyboard on computers: digits type, Enter/Tab/↓ next, Shift+Tab/↑ back, Backspace deletes, Esc closes.
+  const onKey = (e) => {
+    if (!document.body.contains(kp)) { removeEventListener('keydown', onKey, true); return; }
+    if (!cur || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' || e.key === 'Delete' ? 'del'
+      : e.key === 'Enter' || e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey) ? 'next'
+      : e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey) ? 'up' : e.key === 'Escape' ? 'done' : null;
+    if (!k) return; e.preventDefault(); e.stopPropagation(); key(k); };
+  addEventListener('keydown', onKey, true);
   // Search and Filled
   const filter = () => { const w = GSX.q.toLowerCase().trim();
     view.querySelectorAll('.gssec').forEach((sec) => { const s = GSHEET.find((x) => x.k === sec.dataset.sec), all = !w || s.t.toLowerCase().includes(w); let any = all;
