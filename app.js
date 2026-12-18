@@ -84,10 +84,11 @@ function standFor(l) {
 }
 // What the order already holds of each gear id: loose items plus what's inside its trucks and kits.
 function gearHave(p) {
-  const m = new Map(), put = (id, n) => m.set(id, (m.get(id) || 0) + n);
-  (p?.acc || []).forEach((id) => { if (accById[id]?.gearItem) put(id, 1); });
-  (p?.trucks || []).forEach((t) => t.c.forEach(([id, n]) => { if (accById[id]?.gearItem) put(id, n * t.q); }));
-  return m;
+  // m: how many of each; m.src: where they are (the order's own list, or a truck / kit by name).
+  const m = new Map(), src = new Map(), put = (id, n, where) => { m.set(id, (m.get(id) || 0) + n); const w = src.get(id) || new Map(); w.set(where, (w.get(where) || 0) + n); src.set(id, w); };
+  (p?.acc || []).forEach((id) => { if (accById[id]?.gearItem) put(id, 1, ''); });
+  (p?.trucks || []).forEach((t) => t.c.forEach(([id, n]) => { if (accById[id]?.gearItem) put(id, n * t.q, t.name); }));
+  m.src = src; return m;
 }
 // Items that can stand in for each other when checking what's already there: a different stand of the same class,
 // any sandbag, any stinger, any length of the same Bates or feeder.
@@ -96,11 +97,16 @@ const gearKin = (id) => { const a = accById[id]; if (!a) return id;
   const m = /^g-(st|b100|b60|cam-(?:20|40|2))-\d+$/.exec(id); return m ? m[1] : id; };
 // Turn "what this order should have" into "what to add": take off what's already in it (same item first, then a kin item).
 function gearNet(want, p) {
-  const pool = gearHave(p), add = new Map(), have = new Map();
-  const take = (id, from, n) => { const g = Math.min(n, pool.get(from) || 0); if (g) { pool.set(from, pool.get(from) - g); have.set(id, (have.get(id) || 0) + g); } return n - g; };
+  const pool = gearHave(p), add = new Map(), have = new Map(), from = [];
+  const left0 = new Map([...pool.src].map(([id, w]) => [id, [...w]]));
+  const take = (id, f, n) => { const g = Math.min(n, pool.get(f) || 0); if (!g) return n;
+    pool.set(f, pool.get(f) - g); have.set(id, (have.get(id) || 0) + g);
+    // Where those came from: the order's own list first, then each truck or kit.
+    let r = g; for (const w of left0.get(f) || []) { if (!r) break; const k = Math.min(r, w[1]); if (k) { w[1] -= k; r -= k; from.push([f, k, w[0]]); } }
+    return n - g; };
   const left = new Map(); want.forEach((n, id) => left.set(id, take(id, id, n)));
   left.forEach((n, id) => { const kin = gearKin(id); for (const [o] of pool) { if (!n) break; if (o !== id && gearKin(o) === kin) n = take(id, o, n); } if (n) add.set(id, n); });
-  return { add, have };
+  return { add, have, from };
 }
 function gearSuggest(k, p) {
   const L = lightsIn(p); if (!L.length) return null;
@@ -152,8 +158,11 @@ function renderGear(view, r) {
     const status = !nWant ? '' : !nAdd ? `<div class="gnet ok">✓ Covered: the order already has all ${nWant} of these.</div>`
       : nHave ? `<div class="gnet">Already in the order: <b>${nHave}</b> of ${nWant}. Still to add: ${[...sug.add].map(([id, n]) => `<b>${nmq(id, n)}</b>`).join(', ')}</div>` : '';
     const card = sug.power ? `<div class="gpw"><div><b>${sug.kw.toFixed(1)}</b><small>kW total</small></div><div><b>${sug.amps.toFixed(0)}</b><small>amps</small></div><div><b>${sug.over}</b><small>over 20 A</small></div></div>` : '';
+    // Say where the counted items are: the order's own lists (lighting or grip section) or inside a truck / kit.
+    const whereOf = ([id, , w]) => w || (isGripAcc(id) ? `Grip · ${GSTEPS.find((x) => x.k === accById[id].gear)?.t || ''}` : `${LSTEPS.find((x) => x.k === accById[id].gear)?.t || 'this order'}${accById[id].gear === k ? ' (below)' : ''}`);
+    const fromHtml = nHave && sug.from?.length ? `<div class="gfrom">Counted from: ${sug.from.map((x) => `<b>${x[1]} × ${esc(accById[x[0]].name)}</b> in ${esc(whereOf(x))}`).join(' · ')}</div>` : '';
     return `<div class="ghelp${sug.power ? ' pw' : ''}"><div class="gk">For ${esc(pkgTitle(P))} · ${lightsIn(P).reduce((t, x) => t + x.n, 0)} lights</div><div class="gt">${sug.power ? sug.title : `Suggested: ${sug.title}`}</div>${card}
-      <div class="glines">${sug.lines.map((x) => `<div>${x}</div>`).join('')}</div>${status}
+      <div class="glines">${sug.lines.map((x) => `<div>${x}</div>`).join('')}</div>${status}${fromHtml}
       ${sug.add.size ? `<div class="gbtns"><button type="button" class="btn gadd" data-gh="add">${nHave ? `Add the ${nAdd} missing` : 'Add all'}</button><button type="button" class="btn ghost" data-gh="hide">I'll pick myself</button></div>` : ''}</div>`;
   };
   const rowHtml = (g) => { const n = looseCount(P, g.id), nm = esc(g.name);
