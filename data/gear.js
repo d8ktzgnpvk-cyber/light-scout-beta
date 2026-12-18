@@ -210,22 +210,23 @@
     ['bulb-practical', 'Practical bulbs kit', 'Household LED / tungsten'],
   ]);
   add('other', 'Gel & diffusion', [
-    ['gel-cto', 'CTO roll', 'Full / ½ / ¼ / ⅛'],
-    ['gel-ctb', 'CTB roll', 'Full / ½ / ¼ / ⅛'],
-    ['gel-pg', 'Plus / minus green roll', 'Full / ½ / ¼ / ⅛'],
-    ['gel-nd', 'ND roll', '.3 / .6 / .9 / 1.2'],
+    ['gel-cto', 'Full CTO', 'Roll'], ['gel-cto-h', '½ CTO', 'Roll'], ['gel-cto-q', '¼ CTO', 'Roll'], ['gel-cto-e', '⅛ CTO', 'Roll'],
+    ['gel-ctb', 'Full CTB', 'Roll'], ['gel-ctb-h', '½ CTB', 'Roll'], ['gel-ctb-q', '¼ CTB', 'Roll'], ['gel-ctb-e', '⅛ CTB', 'Roll'],
+    ['gel-pg', 'Full plus green', 'Roll'], ['gel-pg-h', '½ plus green', 'Roll'], ['gel-pg-q', '¼ plus green', 'Roll'], ['gel-pg-e', '⅛ plus green', 'Roll'],
+    ['gel-mg', 'Full minus green', 'Roll'], ['gel-mg-h', '½ minus green', 'Roll'], ['gel-mg-q', '¼ minus green', 'Roll'], ['gel-mg-e', '⅛ minus green', 'Roll'],
+    ['gel-nd', 'ND .3', 'Roll'], ['gel-nd-6', 'ND .6', 'Roll'], ['gel-nd-9', 'ND .9', 'Roll'], ['gel-nd-12', 'ND 1.2', 'Roll'],
     ['gel-216', '216 full white diffusion', 'Roll'],
     ['gel-250', '250 half white diffusion', 'Roll'],
     ['gel-251', '251 quarter white diffusion', 'Roll'],
-    ['gel-grid', 'Grid cloth', 'Full / ½ / ¼ · roll'],
+    ['gel-grid', 'Full grid cloth', 'Roll'], ['gel-grid-h', '½ grid cloth', 'Roll'], ['gel-grid-q', '¼ grid cloth', 'Roll'],
     ['gel-hampshire', 'Hampshire frost 253', 'Roll'],
     ['gel-opal', 'Opal 410', 'Roll'],
   ]);
   add('other', 'Expendables', [
-    ['tape-gaff', 'Gaffer tape, 2″', 'Black / white / grey'],
-    ['tape-paper', 'Paper tape, 1″ / 2″', 'Black'],
-    ['blackwrap', 'Black wrap', '12″ / 24″ roll'],
-    ['cinefoil', 'Cinefoil', '12″ / 24″ roll'],
+    ['tape-gaff', 'Gaffer tape, 2″ black', 'Roll'], ['tape-gaff-w', 'Gaffer tape, 2″ white', 'Roll'], ['tape-gaff-g', 'Gaffer tape, 2″ grey', 'Roll'],
+    ['tape-paper', 'Paper tape, 1″ black', 'Roll'], ['tape-paper-2', 'Paper tape, 2″ black', 'Roll'],
+    ['blackwrap', 'Black wrap, 24″', 'Roll'], ['blackwrap-12', 'Black wrap, 12″', 'Roll'],
+    ['cinefoil', 'Cinefoil, 24″', 'Roll'], ['cinefoil-12', 'Cinefoil, 12″', 'Roll'],
     ['c47', 'C-47s', 'Box'],
     ['elec-tape', 'Electrical tape', 'Coloured set'],
     ['tie-line', 'Tie-line', 'Black #4'],
@@ -285,8 +286,8 @@
     ['rag-ub', 'Ultrabounce rag', 'Size to frame'], ['rag-grif', 'Griffolyn', 'Size to frame'],
   ]);
   add('flags', 'Bounce & textiles', [
-    ['showcard', 'Show card', 'White / black'], ['beadboard', 'Bead board 4×8', ''], ['foamcore', 'Foam core 4×8', ''],
-    ['mirror', 'Mirror board 42×42', ''], ['duvetyne', 'Duvetyne', 'Roll'], ['muslin', 'Muslin', 'Bleached / natural'],
+    ['showcard', 'Show card, black/white', 'One side each'], ['beadboard', 'Bead board 4×8', ''], ['foamcore', 'Foam core 4×8', ''],
+    ['mirror', 'Mirror board 42×42', ''], ['duvetyne', 'Duvetyne', 'Roll'], ['muslin', 'Muslin, bleached', 'Roll'], ['muslin-n', 'Muslin, natural (unbleached)', 'Roll'],
   ]);
   add('wood', 'Wood & weights', [
     ['apple-full', 'Apple box, full', ''], ['apple-half', 'Apple box, half', ''], ['apple-qtr', 'Apple box, quarter', ''], ['apple-pan', 'Pancake', ''],
