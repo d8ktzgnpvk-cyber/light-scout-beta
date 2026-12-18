@@ -3306,3 +3306,10 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 /* b51: a picked light's "For" card gets a purple outline (Order extras stays plain) */
 .axscopecard:has(.axscope:not(.none)) { box-shadow: inset 0 0 0 2px var(--accent); }
 .ghelp .gfrom { margin-top: 8px; font-size: 13.5px; line-height: 1.45; color: var(--dim); } .ghelp .gfrom b { color: var(--text); font-weight: 600; }
+
+/* Grip sheet: Clear button at the top of each section, left of the chevron; hidden when the section is empty */
+.gssec { position: relative; }
+.gshead { padding-right: 96px; }
+.gsclr { position: absolute; top: 4px; right: 30px; min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--panel); color: var(--dim); font: 600 13px var(--font); }
+.gsclr:hover { color: #ff6b6b; }
+.gssec.z .gsclr { display: none; }

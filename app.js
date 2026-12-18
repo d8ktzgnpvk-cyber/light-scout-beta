@@ -249,7 +249,7 @@ function renderGripSheet(view) {
         <tbody>${g.rows.map((r, ri) => `<tr data-gr="${esc(r)}"><td>${esc(r)}</td>${g.cell[ri].map((id) => `<td>${id ? cell(id) : '<span class="gscell na" aria-hidden="true"></span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
     s.subs.forEach(([t, rows]) => { if (t) parts.push(`<div class="gssub">${esc(t)}</div>`);
       rows.forEach(([id, label]) => parts.push(`<div class="gsrow" data-row="${id}"><span class="nm">${esc(label)}</span><span class="df"></span>${cell(id)}</div>`)); });
-    return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><div class="gsbody">${parts.join('')}</div></section>`;
+    return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}</div></section>`;
   };
   view.innerHTML = `<h1 class="axh1 gh1">Grip</h1>${mode}
     <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></button><div class="gsstat" id="gsstat"></div></div>
@@ -349,6 +349,11 @@ function renderGripSheet(view) {
     const c = e.target.closest('.gscell[data-gid]'); if (c) { if (cur !== c.dataset.gid) focus(c.dataset.gid); return; }
     const row = e.target.closest('.gsrow'); if (row) { focus(row.dataset.row); return; }
     const tr = e.target.closest('tr[data-gr]'); if (tr) { const f = tr.querySelector('.gscell[data-gid]'); if (f) focus(f.dataset.gid); return; }
+    const clr = e.target.closest('[data-gclr]'); if (clr) { const s = GSHEET.find((x) => x.k === clr.dataset.gclr), p = activePkg(); if (!s || !p || p.id !== P.id) return;
+      const ids = GS_ALL.filter((id) => GS_META[id].s === s && q(id)); if (!ids.length) return; done();
+      const n = ids.reduce((t, id) => t + q(id), 0);
+      if (!await askConfirm({ title: `Clear ${s.t}?`, body: `${ids.length} line${ids.length > 1 ? 's' : ''} · ${n} pcs in ${s.t} go back to zero. The rest of the sheet stays as it is.`, ok: `Clear ${s.t}`, danger: true })) return;
+      ids.forEach((id) => gsSet(p, id, 0)); ids.forEach(paint); counts(); toast(`${s.t} cleared`); return; }
     const t = e.target.closest('[data-gtog]'); if (t) { const k = t.dataset.gtog; GSX.closed[k] = !GSX.closed[k]; save('ls.gs.closed', GSX.closed); $(`#gs-${k}`).classList.toggle('closed', GSX.closed[k]); return; }
     const pre = e.target.closest('[data-pre]'); if (pre) { loadPreset(pre.dataset.pre); return; }
     const x = e.target.closest('[data-gsx]'); if (!x) return;
