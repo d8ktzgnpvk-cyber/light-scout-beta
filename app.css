@@ -3276,3 +3276,4 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 #view[data-pkdept="grip"] #pitems, #view[data-pkdept="grip"] #paccsum, #view[data-pkdept="grip"] [data-dept="elec"],
 #view[data-pkdept="elec"] [data-dept="grip"] { display: none !important; }
 .pdeptnone[hidden] { display: none; }
+@media (max-width: 619px) { .pkghero .pktools { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; } }
