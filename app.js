@@ -4053,7 +4053,7 @@ function deptSplit(p, dept = 'all') {
   const T = p.trucks || [], A = p.acc || [];
   const L = dept === 'grip' ? null : { items: p.items, trucks: T.filter((t) => truckDept(t) !== 'grip'), acc: A.filter((a) => !isGripAcc(a)) };
   const G = dept === 'elec' ? null : { trucks: T.filter((t) => truckDept(t) === 'grip' || (dept === 'grip' && truckDept(t) === 'ge')), acc: A.filter(isGripAcc) };
-  return { L, G: G && (G.trucks.length || G.acc.length) ? G : null };
+  return { L: L && (L.items.length || L.trucks.length || L.acc.length) ? L : null, G: G && (G.trucks.length || G.acc.length) ? G : null };
 }
 function pkgPdfDoc(p, n, dept = 'all') {
   const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -4075,7 +4075,7 @@ function pkgPdfDoc(p, n, dept = 'all') {
     title: fullTitle(p) || 'Light order',
     subtitle: `${n ? `Version ${n} · ` : ''}Prepared ${date}`,
     runhead: `${fullTitle(p) || 'Light order'}${n ? ` · v${n}` : ''}`,
-    summary: L ? [[String(fx), `fixture${fx === 1 ? '' : 's'}`], [String(nAcc), `accessor${nAcc === 1 ? 'y' : 'ies'}`], ...(watts ? [[fmtW(watts), `total draw · ${Math.round(amps)} A`]] : []), ...(G ? [[String(gripPcs), 'grip pieces']] : [])] : [[String(gripPcs), `grip piece${gripPcs === 1 ? '' : 's'}`]],
+    summary: L || !G ? [[String(fx), `fixture${fx === 1 ? '' : 's'}`], [String(nAcc), `accessor${nAcc === 1 ? 'y' : 'ies'}`], ...(watts ? [[fmtW(watts), `total draw · ${Math.round(amps)} A`]] : []), ...(G ? [[String(gripPcs), 'grip pieces']] : [])] : [[String(gripPcs), `grip piece${gripPcs === 1 ? '' : 's'}`]],
     stats: [],
     alerts: [],
     // Same groups as the package list: LED, HMI, Tungsten, then accessories not on a light.
