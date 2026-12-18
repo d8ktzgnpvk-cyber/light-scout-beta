@@ -3479,13 +3479,12 @@ function renderPackage(view, { id }) {
     <div class="pinhead pin2 pkhdr">
       <div class="pkghero">
         <div class="pkgnamerow"><span class="pknamewrap"><input class="pkgname big" id="pname" aria-label="Order name" placeholder="Order name (e.g. Main unit, 2nd unit, Stage 5)" value="${esc(PKG.name)}"><button type="button" class="pkswico" data-act="pkswitch" aria-label="Switch order, compare or clear" title="Switch order, compare or clear" aria-haspopup="menu">${CHEV_ICO}</button></span>
-        <span class="pktools"><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span>
-          <button type="button" class="pkic" data-pkprev aria-label="Preview the PDF">${EYE_ICO}<span>Preview</span></button><button type="button" class="pkic" data-pkshare aria-label="Share this order">${SHARE_ICO}<span>Share</span></button></span>
+<span class="pkicons"><button type="button" class="btn ghost pkic" data-pkprev aria-label="Preview the PDF" title="Preview">${EYE_ICO}</button><button type="button" class="btn pkic" data-pkshare aria-label="Share this order" title="Share">${SHARE_ICO}</button></span>
         <span class="pgearw"><button type="button" class="btn small gearbtn" data-pgear aria-haspopup="dialog">+ Gear</button></span><span id="psave">${hdrSaveHtml(PKG)}</span></div></div>
     </div>
     <div class="pcard"><div id="psum">${pkgSummaryHtml(PKG)}</div><div id="ptop">${draftBarHtml(PKG)}</div><div id="pvers">${versionsHtml(PKG)}</div></div>
     ${PKG.items.length || PKG.trucks?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
-    <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length ? '' : ' hidden'}><button type="button" class="pclear" id="pclear">Clear list</button></div>
+    <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length ? '' : ' hidden'}><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span><button type="button" class="pclear" id="pclear">Clear list</button></div>
     <div id="pdeptnone" class="empty pdeptnone"></div>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
     <div id="ptrucks">${trucksHtml(PKG, true)}</div>
@@ -3579,7 +3578,7 @@ function renderPackage(view, { id }) {
     const nb = $('#pdeptnone'); if (nb) { nb.hidden = !none; nb.innerHTML = none ? `No ${PKDEPT === 'grip' ? 'grip' : 'electric'} gear in this order yet.` : ''; } };
   applyDept();
   view.querySelectorAll('[data-pkdept]').forEach((b) => { b.onclick = () => { PKDEPT = b.dataset.pkdept; save('ls.pkdept', PKDEPT); applyDept(); }; });
-  const pv = view.querySelector('[data-pkprev]'); if (pv) pv.onclick = () => previewPdf(PKG);
+  const pv = view.querySelector('[data-pkprev]'); if (pv) pv.onclick = () => { const v = $('#pview'); if (v) v.click(); else previewPdf(PKG); };
   const shb = view.querySelector('[data-pkshare]'); if (shb) shb.onclick = () => openShareSheet(PKG);
   function wireVers() {
     wireStrip(view, PKG, () => renderPackage(view, { id }));

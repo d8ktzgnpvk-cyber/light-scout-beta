@@ -3277,3 +3277,14 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 #view[data-pkdept="elec"] [data-dept="grip"] { display: none !important; }
 .pdeptnone[hidden] { display: none; }
 @media (max-width: 619px) { .pkghero .pktools { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; } }
+/* b45: Preview / Share as icon buttons by the order name (same look as the bottom row); filter sits above the list */
+.pkicons { display: inline-flex; gap: 8px; margin-left: auto; }
+.pkghero .pkic.btn { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 14px; }
+.pkghero .pkic.btn.ghost { background: var(--panel2); }
+.plisthead:has(.pkdept) { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plisthead .pkdept { flex: 0 1 auto; }
+.plisthead .pkdept button { min-height: 40px; padding: 0 14px; font-size: 14px; }
+@media (max-width: 619px) {
+  .pkghero .pkicons { grid-column: auto; grid-row: auto; }
+  .plisthead .pkdept { flex: 1; } .plisthead .pkdept button { flex: 1; padding: 0 8px; }
+}
