@@ -86,8 +86,9 @@ function standFor(l) {
 function gearHave(p) {
   // m: how many of each; m.src: where they are (the order's own list, or a truck / kit by name).
   const m = new Map(), src = new Map(), put = (id, n, where) => { m.set(id, (m.get(id) || 0) + n); const w = src.get(id) || new Map(); w.set(where, (w.get(where) || 0) + n); src.set(id, w); };
-  (p?.acc || []).forEach((id) => { if (accById[id]?.gearItem) put(id, 1, ''); });
-  (p?.trucks || []).forEach((t) => t.c.forEach(([id, n]) => { if (accById[id]?.gearItem) put(id, n * t.q, t.name); }));
+  // Lighting suggestions count only the electric side: grip gear and grip trucks belong to the grip department.
+  (p?.acc || []).forEach((id) => { if (accById[id]?.gearItem && !isGripAcc(id)) put(id, 1, ''); });
+  (p?.trucks || []).forEach((t) => { if (truckDept(t) !== 'grip') t.c.forEach(([id, n]) => { if (accById[id]?.gearItem && !isGripAcc(id)) put(id, n * t.q, t.name); }); });
   m.src = src; return m;
 }
 // Items that can stand in for each other when checking what's already there: a different stand of the same class,
