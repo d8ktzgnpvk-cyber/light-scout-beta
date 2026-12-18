@@ -4075,7 +4075,7 @@ function pkgPdfDoc(p, n, dept = 'all') {
   const loose = L ? accPdf({ acc: L.acc.filter((a) => !accById[a]?.gearItem) }, null) : [];
   // Trucks and kits: one group each (×how many), then what's in it, totals for that many.
   const truckPdf = (TT) => TT.flatMap((t) => [{ group: t.name, count: `${t.q > 1 ? `×${t.q} · ` : ''}${tkMeta(t.c)}${t.q > 1 ? ' each' : ''}` },
-    { loose: true, acc: tkGroups(t.c).flatMap(([h, g]) => g.map(([id, n], k) => ({ q: n * t.q, t: tkName(id), kid: false, ty: k ? '' : h }))), lines: [] }]);
+    { loose: true, acc: tkGroups(t.c).flatMap(([h, g]) => [{ sub: h, q: '', t: '' }, ...g.map(([id, n]) => ({ q: n * t.q, t: tkName(id), kid: false, in: true }))]), lines: [] }]);
   // Gear (stands, distro, control, power, other / grip): one group per step, same rows as loose accessories.
   const gearPdf = (steps, AA, pre) => steps.flatMap((s) => { const g = [...accTally({ acc: AA.filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
     const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: `${pre}${s.t}`, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });

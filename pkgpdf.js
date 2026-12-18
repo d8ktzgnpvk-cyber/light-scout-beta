@@ -210,10 +210,18 @@
       }
       const rows = accRows(it.acc);
       if (it.loose) { // accessories not on a light: just the accessory rows
-        rows.forEach((r) => {
-          ensure2(r.lines.length * 13 + 2);
+        rows.forEach((r, k) => {
+          if (r.e.sub) { // a category inside a truck / kit: small caps label, indented under the package
+            ensure2(16 + 15);
+            y -= k ? 5 : 0;
+            text(String(r.e.sub).toUpperCase(), IX + 12, y, 8.5, { bold: true, color: SOFT });
+            y -= 13; return;
+          }
+          const x = r.e.in ? IX + 24 : IX, ls = r.e.in ? wrap(r.e.t, 10.5, false, W - M - x) : r.lines;
+          ensure2(ls.length * 13 + 2);
           if (r.e.q !== '') qtyText(r.e.q, y, 10.5, false);
-          r.lines.forEach((l) => { text(l, IX, y, 10.5, { color: INK }); y -= 13; });
+          if (r.e.in) ops.push(`${rgb('d3d5db')} RG 0.8 w ${n(IX + 14)} ${n(y + 10)} m ${n(IX + 14)} ${n(y - 3)} l S`); // rail showing it's part of the package
+          ls.forEach((l) => { text(l, x, y, 10.5, { color: INK }); y -= 13; });
           y -= 2;
         });
         y -= 6; return;
