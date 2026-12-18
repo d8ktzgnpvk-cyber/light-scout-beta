@@ -242,7 +242,7 @@ function renderGripSheet(view) {
     return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><div class="gsbody">${parts.join('')}</div></section>`;
   };
   view.innerHTML = `<h1 class="axh1 gh1">Grip</h1>${mode}
-    <div class="gspre"><h3>Start from</h3><div class="gschips" id="gschips"></div><div class="gsstat" id="gsstat"></div></div>
+    <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></button><div class="gsstat" id="gsstat"></div></div>
     <div class="gsbar"><button type="button" class="gsjump" data-gsx="jump"><i aria-hidden="true">☰</i><b id="gsjt"></b><small id="gsjn"></small></button>
       <button type="button" class="gstog" data-gsx="search" aria-label="Search the sheet" aria-pressed="${!!GSX.q}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button></div>
@@ -266,9 +266,8 @@ function renderGripSheet(view) {
     GSHEET.forEach((s) => { const el = view.querySelector(`#gs-${s.k}`); if (!el) return; const m = per[s.k];
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
     const tot = GS_ALL.reduce((t, id) => t + q(id), 0), lines = GS_ALL.filter((id) => q(id)).length;
-    $('#gschips').innerHTML = `<button type="button" class="ghost" data-pre="" aria-pressed="${!base && !lines}">Scratch</button>`
-      + gsPresets().map((t) => `<button type="button" data-pre="${t.id}" class="${t.id.startsWith('my-') ? 'mine' : ''}" aria-pressed="${base?.id === t.id}">${esc(gsPresetLabel(t))}</button>`).join('');
-    $('#gsstat').innerHTML = `<span>${base ? `From <b>${esc(base.name)}</b>${chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes'}` : lines ? `<b>${lines}</b> lines · ${tot} pieces` : 'Pick a size to fill the sheet, or tap any box and type'}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my preset</button>' : ''}`;
+    $('#gspk').textContent = base ? base.name : lines ? 'Your own numbers' : 'Scratch (empty)';
+    $('#gsstat').innerHTML = `<span>${lines ? `<b>${lines}</b> lines · ${tot} pcs` : 'Tap any box and type, or pick a size above'}${base ? (chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes') : ''}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my preset</button>' : ''}`;
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
     GSHEET.forEach((s) => { const el = $(`#gs-${s.k}`); if (el && el.getBoundingClientRect().top <= y) cur = s; });
@@ -342,6 +341,23 @@ function renderGripSheet(view) {
       const t = { id: `my-${Date.now().toString(36)}`, kind: 'kit', dept: 'grip', size: '', name, desc: 'Saved from the grip sheet', c: cc };
       MYTRUCKS.unshift(t); saveMyTrucks(); base = { id: t.id, name, c: Object.fromEntries(cc) }; save(gsBaseKey(p), base); toast(`Saved “${name}” · it’s now a button up top`); GS_ALL.forEach(paint); counts(); }
     else if (a === 'jump') { done(); openGsJump(); }
+    else if (a === 'presets') { done(); openGsPresets(); }
+  };
+  const openGsPresets = () => {
+    const lines = GS_ALL.filter((id) => q(id)).length, pcs = (t) => t.c.filter(([x]) => GS_META[x]).reduce((n, [, v]) => n + v, 0);
+    const opt = (id, title, sub, on) => `<button type="button" class="gspo${on ? ' on' : ''}" data-pre="${id}"><span><b>${esc(title)}</b><small>${sub}</small></span>${on ? '<i aria-hidden="true">✓</i>' : ''}</button>`;
+    const st = gsPresets().filter((t) => !t.id.startsWith('my-')), mine = gsPresets().filter((t) => t.id.startsWith('my-'));
+    const el = document.createElement('div'); el.className = 'sheetwrap';
+    el.innerHTML = `<div class="sheet" role="dialog" aria-label="Start from"><div class="sheethead"><b>Start from</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div><div class="gsplist">
+      ${opt('', 'Scratch', 'Empty sheet · fill it in yourself', !base && !lines)}
+      <div class="gssub">Starting sizes · rough estimates</div>${st.map((t) => opt(t.id, gsPresetLabel(t), `${pcs(t)} pieces`, base?.id === t.id)).join('')}
+      ${mine.length ? `<div class="gssub">My presets</div>${mine.map((t) => opt(t.id, t.name, `${pcs(t)} pieces`, base?.id === t.id)).join('')}` : ''}
+      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as a preset</b><small>Reuse these numbers on another job</small></span></button>' : ''}</div></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+    const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
+    el.onclick = (e) => { const b = e.target.closest('[data-pre]'); if (b) { close(); loadPreset(b.dataset.pre); return; }
+      if (e.target.closest('[data-gsx="savepre"]')) { close(); view.querySelector('[data-gsx="savepre"]')?.click(); return; }
+      if (e.target === el || e.target.closest('[data-s="close"]')) close(); };
   };
   const openGsJump = () => {
     const el = document.createElement('div'); el.className = 'sheetwrap';
