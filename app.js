@@ -1464,11 +1464,11 @@ function looseHtml(p, editable) {
     return `<div class="pitem pv slim looserow${g ? ' gearrow' : ''}"><div class="rowfg">${g ? `<span class="pi gico">${gearIco(a)}</span>` : `<a class="pi" href="#/acc/${aid}"><img loading="lazy" src="${esc(imgOf(aid))}" alt=""></a>`}
       <div class="pbody"><div class="nmrow"><span class="nmwrap">${g ? `<span class="nm">${nm}</span>` : `<a class="nm" href="#/acc/${aid}">${nm}</a>`}</span></div><div class="meta">${esc(g ? a.meta || a.type : `${a.brand} · ${a.type}`)}</div></div>
       <span class="qcol"><span class="tstep" data-acc="${aid}" data-lid="" data-pid="${p.id}"><span class="stepper sm lq"><button type="button" data-act="tdec" aria-label="One less ${nm}">−</button><span>${n}</span><button type="button" data-act="tinc" aria-label="One more ${nm}">+</button></span></span></span></div></div>`; };
-  const sec = (label, sub, rows) => `<section class="srcgrp loosegrp"><h3 class="srchd"><span class="tag accsrc${sub === null ? ' gtag' : ''}">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</h3>
+  const sec = (label, sub, rows, dept = 'elec') => `<section class="srcgrp loosegrp" data-dept="${dept}"><h3 class="srchd"><span class="tag accsrc${sub === null ? ' gtag' : ''}">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</h3>
     ${editable ? `<div class="looserows">${rows.map(row).join('')}</div>` : `<div class="pitem loose">${accRowsHtml({ acc: rows.flatMap(([a, n]) => Array(n).fill(a)) }, false, true)}</div>`}</section>`;
   const acc = all.filter(([a]) => !accById[a].gearItem);
   const steps = LSTEPS.concat(GSTEPS).map((s) => [s, all.filter(([a]) => accById[a].gear === s.k)]).filter(([, r]) => r.length);
-  return `<div class="ptable">${acc.length ? sec('Accessories', 'Not assigned to a light', acc) : ''}${steps.map(([s, r]) => sec(GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, null, r)).join('')}</div>`;
+  return `<div class="ptable">${acc.length ? sec('Accessories', 'Not assigned to a light', acc) : ''}${steps.map(([s, r]) => sec(GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, null, r, GSTEPS.includes(s) ? 'grip' : 'elec')).join('')}</div>`;
 }
 // End of the package page: every accessory once, with its total across the package and the lights it's on.
 // Read-only (quantities change on each light's panel); grouped by type like the PDF's "Accessory totals".
@@ -3056,6 +3056,14 @@ async function movePkg(p) {
 }
 
 // Share / Duplicate / Delete buttons for a package (prefix 'p') or project ('j').
+let PKDEPT = (() => { try { const v = JSON.parse(localStorage.getItem('ls.pkdept')); return ['all', 'elec', 'grip'].includes(v) ? v : 'all'; } catch { return 'all'; } })();
+// Preview: the same PDF Share sends, opened to look at. Nothing is saved or logged.
+async function previewPdf(p) {
+  const w = window.open('', '_blank');
+  try { const blob = await PkgPDF.build(pkgPdfDoc(p, nextVerN(p))), url = URL.createObjectURL(blob);
+    if (w && !w.closed) w.location.href = url; else location.assign(url); }
+  catch { if (w) w.close(); toast('Couldn’t build the preview'); }
+}
 const SHARE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg>';
 const DUP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
 const MOVE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></svg>';
@@ -3471,11 +3479,14 @@ function renderPackage(view, { id }) {
     <div class="pinhead pin2 pkhdr">
       <div class="pkghero">
         <div class="pkgnamerow"><span class="pknamewrap"><input class="pkgname big" id="pname" aria-label="Order name" placeholder="Order name (e.g. Main unit, 2nd unit, Stage 5)" value="${esc(PKG.name)}"><button type="button" class="pkswico" data-act="pkswitch" aria-label="Switch order, compare or clear" title="Switch order, compare or clear" aria-haspopup="menu">${CHEV_ICO}</button></span>
+        <span class="pktools"><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span>
+          <button type="button" class="pkic" data-pkprev aria-label="Preview the PDF">${EYE_ICO}<span>Preview</span></button><button type="button" class="pkic" data-pkshare aria-label="Share this order">${SHARE_ICO}<span>Share</span></button></span>
         <span class="pgearw"><button type="button" class="btn small gearbtn" data-pgear aria-haspopup="dialog">+ Gear</button></span><span id="psave">${hdrSaveHtml(PKG)}</span></div></div>
     </div>
     <div class="pcard"><div id="psum">${pkgSummaryHtml(PKG)}</div><div id="ptop">${draftBarHtml(PKG)}</div><div id="pvers">${versionsHtml(PKG)}</div></div>
     ${PKG.items.length || PKG.trucks?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
     <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length ? '' : ' hidden'}><button type="button" class="pclear" id="pclear">Clear list</button></div>
+    <div id="pdeptnone" class="empty pdeptnone"></div>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
     <div id="ptrucks">${trucksHtml(PKG, true)}</div>
     <div id="ploose" data-pid="${PKG.id}">${looseHtml(PKG, true)}</div>
@@ -3562,6 +3573,14 @@ function renderPackage(view, { id }) {
     loadVersion(PKG, bv.n); renderPackage(view, { id }); toast(`Draft is back to v${bv.n}`);
   }
   PKG_ACTS = { id: PKG.id, clear: clearList, cmp: () => pickCompare(PKG, isDirty(PKG) ? 'now' : lastVer(PKG).n) };
+  const applyDept = () => { view.dataset.pkdept = PKDEPT; view.querySelectorAll('[data-pkdept]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pkdept === PKDEPT));
+    const vis = (sel) => [...view.querySelectorAll(sel)].some((x) => x.offsetParent !== null);
+    const none = PKDEPT !== 'all' && !vis('#pitems .pitem, #ptrucks .pitem, #ploose .pitem');
+    const nb = $('#pdeptnone'); if (nb) { nb.hidden = !none; nb.innerHTML = none ? `No ${PKDEPT === 'grip' ? 'grip' : 'electric'} gear in this order yet.` : ''; } };
+  applyDept();
+  view.querySelectorAll('[data-pkdept]').forEach((b) => { b.onclick = () => { PKDEPT = b.dataset.pkdept; save('ls.pkdept', PKDEPT); applyDept(); }; });
+  const pv = view.querySelector('[data-pkprev]'); if (pv) pv.onclick = () => previewPdf(PKG);
+  const shb = view.querySelector('[data-pkshare]'); if (shb) shb.onclick = () => openShareSheet(PKG);
   function wireVers() {
     wireStrip(view, PKG, () => renderPackage(view, { id }));
     view.querySelectorAll('[data-vsave]').forEach((b) => { b.onclick = saveVer; });
@@ -4707,7 +4726,7 @@ function trucksHtml(P, editable) {
   const T = P.trucks || []; if (!T.length) return '';
   return `<div class="ptable"><section class="srcgrp loosegrp trkgrp"><h3 class="srchd"><span class="tag accsrc gtag">Trucks & kits</span></h3><div class="looserows">${T.map((t, i) => {
     const kind = truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck'), nm = esc(t.name);
-    return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
+    return `<div class="pitem pv slim looserow gearrow" data-dept="${({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge'}"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
       <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${tkMeta(t.c)}</div><button type="button" class="rowchip has" data-tkopen="${i}" aria-haspopup="dialog">What's in it<i aria-hidden="true">›</i></button></div>
       ${editable ? `<span class="qcol"><span class="stepper sm lq" data-tki="${i}"><button type="button" data-tkq="-1" aria-label="One less ${nm}">−</button><span>${t.q}</span><button type="button" data-tkq="1" aria-label="One more ${nm}">+</button></span></span>` : `<b class="tkq">×${t.q}</b>`}</div></div>`; }).join('')}</div></section></div>`;
 }
