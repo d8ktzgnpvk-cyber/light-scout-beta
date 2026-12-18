@@ -183,7 +183,7 @@ body.filled .row.z, body.filled tr.z, body.filled .sub2, body.filled .addline, b
 <script>
 (() => {
 // ───────── The sheet (sections follow the A Stage order form) ─────────
-const FAB = ['Frame', 'Single net', 'Double net', 'Silk', 'Solid', 'B/W Grifflon', 'B/W Ultrabounce', 'Bleached muslin', 'Unbleached muslin', 'Silver lamé', 'Magic cloth', 'Day gray', 'Checkerboard lamé', 'Silver microwave', '¼ Silent grid', '½ Silent grid', 'Full silent grid', '½ Soft frost', 'Chroma green', 'Digital green', 'Chroma blue', 'Digital blue', 'Camo net'];
+const FAB = ['Frame', 'Single net', 'Double net', 'Silk', 'Solid', 'Grifflon', 'Ultrabounce', 'Bleached muslin', 'Unbleached muslin', 'Silver lamé', 'Magic cloth', 'Day gray', 'Checkerboard lamé', 'Silver microwave', '¼ Silent grid', '½ Silent grid', 'Full silent grid', '½ Soft frost', 'Chroma green', 'Digital green', 'Chroma blue', 'Digital blue', 'Camo net'];
 const OH = ['6×6', '8×8', '12×12', '12×20', '20×20'];
 const ohAvail = (f, c) => !(f === 'Day gray' && c === 0) && !(f === 'Checkerboard lamé' && c !== 0);
 const FL = ['Empty frame', 'Single scrim', 'Double scrim', 'Silk', 'Solid', 'Refrasil flag', 'Wood kook', 'Celo kook'];
@@ -218,9 +218,9 @@ const P = {
   'flags|18×24|Single scrim': [2, 4, 6], 'flags|18×24|Double scrim': [2, 4, 6], 'flags|18×24|Silk': [1, 2, 4], 'flags|18×24|Solid': [4, 6, 10],
   'flags|24×36|Single scrim': [2, 4, 6], 'flags|24×36|Double scrim': [2, 4, 6], 'flags|24×36|Silk': [2, 2, 4], 'flags|24×36|Solid': [4, 6, 10],
   'flags|4×4|Empty frame': [0, 2, 4], 'flags|4×4|Silk': [1, 2, 4], 'flags|4×4 Solid floppy': [1, 2, 4], 'flags|Finger & dot set': [1, 1, 2], 'flags|Flex arm': [2, 4, 6],
-  'oh|6×6|Frame': [1, 2, 2], 'oh|6×6|Silk': [1, 1, 1], 'oh|6×6|Solid': [1, 1, 1], 'oh|6×6|B/W Ultrabounce': [1, 1, 1],
-  'oh|8×8|Frame': [0, 1, 2], 'oh|8×8|B/W Ultrabounce': [0, 1, 1], 'oh|8×8|¼ Silent grid': [0, 1, 1],
-  'oh|12×12|Frame': [0, 1, 2], 'oh|12×12|Silk': [0, 1, 1], 'oh|12×12|Solid': [0, 1, 1], 'oh|12×12|B/W Ultrabounce': [0, 1, 1], 'oh|12×12|Full silent grid': [0, 1, 1], 'oh|12×12|½ Silent grid': [0, 0, 1],
+  'oh|6×6|Frame': [1, 2, 2], 'oh|6×6|Silk': [1, 1, 1], 'oh|6×6|Solid': [1, 1, 1], 'oh|6×6|Ultrabounce': [1, 1, 1],
+  'oh|8×8|Frame': [0, 1, 2], 'oh|8×8|Ultrabounce': [0, 1, 1], 'oh|8×8|¼ Silent grid': [0, 1, 1],
+  'oh|12×12|Frame': [0, 1, 2], 'oh|12×12|Silk': [0, 1, 1], 'oh|12×12|Solid': [0, 1, 1], 'oh|12×12|Ultrabounce': [0, 1, 1], 'oh|12×12|Full silent grid': [0, 1, 1], 'oh|12×12|½ Silent grid': [0, 0, 1],
   'oh|20×20|Frame': [0, 0, 1], 'oh|20×20|Silk': [0, 0, 1], 'oh|8′ Stick (square stock)': [0, 2, 4], 'oh|12′ Stick (square stock)': [0, 2, 4], 'oh|1″ Square stock ear': [0, 8, 16],
   'bounce|4×4 White/silver bounce board': [2, 4, 6], 'bounce|24×24″ Mirror': [0, 2, 2],
   'bags|20 lb Shotbag': [6, 12, 24], 'bags|20 lb Sandbag': [20, 40, 80], 'bags|35 lb Sandbag': [0, 10, 20],
