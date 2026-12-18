@@ -4069,7 +4069,7 @@ function pkgPdfDoc(p, n, dept = 'all') {
   // Gear (stands, distro, control, power, other / grip): one group per step, same rows as loose accessories.
   const gearPdf = (steps, AA, pre) => steps.flatMap((s) => { const g = [...accTally({ acc: AA.filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
     const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: `${pre}${s.t}`, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });
-  const gripPcs = G ? G.acc.length + G.trucks.reduce((t, x) => t + x.q, 0) : 0;
+  const gripPcs = G ? G.acc.length + G.trucks.reduce((t, x) => t + x.q * (x.c || []).reduce((a, [, k]) => a + k, 0), 0) : 0;
   return {
     kicker: 'GEAR ORDER · REQUEST FOR QUOTE',
     title: fullTitle(p) || 'Light order',
