@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Grip sheet · mockup</title>
+<style>
+:root {
+  --bg: #000; --panel: #1c1c1e; --panel2: #2a2a2e; --panel3: #3a3a3f; --line: rgba(235,235,245,.1);
+  --text: #fff; --dim: rgba(235,235,245,.64); --faint: rgba(235,235,245,.4);
+  --accent: #8d63ff; --sky: #b9a3ff; --good: #34d399; --accy: #ff8a3d;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --safe-b: env(safe-area-inset-bottom, 0px); --kp-h: 0px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.35 var(--font); padding-bottom: calc(90px + var(--kp-h)); -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 14px; }
+
+/* header */
+.top { padding: 10px 0 6px; }
+.back { color: var(--sky); font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; }
+h1 { margin: 2px 0 2px; font-size: 30px; letter-spacing: -.02em; }
+.sub { color: var(--dim); font-size: 14px; margin: 0 0 12px; }
+.mode { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border-radius: 12px; padding: 3px; margin-bottom: 14px; }
+.mode button { min-height: 38px; border-radius: 9px; color: var(--dim); font-weight: 600; }
+.mode button[aria-pressed="true"] { background: var(--panel3); color: var(--text); }
+
+/* presets */
+.presets { background: var(--panel); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+.presets h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+.pchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pchips button { min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--panel2); font-weight: 600; font-size: 14px; }
+.pchips button[aria-pressed="true"] { background: var(--accent); }
+.pchips .mine { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pchips .ghost { color: var(--dim); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.pstat { margin-top: 10px; font-size: 13px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pstat b { color: var(--text); }
+.pstat .chg { color: var(--accy); font-weight: 600; }
+.linkbtn { color: var(--sky); font-weight: 600; font-size: 13px; min-height: 32px; }
+
+/* sticky bar */
+.bar { position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); margin: 0 -14px; padding: 8px 14px; display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+.jump { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; background: var(--panel); display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left; }
+.jump b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump small { color: var(--dim); margin-left: auto; white-space: nowrap; }
+.jump i { font-style: normal; color: var(--dim); }
+.tog { min-height: 44px; min-width: 44px; border-radius: 12px; background: var(--panel); padding: 0 12px; font-weight: 600; font-size: 13px; color: var(--dim); }
+.tog[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.search { display: none; margin: 8px 0 0; }
+.search.on { display: block; }
+.search input { width: 100%; min-height: 44px; border-radius: 12px; border: 0; background: var(--panel); color: var(--text); font: inherit; padding: 0 14px; -webkit-user-select: text; user-select: text; }
+
+/* sections */
+.sec { margin-top: 18px; }
+.sech { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; text-align: left; padding: 6px 2px; }
+.sech h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+.sech small { color: var(--dim); font-size: 13px; }
+.sech .chev { margin-left: auto; color: var(--dim); transition: transform .2s; }
+.sec.closed .sech .chev { transform: rotate(-90deg); }
+.sec.closed .body { display: none; }
+.body { background: var(--panel); border-radius: 16px; overflow: hidden; }
+.sub2 { padding: 10px 14px 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+
+/* list rows */
+.row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 6px 2px 14px; border-top: 1px solid var(--line); }
+.row:first-child, .sub2 + .row { border-top: 0; }
+.row .nm { flex: 1; min-width: 0; font-size: 15px; }
+.row.has .nm { font-weight: 600; }
+.df { font: 600 12px var(--mono); color: var(--accy); min-width: 26px; text-align: right; }
+.cell { width: 56px; height: 40px; border-radius: 10px; background: var(--panel2); font: 700 18px var(--mono); color: var(--text); position: relative; flex: none; display: grid; place-items: center; }
+.cell:empty::before { content: ''; width: 14px; height: 2px; border-radius: 1px; background: var(--faint); opacity: .5; }
+.cell.on { background: #fff; color: #000; box-shadow: 0 0 0 3px var(--accent); }
+.cell.on:empty::before { background: #000; opacity: .25; }
+.cell.pend::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 3px; border-radius: 2px; background: var(--accent); transform-origin: left; animation: pend var(--auto-ms, 800ms) linear forwards; }
+@keyframes pend { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.addline { display: block; width: 100%; min-height: 46px; text-align: left; padding: 0 14px; color: var(--sky); font-weight: 600; border-top: 1px solid var(--line); }
+
+/* grid */
+.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.grid th { font: 600 12px var(--font); color: var(--dim); padding: 10px 0 6px; text-align: center; position: sticky; top: 61px; background: var(--panel); z-index: 2; }
+.grid th:first-child { text-align: left; padding-left: 14px; }
+.grid td { padding: 3px 2px; text-align: center; border-top: 1px solid var(--line); }
+.grid td:first-child { text-align: left; padding-left: 14px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid tr.has td:first-child { font-weight: 600; }
+.grid .cell { width: 100%; max-width: 50px; height: 38px; font-size: 16px; margin: 0 auto; }
+.grid .cell.na { background: none; pointer-events: none; }
+.grid .cell.na::before { content: ''; width: 4px; height: 4px; border-radius: 2px; background: var(--faint); opacity: .35; }
+.grid .cell.dif { box-shadow: inset 0 0 0 1.5px var(--accy); }
+.grid .cell.on.dif { box-shadow: 0 0 0 3px var(--accent); }
+.grid col.lab { width: auto; }
+.grid col.c { width: 50px; }
+
+/* filled-only */
+body.filled .row.z, body.filled tr.z, body.filled .sub2, body.filled .addline, body.filled .sec.z { display: none; }
+.srch-hide { display: none !important; }
+
+/* keypad */
+.kp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #121214; border-top: 1px solid var(--line); padding: 8px 8px calc(8px + var(--safe-b)); transform: translateY(105%); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+.kp.open { transform: none; }
+.kpin { max-width: 560px; margin: 0 auto; }
+.kpstrip { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; min-height: 30px; }
+.kpstrip .what { flex: 1; min-width: 0; }
+.kpstrip .what b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpstrip .what small { color: var(--dim); font-size: 12px; }
+.kpstrip .auto { font-size: 12px; font-weight: 600; color: var(--dim); min-height: 32px; padding: 0 10px; border-radius: 16px; background: var(--panel); }
+.kpstrip .auto[aria-pressed="true"] { color: var(--good); }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.keys button { min-height: 50px; border-radius: 12px; background: var(--panel2); font: 600 22px var(--font); }
+.keys button:active { background: var(--panel3); }
+.keys .fn { font-size: 15px; color: var(--dim); }
+.keys .next { grid-column: span 2; background: var(--accent); color: #fff; font-size: 17px; }
+.keys .next:active { background: #7a50ec; }
+
+/* footer */
+.foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(0,0,0,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + var(--safe-b)); }
+.footin { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+.footin .tot { flex: 1; font-size: 13px; color: var(--dim); }
+.footin .tot b { color: var(--text); font-size: 17px; display: block; }
+.footin button { min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--accent); font-weight: 700; }
+
+/* jump sheet + toast */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--panel); border-radius: 20px 20px 0 0; padding: 10px 14px calc(16px + var(--safe-b)); transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.sheet.on { transform: none; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--panel3); margin: 0 auto 10px; }
+.sheet h3 { margin: 0 0 10px; font-size: 17px; }
+.jgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; margin: 0 auto; }
+.jgrid button { min-height: 56px; border-radius: 12px; background: var(--panel2); text-align: left; padding: 8px 12px; }
+.jgrid button b { display: block; font-size: 15px; }
+.jgrid button small { color: var(--dim); font-size: 12px; }
+.jgrid button.has small { color: var(--good); }
+.toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -150%); background: var(--panel3); padding: 10px 16px; border-radius: 14px; z-index: 60; font-weight: 600; font-size: 14px; transition: transform .25s; max-width: 90vw; }
+.toast.on { transform: translate(-50%, 0); }
+.mocknote { margin: 22px 0 0; color: var(--faint); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <button class="back" data-mock="Goes back to the order">‹ ZZ Electric</button>
+    <h1>Grip</h1>
+    <p class="sub">Adding to ZZ Beta test › ZZ Electric</p>
+    <div class="mode" role="group"><button aria-pressed="false" data-mock="Browse is today's Grip steps with photos">Browse</button><button aria-pressed="true">Sheet</button></div>
+  </div>
+
+  <div class="presets">
+    <h3>Start from</h3>
+    <div class="pchips" id="pchips"></div>
+    <div class="pstat" id="pstat"></div>
+  </div>
+
+  <div class="bar" id="bar">
+    <button class="jump" id="jump"><i>☰</i><b id="jumpT">Stands</b><small id="jumpN"></small></button>
+    <button class="tog" id="srchBtn" aria-label="Search">🔍</button>
+    <button class="tog" id="filledBtn" aria-pressed="false">Filled</button>
+  </div>
+  <div class="search" id="search"><input id="q" type="search" placeholder="Search the sheet" autocomplete="off"></div>
+
+  <div id="sheet"></div>
+  <p class="mocknote">Mockup · numbers in Small / Medium / Large are samples · nothing here touches your orders</p>
+</div>
+
+<div class="foot" id="foot"><div class="footin"><div class="tot"><b id="totN">0 pieces</b><span id="totL">0 lines</span></div><button data-mock="Adds these lines to ZZ Electric">Add to order</button></div></div>
+
+<div class="kp" id="kp"><div class="kpin">
+  <div class="kpstrip"><div class="what"><b id="kpT"></b><small id="kpS"></small></div><button class="auto" id="autoBtn" aria-pressed="true">Auto-next ✓</button></div>
+  <div class="keys" id="keys">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button>
+    <button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="0">0</button>
+    <button class="fn" data-k="del" aria-label="Delete">⌫</button><button class="fn" data-k="up" aria-label="Previous">↑</button><button class="next" data-k="next">Next ↓</button><button class="fn" data-k="done">Done</button>
+  </div>
+</div></div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="jsheet"><div class="grab"></div><h3>Jump to</h3><div class="jgrid" id="jgrid"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+// ───────── The sheet (sections follow the A Stage order form) ─────────
+const FAB = ['Frame', 'Single net', 'Double net', 'Silk', 'Solid', 'B/W Grifflon', 'B/W Ultrabounce', 'Bleached muslin', 'Unbleached muslin', 'Silver lamé', 'Magic cloth', 'Day gray', 'Checkerboard lamé', 'Silver microwave', '¼ Silent grid', '½ Silent grid', 'Full silent grid', '½ Soft frost', 'Chroma green', 'Digital green', 'Chroma blue', 'Digital blue', 'Camo net'];
+const OH = ['6×6', '8×8', '12×12', '12×20', '20×20'];
+const ohAvail = (f, c) => !(f === 'Day gray' && c === 0) && !(f === 'Checkerboard lamé' && c !== 0);
+const FL = ['Empty frame', 'Single scrim', 'Double scrim', 'Silk', 'Solid', 'Refrasil flag', 'Wood kook', 'Celo kook'];
+const FLC = ['18×24', '24×36', '4×4'];
+const RAIL = ['6″', '12″', '18″', '24″', '30″', '36″', '42″', '4′', '6′', '8′', '10′', '12′', '20′'];
+
+const SECS = [
+  { k: 'stands', t: 'Stands', rows: ['Short head & arm', 'Head & arm', 'Low century stand', 'Century stand (C-stand)', 'Low combo stand', 'Combo stand, steel 3-riser', 'Combo wheels (set)', '4½″ Grip head (lollipop)', 'Medium hi roller', 'Hi roller', 'Hi-hi roller', 'Mombo combo', 'Mombo combo wheels (set)', 'Road runner', 'Max menace arm', 'Super avenger', 'Long John Silver'] },
+  { k: 'flags', t: 'Flags & scrims', grid: { cols: FLC, rows: FL, avail: (r, c) => !(c === 2 && r === 'Solid') }, extra: [['Floppies', ['4×4 Solid floppy', '4×4 Ultrabounce floppy', '4×4 Bleached muslin floppy', '18×48 Solid floppy', '24×48 Solid floppy', '24×60 Solid floppy', '24×72 Solid floppy']], ['Small flags', ['Flex arm', 'Finger & dot set', 'Flex arm flag set']]] },
+  { k: 'oh', t: 'Overheads', grid: { cols: OH, rows: FAB, avail: ohAvail }, extra: [['Frame parts', ['8′ Stick (square stock)', '12′ Stick (square stock)', '1″ Square stock ear', '20×20 Corners (set of 4)', '20×20 Slider ear 1¼″', '20×20 Clamp-on ear', '20×20 Coupler']]] },
+  { k: 'bounce', t: 'Bounces & mirrors', rows: ['2×2 White/silver bounce board', '2×4 White/silver bounce board', '4×4 White/silver bounce board', '12×12″ Mirror with plate', '24×24″ Mirror', '4×4 Silver leaf reflector', '4×4 Mirror', 'Reflector box'] },
+  { k: 'bags', t: 'Sandbags', rows: ['20 lb Shotbag', '20 lb Sandbag', '35 lb Sandbag'] },
+  { k: 'rail', t: 'Speedrail & pipe', grid: { cols: ['Speedrail', 'Steel pipe'], rows: RAIL, avail: (r, c) => c === 0 || ['6′', '8′', '10′', '12′', '20′'].includes(r) }, extra: [['Fittings', ['Short cross fitting', 'Split cross fitting', 'Swivel T fitting', 'Vertical foot', 'Horizontal foot', 'Swivel cheeseborough', 'Solid cheeseborough', 'Swivel pro burger', 'Solid pro burger']]] },
+  { k: 'boxes', t: 'Apple boxes & cribbing', rows: ['Pancake apple box', 'Quarter apple box', 'Half apple box', 'Full apple box', 'Swamp box', 'Cup blocks', 'Crate of 1×3 cribbing', 'Crate of 2×4 cribbing', 'Crate of wedges', 'Stair blocks', 'Full basso blocks (set of 12)', 'Half basso blocks (set of 12)'] },
+  { k: 'ladders', t: 'Ladders & parallels', rows: ['4′ Ladder', '6′ Ladder', '8′ Ladder', '10′ Ladder', '12′ Ladder', '32′ Extension ladder', 'Rolling A-frame ladder', '3′ Parallel (complete)', '6′ Parallel (complete)', 'Additional parallel deck', 'Parallel wheels (set of 4)', 'Leveling jacks (set of 4)'] },
+  { k: 'hw', t: 'Hardware', rows: ['#1 Grip clip', '#2 Grip clip', '#3 Grip clip', '1¼″ White speed clip', '1¼″ Black speed clip', 'End jaw Cardellini', 'Center jaw Cardellini', '1×3 Holder', '2×4 Holder w/ ear', '2×4 Holder w/ pin', '2×4 Wall spreader (complete)', '1¼″ Speedrail wall spreader', 'Baby nail-on plate', 'Baby offset arm', 'Baby pipe hanger', 'Baby grid clamp', 'Jr nail-on plate', 'Jr offset arm', 'Jr pipe hanger', 'Jr grid clamp', '4″ C-clamp w/ pin', '6″ C-clamp w/ pin', '8″ C-clamp w/ pin', '8″ C-clamp w/ Jr', '10″ C-clamp w/ pin', '10″ C-clamp w/ Jr', '12″ C-clamp w/ pin', '12″ C-clamp w/ Jr', 'Branch gag', '1¼″ Speed C-clamp', 'Chain vise grip', 'Chain vise grip w/ pin', 'Beadboard holder (platypus)', 'Swivel foamcore/mirror plate', 'Bull prick', '1″ Ratchet strap', '1″ Motorcycle strap', 'Condor mount', '18K Ear extensions (set of 3)', 'Grip saver', 'Short stirrup', 'Long stirrup', 'Jr trapeze', 'Meat axe', 'Mini meat axe', 'Spud adapter', '12″ Furniture clamp', '18″ Furniture clamp', '24″ Furniture clamp', 'Furniture clamp baby pin', '18″ Bar clamp', '24″ Bar clamp', '36″ Bar clamp', 'Bar clamp baby pin', 'Norms pin', '1¼″ Shotgun truss bracket', '1¼″ Shotgun truss bracket w/ ear', '1¼″ Triangle truss bracket', '1¼″ Triangle truss bracket w/ ear', '1¼″ Triangle truss bracket w/ Jr pin', 'Furniture pad', 'Safety cables'] },
+  { k: 'carts', t: 'Carts', rows: ['Taco cart', 'Does-all cart', '4×4 Cart', 'Sandbag cart', 'Flag box', 'Milk crate', 'Mag liner', 'Doorway dolly (complete)', 'Western dolly (complete)'] },
+  { k: 'exp', t: 'Expendables', sub: [
+    ['Gel', ['Full CTO', 'Half CTO', 'Quarter CTO', 'Eighth CTO', 'Full CTB', 'Half CTB', 'Quarter CTB', 'Eighth CTB', '.15 ND', '.3 ND', '.6 ND', '.9 ND', '1.2 ND', '129', '216', '250', '251', '253 Hampshire frost', 'Full grid cloth', 'Half grid cloth', 'Quarter grid cloth', 'Opal', 'Half soft frost', '48″ 1000H Tracing paper', '72″ 1000H Tracing paper', 'Rosco black scrim', 'Rosco silver scrim', 'Heat shield', 'Silver soft reflector', 'Silver super soft reflector', 'Thin silver', 'Thin gold']],
+    ['Tape', ['1″ White camera tape', '2″ White gaffer tape', '2″ Grey gaffer tape', '2″ Black gaffer tape', '1″ Low-tack blue tape', '2″ Low-tack blue tape', '2″ Photo matte black tape', '¾″ ATG tape', '2″ J-Lar tape', 'Chroma green tape 4″', 'Chroma blue tape 4″', 'Digital green tape 4″', 'Digital blue tape 4″']],
+    ['Line & sprays', ['Hank of ¼″ multiline', 'Hank of ⅜″ multiline', 'Hank of ½″ multiline', 'Box of ¼″ multiline', 'Box of ⅜″ multiline', 'Box of ½″ multiline', '#8 White sash cord', '#8 Spotted sash cord', '#8 Black sash cord', 'White mason line', 'Black mason line', 'White streaks and tips', 'Brown streaks and tips', 'Black streaks and tips', 'Silicone spray', 'WD-40', 'Pledge', 'Dulling spray', 'Spray 77 adhesive', 'Spray 90 adhesive', 'Baby powder']],
+    ['Cards, foam & plastic', ['24″ Blackwrap', 'Dull silver showcard', 'Shiny silver showcard', 'Dull gold showcard', 'Shiny gold showcard', 'Black/white showcard', '4×8 Black/white foamcore', '4×8 Black/black foamcore', '4×8 White/white foamcore', '4×8×1″ Beadboard', '4×8×1″ Foamular', '20×100 Clear visqueen (6 mil)', '20×100 Black visqueen (6 mil)']],
+    ['Fabric by the yard', ['Duvetyne (yard)', 'Bleached muslin (yard)', 'Unbleached muslin (yard)', 'Chroma green screen (yard)', 'Chroma blue screen (yard)', 'Digital green screen (yard)', 'Digital blue screen (yard)']],
+    ['Hardware & fasteners', ['#8 Box nail (lb)', '#8 Double-head nail (lb)', '#16 Box nail (lb)', '#16 Double-head nail (lb)', '1″ Drywall screw (box)', '1¼″ Drywall screw (box)', '1⅝″ Drywall screw (box)', '2″ Drywall screw (box)', '2½″ Drywall screw (box)', '3″ Drywall screw (box)', 'Grip chain (box)', 'Stove pipe wire (roll)', '¼″ Staples (box)', '5/16″ Staples (box)', '⅜″ Staples (box)', '½″ Staples (box)', '9/16″ Staples (box)', 'Clothes pins (bag)', 'Safety pins (box)', 'Push pins (box)', '1″ Crutch tips', 'Cotter pin safetys']],
+  ] },
+];
+
+// Sample starting quantities: [Small, Medium, Large]
+const P = {
+  'stands|Century stand (C-stand)': [10, 20, 40], 'stands|Low century stand': [2, 4, 6], 'stands|Combo stand, steel 3-riser': [2, 4, 8], 'stands|Low combo stand': [1, 2, 2],
+  'stands|Medium hi roller': [0, 2, 4], 'stands|Hi roller': [0, 2, 4], 'stands|4½″ Grip head (lollipop)': [4, 8, 16], 'stands|Combo wheels (set)': [0, 1, 2], 'stands|Mombo combo': [0, 0, 2],
+  'flags|18×24|Single scrim': [2, 4, 6], 'flags|18×24|Double scrim': [2, 4, 6], 'flags|18×24|Silk': [1, 2, 4], 'flags|18×24|Solid': [4, 6, 10],
+  'flags|24×36|Single scrim': [2, 4, 6], 'flags|24×36|Double scrim': [2, 4, 6], 'flags|24×36|Silk': [2, 2, 4], 'flags|24×36|Solid': [4, 6, 10],
+  'flags|4×4|Empty frame': [0, 2, 4], 'flags|4×4|Silk': [1, 2, 4], 'flags|4×4 Solid floppy': [1, 2, 4], 'flags|Finger & dot set': [1, 1, 2], 'flags|Flex arm': [2, 4, 6],
+  'oh|6×6|Frame': [1, 2, 2], 'oh|6×6|Silk': [1, 1, 1], 'oh|6×6|Solid': [1, 1, 1], 'oh|6×6|B/W Ultrabounce': [1, 1, 1],
+  'oh|8×8|Frame': [0, 1, 2], 'oh|8×8|B/W Ultrabounce': [0, 1, 1], 'oh|8×8|¼ Silent grid': [0, 1, 1],
+  'oh|12×12|Frame': [0, 1, 2], 'oh|12×12|Silk': [0, 1, 1], 'oh|12×12|Solid': [0, 1, 1], 'oh|12×12|B/W Ultrabounce': [0, 1, 1], 'oh|12×12|Full silent grid': [0, 1, 1], 'oh|12×12|½ Silent grid': [0, 0, 1],
+  'oh|20×20|Frame': [0, 0, 1], 'oh|20×20|Silk': [0, 0, 1], 'oh|8′ Stick (square stock)': [0, 2, 4], 'oh|12′ Stick (square stock)': [0, 2, 4], 'oh|1″ Square stock ear': [0, 8, 16],
+  'bounce|4×4 White/silver bounce board': [2, 4, 6], 'bounce|24×24″ Mirror': [0, 2, 2],
+  'bags|20 lb Shotbag': [6, 12, 24], 'bags|20 lb Sandbag': [20, 40, 80], 'bags|35 lb Sandbag': [0, 10, 20],
+  'rail|4′|Speedrail': [0, 4, 8], 'rail|8′|Speedrail': [0, 2, 4], 'rail|Swivel cheeseborough': [0, 4, 8], 'rail|Solid cheeseborough': [0, 4, 8],
+  'boxes|Pancake apple box': [2, 4, 8], 'boxes|Quarter apple box': [2, 4, 8], 'boxes|Half apple box': [2, 4, 8], 'boxes|Full apple box': [4, 8, 12], 'boxes|Crate of wedges': [1, 1, 2], 'boxes|Crate of 2×4 cribbing': [0, 1, 2],
+  'ladders|6′ Ladder': [1, 1, 2], 'ladders|8′ Ladder': [1, 2, 2], 'ladders|10′ Ladder': [0, 1, 2], 'ladders|12′ Ladder': [0, 0, 1],
+  'hw|#1 Grip clip': [6, 12, 24], 'hw|#2 Grip clip': [6, 12, 24], 'hw|#3 Grip clip': [2, 4, 8], 'hw|End jaw Cardellini': [2, 4, 6], 'hw|Center jaw Cardellini': [2, 4, 6], 'hw|Baby offset arm': [2, 4, 6], 'hw|Baby pipe hanger': [0, 2, 4],
+  'hw|Baby nail-on plate': [2, 4, 8], 'hw|Jr nail-on plate': [0, 2, 4], 'hw|Chain vise grip': [1, 2, 4], 'hw|8″ C-clamp w/ pin': [1, 2, 4], 'hw|12″ C-clamp w/ Jr': [0, 2, 2], 'hw|Beadboard holder (platypus)': [2, 4, 6], 'hw|1″ Ratchet strap': [4, 8, 12],
+  'carts|Taco cart': [0, 1, 2], 'carts|Does-all cart': [1, 1, 1], 'carts|Sandbag cart': [1, 1, 2], 'carts|Milk crate': [2, 4, 6], 'carts|Flag box': [0, 1, 1],
+  'exp|2″ Black gaffer tape': [4, 8, 12], 'exp|2″ Grey gaffer tape': [4, 8, 12], 'exp|1″ White camera tape': [1, 2, 4], 'exp|4×8 Black/white foamcore': [4, 8, 12], 'exp|4×8×1″ Beadboard': [2, 4, 8], 'exp|#8 Black sash cord': [1, 1, 2], 'exp|Clothes pins (bag)': [1, 1, 2], 'exp|24″ Blackwrap': [1, 2, 2],
+};
+
+// ───────── State ─────────
+const LS = 'mockGripSheet1';
+const st = Object.assign({ q: {}, preset: null, mine: null, auto: true, custom: {}, closed: {} }, JSON.parse(localStorage.getItem(LS) || '{}'));
+const save = () => localStorage.setItem(LS, JSON.stringify(st));
+const PRESETS = [['Small', 0], ['Medium', 1], ['Large', 2]];
+const presetVal = (id) => { if (st.preset == null) return null; if (st.preset === 'mine') return (st.mine || {})[id] || 0; return (P[id] || [0, 0, 0])[st.preset]; };
+
+// Flatten: ORDER = every cell in entry order (grids go down each column, then across)
+const ORDER = []; const META = {};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function build() {
+  ORDER.length = 0;
+  const h = SECS.map((s) => {
+    const parts = []; const lists = [];
+    if (s.grid) {
+      const g = s.grid;
+      g.cols.forEach((c, ci) => g.rows.forEach((r) => { if (g.avail(r, ci)) { const id = `${s.k}|${c}|${r}`; ORDER.push(id); META[id] = { sec: s, name: `${c} · ${r}`, col: c }; } }));
+      parts.push(`<table class="grid"><colgroup><col class="lab">${g.cols.map(() => '<col class="c">').join('')}</colgroup><thead><tr><th>${s.k === 'rail' ? 'Length' : s.k === 'oh' ? 'Fabric' : 'Type'}</th>${g.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${g.rows.map((r) => `<tr data-r="${esc(r)}"><td>${esc(r)}</td>${g.cols.map((c, ci) => g.avail(r, ci) ? `<td><button class="cell" data-id="${esc(`${s.k}|${c}|${r}`)}"></button></td>` : '<td><span class="cell na"></span></td>').join('')}</tr>`).join('')}</tbody></table>`);
+      (s.extra || []).forEach(([t, rows]) => lists.push([t, rows]));
+    } else if (s.sub) s.sub.forEach(([t, rows]) => lists.push([t, rows]));
+    else lists.push([null, s.rows]);
+    const cus = st.custom[s.k] || [];
+    if (cus.length) lists.push(['Added lines', cus]);
+    lists.forEach(([t, rows]) => {
+      if (t) parts.push(`<div class="sub2">${esc(t)}</div>`);
+      rows.forEach((n) => { const id = `${s.k}|${n}`; ORDER.push(id); META[id] = { sec: s, name: n };
+        parts.push(`<div class="row" data-row="${esc(id)}"><span class="nm">${esc(n)}</span><span class="df"></span><button class="cell" data-id="${esc(id)}"></button></div>`); });
+    });
+    parts.push(`<button class="addline" data-add="${s.k}">+ Add a line</button>`);
+    return `<section class="sec${st.closed[s.k] ? ' closed' : ''}" id="s-${s.k}" data-sec="${s.k}"><button class="sech" data-tog="${s.k}"><h2>${s.t}</h2><small class="cnt"></small><span class="chev">⌄</span></button><div class="body">${parts.join('')}</div></section>`;
+  }).join('');
+  $('#sheet').innerHTML = h;
+  CELLS = {}; document.querySelectorAll('.cell[data-id]').forEach((c) => { CELLS[c.dataset.id] = c; });
+  ORDER.forEach(paint); counts();
+}
+const $ = (q) => document.querySelector(q);
+let CELLS = {};
+function paint(id) {
+  const c = CELLS[id]; if (!c) return; const v = st.q[id] || 0, p = presetVal(id);
+  c.textContent = v ? v : '';
+  const row = c.closest('.row'), tr = c.closest('tr');
+  const d = p == null ? 0 : v - p;
+  if (row) { row.classList.toggle('has', !!v); row.classList.toggle('z', !v); row.querySelector('.df').textContent = d ? (d > 0 ? `+${d}` : `−${-d}`) : ''; }
+  else { c.classList.toggle('dif', !!d); }
+  if (tr) { const any = [...tr.querySelectorAll('.cell[data-id]')].some((x) => st.q[x.dataset.id]); tr.classList.toggle('has', any); tr.classList.toggle('z', !any); }
+}
+function counts() {
+  let pcs = 0, lines = 0, chg = 0;
+  SECS.forEach((s) => { let n = 0, l = 0;
+    ORDER.forEach((id) => { if (META[id].sec === s && st.q[id]) { n += st.q[id]; l++; } });
+    const el = document.querySelector(`#s-${s.k} .cnt`); if (el) el.textContent = l ? `${l} line${l > 1 ? 's' : ''} · ${n} pcs` : '';
+    document.querySelector(`#s-${s.k}`)?.classList.toggle('z', !l);
+    pcs += n; lines += l; s._l = l; s._n = n; });
+  if (st.preset != null) ORDER.forEach((id) => { if ((st.q[id] || 0) !== presetVal(id)) chg++; });
+  $('#totN').textContent = `${pcs} pieces`; $('#totL').textContent = `${lines} lines`;
+  const name = st.preset === 'mine' ? 'My 3-ton' : st.preset != null ? PRESETS[st.preset][0] : null;
+  $('#pstat').innerHTML = name ? `<span>From <b>${name}</b>${chg ? ` · <span class="chg">${chg} change${chg > 1 ? 's' : ''}</span>` : ' · no changes'}</span><button class="linkbtn" id="saveMine">Save as my preset</button>`
+    : `<span>${lines ? `<b>${lines}</b> lines filled by hand` : 'Pick a size to pre-fill, or tap any box and type'}</span>${lines ? '<button class="linkbtn" id="saveMine">Save as my preset</button>' : ''}`;
+  chips(); jumpLabel();
+}
+function chips() {
+  $('#pchips').innerHTML = PRESETS.map(([t, i]) => `<button data-pre="${i}" aria-pressed="${st.preset === i}">${t}</button>`).join('')
+    + (st.mine ? `<button class="mine" data-pre="mine" aria-pressed="${st.preset === 'mine'}">My 3-ton</button>` : '')
+    + '<button class="ghost" data-pre="clear">Clear</button>';
+}
+
+// ───────── Keypad entry ─────────
+let cur = null, buf = '', timer = null;
+const AUTO_MS = 800;
+document.documentElement.style.setProperty('--auto-ms', `${AUTO_MS}ms`);
+const visible = (id) => { const c = CELLS[id]; return c && c.offsetParent !== null; };
+function openSec(id) { const s = META[id].sec; if (st.closed[s.k]) { st.closed[s.k] = false; save(); $(`#s-${s.k}`).classList.remove('closed'); } }
+function focusCell(id, scroll = true) {
+  clearTimeout(timer); if (cur) CELLS[cur]?.classList.remove('on', 'pend');
+  cur = id; buf = ''; openSec(id);
+  const c = CELLS[id]; c.classList.add('on');
+  const m = META[id], inSec = ORDER.filter((x) => META[x].sec === m.sec), i = inSec.indexOf(id);
+  $('#kpT').textContent = m.name; $('#kpS').textContent = `${m.sec.t} · ${i + 1} of ${inSec.length}`;
+  if (!$('#kp').classList.contains('open')) { $('#kp').classList.add('open'); $('#foot').style.display = 'none'; }
+  document.documentElement.style.setProperty('--kp-h', `${$('#kp').offsetHeight}px`);
+  if (scroll) requestAnimationFrame(() => { const r = c.getBoundingClientRect(), kpTop = innerHeight - $('#kp').offsetHeight, want = 120 + (kpTop - 120) * 0.35;
+    if (r.top < 110 || r.bottom > kpTop - 20) scrollBy({ top: r.top - want, behavior: 'smooth' }); });
+}
+function step(dir) {
+  let i = ORDER.indexOf(cur);
+  for (;;) { i += dir; if (i < 0 || i >= ORDER.length) { if (dir > 0) { done(); toast('End of the sheet'); } return; }
+    const id = ORDER[i]; if (META[id].sec !== META[cur].sec) openSec(id); if (visible(id)) return focusCell(id); }
+}
+function setVal(v) { if (v) st.q[cur] = v; else delete st.q[cur]; save(); paint(cur); counts(); }
+function key(k) {
+  if (!cur) return;
+  const c = CELLS[cur];
+  if (/^\d$/.test(k)) {
+    if (buf === '' && k === '0') { setVal(0); return step(1); }
+    buf = (buf + k).slice(0, 3); setVal(+buf);
+    clearTimeout(timer); c.classList.remove('pend');
+    if (st.auto && buf.length < 3) { void c.offsetWidth; c.classList.add('pend'); timer = setTimeout(() => step(1), AUTO_MS); }
+    else if (st.auto) step(1);
+    return;
+  }
+  clearTimeout(timer); c.classList.remove('pend');
+  if (k === 'next') step(1);
+  else if (k === 'up') step(-1);
+  else if (k === 'del') { buf = String(st.q[cur] || '').slice(0, -1); setVal(+buf || 0); }
+  else if (k === 'done') done();
+}
+function done() { clearTimeout(timer); if (cur) CELLS[cur]?.classList.remove('on', 'pend'); cur = null; $('#kp').classList.remove('open'); $('#foot').style.display = ''; document.documentElement.style.setProperty('--kp-h', '0px'); }
+$('#keys').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); key(b.dataset.k); });
+document.addEventListener('keydown', (e) => { if (!cur || e.target.tagName === 'INPUT') return;
+  if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'Tab') { e.preventDefault(); key('next'); } else if (e.key === 'ArrowUp') key('up'); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Escape') key('done'); });
+$('#autoBtn').onclick = () => { st.auto = !st.auto; save(); $('#autoBtn').setAttribute('aria-pressed', st.auto); $('#autoBtn').textContent = st.auto ? 'Auto-next ✓' : 'Auto-next off'; };
+$('#autoBtn').setAttribute('aria-pressed', st.auto); $('#autoBtn').textContent = st.auto ? 'Auto-next ✓' : 'Auto-next off';
+
+// ───────── Page taps ─────────
+$('#sheet').addEventListener('click', (e) => {
+  const c = e.target.closest('.cell[data-id]'); if (c) { if (cur === c.dataset.id) return; return focusCell(c.dataset.id, true); }
+  const r = e.target.closest('.row'); if (r) return focusCell(r.dataset.row, true);
+  const tr = e.target.closest('tr[data-r]'); if (tr) { const f = tr.querySelector('.cell[data-id]'); if (f) return focusCell(f.dataset.id, true); }
+  const t = e.target.closest('[data-tog]'); if (t) { const k = t.dataset.tog; st.closed[k] = !st.closed[k]; save(); $(`#s-${k}`).classList.toggle('closed', st.closed[k]); return; }
+  const a = e.target.closest('[data-add]'); if (a) { const n = prompt('Add a line — what is it?'); if (!n || !n.trim()) return; const k = a.dataset.add; (st.custom[k] = st.custom[k] || []).push(n.trim()); save(); build(); focusCell(`${k}|${n.trim()}`); }
+});
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-pre]');
+  if (p) { const v = p.dataset.pre;
+    if (v === 'clear') { if (Object.keys(st.q).length && !confirm('Clear every number on the sheet?')) return; st.q = {}; st.preset = null; }
+    else { const idx = v === 'mine' ? 'mine' : +v; if (Object.keys(st.q).length && st.preset !== idx && !confirm(`Replace the sheet with ${v === 'mine' ? 'My 3-ton' : PRESETS[idx][0]}?`)) return;
+      st.preset = idx; st.q = {}; ORDER.forEach((id) => { const n = presetVal(id); if (n) st.q[id] = n; }); toast(`${v === 'mine' ? 'My 3-ton' : PRESETS[idx][0]} loaded · change any number`); }
+    save(); done(); ORDER.forEach(paint); counts(); return; }
+  if (e.target.closest('#saveMine')) { st.mine = { ...st.q }; st.preset = 'mine'; save(); ORDER.forEach(paint); counts(); toast('Saved as “My 3-ton” · it’s now a chip up top'); return; }
+  const m = e.target.closest('[data-mock]'); if (m) toast(m.dataset.mock);
+});
+$('#filledBtn').onclick = () => { const on = !document.body.classList.contains('filled'); document.body.classList.toggle('filled', on); $('#filledBtn').setAttribute('aria-pressed', on); done(); };
+$('#srchBtn').onclick = () => { const s = $('#search'); s.classList.toggle('on'); $('#srchBtn').setAttribute('aria-pressed', s.classList.contains('on')); if (s.classList.contains('on')) $('#q').focus(); else { $('#q').value = ''; filter(''); } };
+$('#q').addEventListener('input', () => filter($('#q').value.trim().toLowerCase()));
+function filter(q) {
+  done();
+  document.querySelectorAll('.sec').forEach((sec) => { const s = SECS.find((x) => x.k === sec.dataset.sec), secHit = !q || s.t.toLowerCase().includes(q); let any = secHit;
+    sec.querySelectorAll('.row').forEach((r) => { const hit = secHit || r.textContent.toLowerCase().includes(q); r.classList.toggle('srch-hide', !hit); any = any || hit; });
+    sec.querySelectorAll('tr[data-r]').forEach((r) => { const hit = secHit || r.dataset.r.toLowerCase().includes(q) || s.grid.cols.some((c) => q.includes(c.toLowerCase())); r.classList.toggle('srch-hide', !hit); any = any || hit; });
+    sec.querySelectorAll('.sub2').forEach((x) => x.classList.toggle('srch-hide', !!q && !secHit));
+    sec.classList.toggle('srch-hide', !any); if (q && any) sec.classList.remove('closed'); });
+}
+
+// ───────── Jump to section ─────────
+function jumpLabel() {
+  const y = $('#bar').getBoundingClientRect().bottom + 10; let curS = SECS[0];
+  SECS.forEach((s) => { const el = $(`#s-${s.k}`); if (el && el.getBoundingClientRect().top <= y) curS = s; });
+  $('#jumpT').textContent = curS.t; $('#jumpN').textContent = curS._l ? `${curS._l} filled` : '';
+}
+addEventListener('scroll', jumpLabel, { passive: true });
+const closeJ = () => { $('#scrim').classList.remove('on'); $('#jsheet').classList.remove('on'); };
+$('#jump').onclick = () => { done();
+  $('#jgrid').innerHTML = SECS.map((s) => `<button data-j="${s.k}" class="${s._l ? 'has' : ''}"><b>${s.t}</b><small>${s._l ? `${s._l} lines · ${s._n} pcs` : 'Empty'}</small></button>`).join('');
+  $('#scrim').classList.add('on'); $('#jsheet').classList.add('on'); };
+$('#scrim').onclick = closeJ;
+$('#jgrid').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) return; closeJ(); const k = b.dataset.j; st.closed[k] = false; save(); const el = $(`#s-${k}`); el.classList.remove('closed');
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - $('#bar').offsetHeight - 4, behavior: 'smooth' }); };
+
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+build();
+window.__mock = { st, ORDER, key, focusCell };
+})();
+</script>
+</body>
+</html>
