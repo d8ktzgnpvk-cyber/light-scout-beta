@@ -2764,7 +2764,7 @@ const boldLine = (t) => [...t].map((ch) => {
     : c >= 48 && c <= 57 ? String.fromCodePoint(0x1D7EC + c - 48) : ch;
   return ch === ' ' ? ch : `${b}\u0332`;
 }).join('');
-function pkgText(p, n, extra = []) {
+function pkgText(p, n, extra = [], dept = 'all') {
   const head = p.id ? fullTitle(p) : p.name;
   const lines = [`LIGHT ORDER${head ? ` — ${head}` : ''}${n ? ` (v${n})` : ''}`];
   const det = p.details || (p.id ? projDetails(projById(projOf(p))) : []);
@@ -2774,16 +2774,19 @@ function pkgText(p, n, extra = []) {
   // rings one level further. Indents are em spaces, which mail apps keep (plain spaces can collapse).
   const L0 = '\u2003', IN = L0 + '\u2003\u2003', IN2 = IN + '\u2003\u2003';
   const accName = ([aid, n]) => `${n > 1 ? `${n}× ` : ''}${accBrandName(accById[aid])}`;
-  srcGroups(p.items).forEach(([lab, g]) => { lines.push('', boldLine(lab.toUpperCase()), ''); g.forEach(([it]) => {
+  const { L, G } = deptSplit(p, dept);
+  srcGroups(L ? p.items : []).forEach(([lab, g]) => { lines.push('', boldLine(lab.toUpperCase()), ''); g.forEach(([it]) => {
     const l = byId[it.id];
     lines.push(`${L0}• ${it.qty}× ${l.brand} ${nameTxt(l)}${l.subtitle ? ` (${l.subtitle})` : ''} — ${it.batt && l.battery ? 'battery' : `AC ${fmtW(drawW(l))} each`}`);
     accBlocks([...accTally(it)], l).forEach((b) => { lines.push(`${IN}◦ ${accName(b.main)}`); b.kids.forEach(([kid, kn]) => lines.push(`${IN2}▪ ${kn > 1 ? `${kn}× ` : ''}${kidName(accById[kid], accById[b.main[0]])}`)); });
     if (it.note) lines.push(`${IN}Note: ${it.note}`);
   }); });
-  (p.trucks || []).forEach((t) => { lines.push('', boldLine(`${t.q > 1 ? `${t.q}× ` : ''}${t.name.toUpperCase()}`), '');
+  const trucks = (TT) => TT.forEach((t) => { lines.push('', boldLine(`${t.q > 1 ? `${t.q}× ` : ''}${t.name.toUpperCase()}`), '');
     tkGroups(t.c).forEach(([h, g]) => { lines.push(`${L0}${h}`); g.forEach(([id, n]) => lines.push(`${IN}• ${n * t.q}× ${tkName(id)}`)); }); });
-  const loose = [...accTally({ acc: p.acc || [] })];
-  if (loose.length) lines.push('', boldLine('ACCESSORIES'), '', ...loose.map((x) => `${L0}• ${accName(x)}`));
+  if (L) { trucks(L.trucks); const loose = [...accTally({ acc: L.acc })];
+    if (loose.length) lines.push('', boldLine('ACCESSORIES & ELECTRIC GEAR'), '', ...loose.map((x) => `${L0}• ${accName(x)}`)); }
+  if (G) { if (L) lines.push('', boldLine('— GRIP —')); trucks(G.trucks); const g = [...accTally({ acc: G.acc })];
+    if (g.length) lines.push('', boldLine('GRIP GEAR'), '', ...g.map((x) => `${L0}• ${accName(x)}`)); }
   if (p.notes) lines.push('', boldLine('NOTES'), '', ...p.notes.split('\n').map((x) => (x.trim() ? `${L0}${x}` : x)));
   return lines.join('\n');
 }
@@ -3060,7 +3063,7 @@ let PKDEPT = (() => { try { const v = JSON.parse(localStorage.getItem('ls.pkdept
 // Preview: the same PDF Share sends, opened to look at. Nothing is saved or logged.
 async function previewPdf(p) {
   const w = window.open('', '_blank');
-  try { const blob = await PkgPDF.build(pkgPdfDoc(p, nextVerN(p))), url = URL.createObjectURL(blob);
+  try { const blob = await PkgPDF.build(pkgPdfDoc(p, nextVerN(p), PKDEPT)), url = URL.createObjectURL(blob);
     if (w && !w.closed) w.location.href = url; else location.assign(url); }
   catch { if (w) w.close(); toast('Couldn’t build the preview'); }
 }
@@ -4041,29 +4044,43 @@ const accPdf = (it, l) => accBlocks([...accTally(it)], l).flatMap((b) => [b.main
 // Every accessory in the package once, with its total across all lights (and loose ones).
 const accTotals = (p) => { const m = new Map(); [...p.items.filter((it) => byId[it.id]), { acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }].forEach((it) => accTally(it).forEach((n, a) => m.set(a, (m.get(a) || 0) + n)));
   return [...m].map(([a, n]) => ({ q: n, t: accBrandName(accById[a]) })); };
-function pkgPdfDoc(p, n) {
+// Electric / grip split used by the order view, the PDF and the text: grip = the Grip steps' gear and grip trucks.
+const isGripAcc = (a) => GSTEPS.some((s) => s.k === accById[a]?.gear);
+const truckDept = (t) => ({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge';
+// The order split in two: the lighting side (lights, their accessories, electric gear and trucks) and the grip side.
+// Combo trucks sit with lighting, unless only grip is asked for. `dept` is 'all', 'elec' or 'grip'.
+function deptSplit(p, dept = 'all') {
+  const T = p.trucks || [], A = p.acc || [];
+  const L = dept === 'grip' ? null : { items: p.items, trucks: T.filter((t) => truckDept(t) !== 'grip'), acc: A.filter((a) => !isGripAcc(a)) };
+  const G = dept === 'elec' ? null : { trucks: T.filter((t) => truckDept(t) === 'grip' || (dept === 'grip' && truckDept(t) === 'ge')), acc: A.filter(isGripAcc) };
+  return { L, G: G && (G.trucks.length || G.acc.length) ? G : null };
+}
+function pkgPdfDoc(p, n, dept = 'all') {
   const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const lights = p.items.filter((it) => byId[it.id]);
   const fx = lights.reduce((t, it) => t + it.qty, 0), tot = accTotals(p), nAcc = tot.reduce((t, x) => t + x.q, 0);
   const watts = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : drawW(byId[it.id]) * it.qty), 0);
   const amps = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : ampsOf(byId[it.id]) * it.qty), 0);
-  const loose = accPdf({ acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }, null);
-  // Gear (stands, distro, control, power, other, grip): one group per step, same rows as loose accessories.
+  const { L, G } = deptSplit(p, dept);
+  const loose = L ? accPdf({ acc: L.acc.filter((a) => !accById[a]?.gearItem) }, null) : [];
   // Trucks and kits: one group each (×how many), then what's in it, totals for that many.
-  const truckPdf = (p.trucks || []).flatMap((t) => [{ group: t.name, count: `${t.q > 1 ? `×${t.q} · ` : ''}${tkMeta(t.c)}${t.q > 1 ? ' each' : ''}` },
+  const truckPdf = (TT) => TT.flatMap((t) => [{ group: t.name, count: `${t.q > 1 ? `×${t.q} · ` : ''}${tkMeta(t.c)}${t.q > 1 ? ' each' : ''}` },
     { loose: true, acc: tkGroups(t.c).flatMap(([h, g]) => g.map(([id, n], k) => ({ q: n * t.q, t: tkName(id), kid: false, ty: k ? '' : h }))), lines: [] }]);
-  const gearPdf = LSTEPS.concat(GSTEPS).flatMap((s) => { const g = [...accTally({ acc: (p.acc || []).filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
-    const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });
+  // Gear (stands, distro, control, power, other / grip): one group per step, same rows as loose accessories.
+  const gearPdf = (steps, AA, pre) => steps.flatMap((s) => { const g = [...accTally({ acc: AA.filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
+    const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: `${pre}${s.t}`, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });
+  const gripPcs = G ? G.acc.length + G.trucks.reduce((t, x) => t + x.q, 0) : 0;
   return {
     kicker: 'GEAR ORDER · REQUEST FOR QUOTE',
     title: fullTitle(p) || 'Light order',
     subtitle: `${n ? `Version ${n} · ` : ''}Prepared ${date}`,
     runhead: `${fullTitle(p) || 'Light order'}${n ? ` · v${n}` : ''}`,
-    summary: [[String(fx), `fixture${fx === 1 ? '' : 's'}`], [String(nAcc), `accessor${nAcc === 1 ? 'y' : 'ies'}`], ...(watts ? [[fmtW(watts), `total draw · ${Math.round(amps)} A`]] : [])],
+    summary: L ? [[String(fx), `fixture${fx === 1 ? '' : 's'}`], [String(nAcc), `accessor${nAcc === 1 ? 'y' : 'ies'}`], ...(watts ? [[fmtW(watts), `total draw · ${Math.round(amps)} A`]] : []), ...(G ? [[String(gripPcs), 'grip pieces']] : [])] : [[String(gripPcs), `grip piece${gripPcs === 1 ? '' : 's'}`]],
     stats: [],
     alerts: [],
     // Same groups as the package list: LED, HMI, Tungsten, then accessories not on a light.
-    items: srcGroups(p.items).flatMap(([lab, g]) => { const u = g.reduce((s, [it]) => s + it.qty, 0); return [{ group: lab, count: `${u} unit${u === 1 ? '' : 's'}` }, ...g.map(([it]) => {
+    // Lighting first (lights, trucks, loose accessories, stands/distro/control…, accessory totals), then Grip.
+    items: srcGroups(L ? p.items : []).flatMap(([lab, g]) => { const u = g.reduce((s, [it]) => s + it.qty, 0); return [{ group: lab, count: `${u} unit${u === 1 ? '' : 's'}` }, ...g.map(([it]) => {
       const l = byId[it.id];
       const power = it.batt && l.battery ? 'on battery' : `${fmtW(drawW(l))} each`;
       return {
@@ -4074,8 +4091,9 @@ function pkgPdfDoc(p, n) {
         acc: accPdf(it, l),
         lines: it.note ? [`Note: ${it.note}`] : [],
       };
-    })]; }).concat(truckPdf).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(gearPdf)
-      .concat(tot.length ? [{ group: 'Accessory totals', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : []),
+    })]; }).concat(L ? truckPdf(L.trucks) : []).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(L ? gearPdf(LSTEPS, L.acc, '') : [])
+      .concat(L && tot.length ? [{ group: 'Accessory totals', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : [])
+      .concat(G ? [...(L ? [{ heading: 'Grip', lines: [] }] : []), ...truckPdf(G.trucks), ...gearPdf(GSTEPS, G.acc, '')] : []),
     details: projDetails(projById(projOf(p))),
     notes: p.notes,
     link: shareUrl(p, n),
@@ -4089,13 +4107,13 @@ const projShareable = (J) => pkgsIn(J.id).filter((p) => p.items.some((it) => byI
 const selPkgs = (J, sel) => projShareable(J).filter((p) => !sel || sel.pkgs.has(p.id));
 const selDetails = (J, sel) => projDetails(J).filter(([k]) => !sel || sel.det.has(k));
 function projText(J, sel, extra = []) {
-  return [`LIGHTING — ${projTitle(J)}`, ...detailsText([...selDetails(J, sel), ...extra]), ...selPkgs(J, sel).map((p) => pkgText({ ...p, noDetails: true, id: p.id }, nextVerN(p)).replace(/^LIGHT ORDER — .*?(\(v\d+\))?$/m, (_, v) => `\n=== ${pkgTitle(p)}${v ? ` ${v}` : ''} ===`))].join('\n');
+  return [`LIGHTING — ${projTitle(J)}`, ...detailsText([...selDetails(J, sel), ...extra]), ...selPkgs(J, sel).map((p) => pkgText({ ...p, noDetails: true, id: p.id }, nextVerN(p), [], sel?.dept || 'all').replace(/^LIGHT ORDER — .*?(\(v\d+\))?$/m, (_, v) => `\n=== ${pkgTitle(p)}${v ? ` ${v}` : ''} ===`))].join('\n');
 }
 function projPdfDoc(J, sel) {
   const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const items = [];
   selPkgs(J, sel).forEach((p) => {
-    const d = pkgPdfDoc(p, nextVerN(p));
+    const d = pkgPdfDoc(p, nextVerN(p), sel?.dept || 'all');
     items.push({ heading: `${pkgTitle(p)} · v${nextVerN(p)}`, lines: p.notes ? [`Notes: ${p.notes}`] : [] }, ...d.items);
   });
   return { kicker: 'GEAR ORDER · REQUEST FOR QUOTE', title: projTitle(J), runhead: projTitle(J), subtitle: `Prepared ${date}`, details: selDetails(J, sel), stats: [], alerts: [], items, notes: J.notes || '' };
@@ -4181,7 +4199,7 @@ function openProjShareSheet(J) {
 async function viewPdf(p) {
   const n = nextVerN(p), J = projById(projOf(p));
   const extra = [...prodRows(J), ...(hasContact() ? contactRows() : [])];
-  const d = pkgPdfDoc(p, n); d.details = [...(d.details || []), ...extra]; d.link = shareUrl(p, n, extra);
+  const d = pkgPdfDoc(p, n, PKDEPT); d.details = [...(d.details || []), ...extra]; d.link = shareUrl(p, n, extra);
   const el = document.createElement('div');
   el.className = 'pdfview';
   el.innerHTML = `<div class="pdfbar"><b>${esc(fullTitle(p) || 'Light order')}</b><span class="pdfacts"><a class="btn small ghost" id="pvsave" hidden>Save</a><button class="xbtn" id="pvclose" aria-label="Close">×</button></span></div>
@@ -4216,7 +4234,8 @@ function openShareSheet(p) {
   const PS = J ? [p, ...projShareable(J).filter((x) => x !== p)] : [p];
   const pick = new Set([p.id]);
   const solo = () => pick.size === 1 && pick.has(p.id);
-  const multiSel = () => ({ pkgs: pick, det: new Set(projDetails(J).map(([k]) => k)) });
+  let dept = PKDEPT;
+  const multiSel = () => ({ pkgs: pick, det: new Set(projDetails(J).map(([k]) => k)), dept });
   const projName = () => `${projTitle(J).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Project'}.pdf`;
   const shTitle = () => (solo() ? title : projTitle(J));
   // Build the PDF as soon as the sheet opens, so tapping "PDF" can hand it to the share sheet immediately
@@ -4226,8 +4245,8 @@ function openShareSheet(p) {
     const extra = [...(withProd ? prodRows(J) : []), ...(withContact ? contactRows() : [])];
     let d, fname;
     if (solo()) {
-      text = pkgText(p, n, extra); url = shareUrl(p, n, extra);
-      d = pkgPdfDoc(p, n); d.details = [...(d.details || []), ...extra]; d.link = url; fname = name;
+      text = pkgText(p, n, extra, dept); url = shareUrl(p, n, extra);
+      d = pkgPdfDoc(p, n, dept); d.details = [...(d.details || []), ...extra]; d.link = url; fname = name;
     } else {
       const sel = multiSel(); text = projText(J, sel, extra); url = '';
       d = projPdfDoc(J, sel); d.details = [...(d.details || []), ...extra]; fname = projName();
@@ -4242,6 +4261,7 @@ function openShareSheet(p) {
     <div class="sheethead"><b>Share order</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
     <p class="hint sharever" id="shver"></p>
     ${PS.length > 1 ? `<div class="shpick"><div class="shgrp"><h4>Orders in ${esc(projTitle(J))}</h4>${PS.map((x) => `<label class="shck"><input type="checkbox" data-pk="${x.id}"${x === p ? ' checked' : ''}><span><b>${esc(pkgTitle(x))}${x === p ? ' <span class="faint">· this one</span>' : ''}</b><small>v${nextVerN(x)} · ${pkgFixtures(x)} fixture${pkgFixtures(x) === 1 ? '' : 's'}</small></span></label>`).join('')}</div></div>` : ''}
+    <div class="shdept"><h4>Gear</h4><span class="pkdept" role="group" aria-label="Which gear to send">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-shdept="${k}" aria-pressed="${dept === k}">${t}</button>`).join('')}</span></div>
     <div class="shopts shsw"><h4>Include</h4>
       <label class="shck"><input type="checkbox" id="shphotos"><span><b>Photo thumbnails in the PDF</b></span></label>
       ${prodCk(J)}
@@ -4258,6 +4278,7 @@ function openShareSheet(p) {
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
   el.querySelector('#shphotos').onchange = (e) => { photos = e.target.checked; buildPdf(); };
+  el.querySelectorAll('[data-shdept]').forEach((b) => { b.onclick = () => { dept = b.dataset.shdept; el.querySelectorAll('[data-shdept]').forEach((x) => x.setAttribute('aria-pressed', x === b)); buildPdf(); }; });
   const verHint = () => {
     el.querySelector('#shver').innerHTML = solo()
       ? `Sends <b>version ${n}</b>${lv && n !== lv.n ? ` (changed since v${lv.n})` : lv ? ' (no changes since it was saved)' : ''}. It's logged on the order when you send it.`

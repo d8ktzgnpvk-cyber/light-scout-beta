@@ -3294,3 +3294,12 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
   .pkghero .pkicons { grid-area: icons; margin-left: 0; }
 }
 @media (max-width: 619px) { .pkghero .pkicons { grid-area: lab; justify-self: end; margin: 0 0 6px; } }
+/* b48: icons centred in their buttons; on phones they get their own row under + Gear / Save */
+.pkghero .pkic.btn { display: inline-grid; place-items: center; gap: 0; }
+.pkghero .pkic.btn .ico { margin: 0; display: block; width: 20px; height: 20px; }
+@media (max-width: 619px) {
+  .pkhdr .pkghero:has(.pkicons), .pkhdr .pkghero:has(.pkicons):not(#x) { grid-template-areas: "lab lab lab" "name gear save" "icons icons icons"; }
+  .pkghero .pkicons { grid-area: icons; justify-self: end; margin: 8px 0 0; }
+}
+/* Share sheet: Both / Electric / Grip */
+.shdept { margin: 4px 0 12px; } .shdept .pkdept { display: flex; } .shdept .pkdept button { flex: 1; min-height: 40px; font-size: 14px; }
