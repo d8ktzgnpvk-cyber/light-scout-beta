@@ -3309,7 +3309,8 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 
 /* Grip sheet: Clear button at the top of each section, left of the chevron; hidden when the section is empty */
 .gssec { position: relative; }
-.gshead { padding-right: 96px; }
-.gsclr { position: absolute; top: 4px; right: 30px; min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--panel); color: var(--dim); font: 600 13px var(--font); }
+.gshead { padding-right: 2px; }
+.gshead .cnt { margin-right: 92px; }
+.gsclr { position: absolute; top: 4px; right: 28px; min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--panel); color: var(--dim); font: 600 13px var(--font); }
 .gsclr:hover { color: #ff6b6b; }
 .gssec.z .gsclr { display: none; }
