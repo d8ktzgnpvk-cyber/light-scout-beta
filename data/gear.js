@@ -280,8 +280,8 @@
     ['dots', 'Dots & fingers kit', ''], ['cookie', 'Cucoloris (cookie)', ''],
   ]);
   add('flags', 'Frames & rags', [
-    ['fr-4', '4×4 frame', ''], ['fr-6', '6×6 frame + rags', 'Silk, solid, grid'], ['fr-8', '8×8 frame + rags', ''],
-    ['fr-12', '12×12 frame + rags', ''], ['fr-20', '20×20 frame + rags', ''], ['fr-1220', '12×20 frame + rags', ''],
+    ['fr-4', '4×4 frame', 'Empty, flat stock'], ['fr-6', '6×6 frame', 'Square stock; rags ordered separately'], ['fr-8', '8×8 frame', 'Complete, square stock'],
+    ['fr-12', '12×12 frame', 'Complete, square stock'], ['fr-20', '20×20 frame', 'Complete with corners and ears'], ['fr-1220', '12×20 frame', 'Complete with corners and ears'],
     ['rag-ub', 'Ultrabounce rag', 'Size to frame'], ['rag-grif', 'Griffolyn', 'Size to frame'],
   ]);
   add('flags', 'Bounce & textiles', [
