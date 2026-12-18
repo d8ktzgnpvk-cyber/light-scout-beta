@@ -4101,8 +4101,8 @@ function pkgPdfDoc(p, n, dept = 'all') {
         acc: accPdf(it, l),
         lines: it.note ? [`Note: ${it.note}`] : [],
       };
-    })]; }).concat(L ? truckPdf(L.trucks) : []).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(L ? gearPdf(LSTEPS, L.acc, '') : [])
-      .concat(L && tot.length ? [{ group: 'Accessory totals', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : [])
+    })]; }).concat(L && tot.length ? [{ group: 'Accessory totals for the lights above', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : [])
+      .concat(L ? truckPdf(L.trucks) : []).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(L ? gearPdf(LSTEPS, L.acc, '') : [])
       .concat(G ? [...(L ? [{ heading: 'Grip', lines: [] }] : []), ...truckPdf(G.trucks), ...gearPdf(GSTEPS, G.acc, '')] : []),
     details: projDetails(projById(projOf(p))),
     notes: p.notes,
@@ -4633,7 +4633,7 @@ const truckById = (id) => allTrucks().find((t) => t.id === id) || null;
 GEAR_ICO.kit = '<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M11 12v2h2v-2"/>';
 const DEPT = { grip: 'Grip', electric: 'Electric', ge: 'G&E' };
 const tkIco = (t) => gearIco(t.kind === 'kit' ? 'kit' : 'trucks');
-const tkName = (id) => (byId[id] ? `${byId[id].brand} ${nameTxt(byId[id])}` : accById[id]?.name || id);
+const tkName = (id) => (byId[id] ? `${byId[id].brand} ${nameTxt(byId[id])}` : accById[id] && !accById[id].gearItem ? accBrandName(accById[id]) : accById[id]?.name || id);
 const tkStats = (c) => { let n = 0, l = 0; c.forEach(([id, q]) => { n += q; if (byId[id]) l += q; }); return { n, l }; };
 const tkMeta = (c) => { const { n, l } = tkStats(c); return `${n} item${n === 1 ? '' : 's'}${l ? ` · ${l} light${l === 1 ? '' : 's'}` : ''}`; };
 const inOrderQ = (P, k) => (P?.trucks || []).filter((t) => t.k === k).reduce((s, t) => s + t.q, 0);
@@ -4641,6 +4641,9 @@ const inOrderQ = (P, k) => (P?.trucks || []).filter((t) => t.k === k).reduce((s,
 function tkGroups(c) {
   const lights = c.filter(([id]) => byId[id]);
   const out = srcGroups(lights.map(([id, q]) => ({ id, qty: q }))).map(([lab, g]) => [`Lights · ${lab}`, g.map(([it]) => [it.id, it.qty])]);
+  // Light accessories in a package (scrims, softboxes…): totals for this package, right after its lights.
+  const acc = c.filter(([id]) => !byId[id] && accById[id] && !accById[id].gearItem);
+  if (acc.length) out.push(['Accessory totals for this package', acc]);
   LSTEPS.concat(GSTEPS).forEach((s) => { const g = c.filter(([id]) => accById[id]?.gear === s.k); if (g.length) out.push([GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, g]); });
   return out;
 }
