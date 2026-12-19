@@ -86,6 +86,19 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 .card b { display:block; font-size:15px; }
 .card small { color:var(--dim); font-size:12px; }
 .add { background:var(--accent); color:#fff; border-radius:10px; min-height:36px; min-width:44px; display:grid; place-items:center; font-weight:700; }
+.lstep { display:flex; align-items:center; gap:8px; background:var(--panel); border-radius:16px; padding:6px; margin:10px 0 4px; }
+.lstep .ar { width:44px; height:44px; border-radius:12px; background:var(--panel2); display:grid; place-items:center; color:var(--dim); font-size:20px; }
+.lstep .mid { flex:1; text-align:center; }
+.lstep small { display:block; font-size:10px; letter-spacing:.1em; color:var(--dim); font-weight:600; }
+.lstep b { font-size:15px; }
+.dots { display:flex; gap:4px; justify-content:center; margin-top:3px; }
+.dots i { width:6px; height:6px; border-radius:50%; background:var(--panel3); }
+.dots i.on { background:var(--accent); }
+.kl { display:flex; gap:8px; align-items:center; background:var(--panel); border-radius:12px; padding:8px 12px; margin-bottom:6px; font-size:13px; }
+.kl span { flex:1; }
+.kl em { font-style:normal; font-size:11px; color:var(--good); font-weight:600; white-space:nowrap; }
+.kl.gone span { text-decoration:line-through; color:var(--dim); }
+.kl.gone em { color:var(--accy); }
 .chip { font-size:11px; color:var(--dim); margin:2px 2px 8px; }
 /* pdf */
 .paper { background:#fff; color:#111; flex:1; margin:14px; border-radius:6px; padding:16px 16px; font-size:11.5px; overflow:hidden; }
@@ -104,7 +117,7 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 <body>
 <div class="intro">
   <h1>Grip · sheet only</h1>
-  <p>Mockup, nothing built yet. Grip has no Sheet/Browse switch: it is just the sheet. Grip packages fill in the sheet's numbers. Electric kits and trucks move to the Lighting side. Parts that are <span class="tag">NEW</span> have an orange outline.</p>
+  <p>Mockup, nothing built yet. Grip has no Sheet/Browse switch: it is just the sheet. Grip packages fill in the sheet's numbers. Electric kits and trucks stay where they are on the Lighting side, and Lighting's steps don't change. Parts that are <span class="tag">NEW</span> have an orange outline.</p>
 </div>
 <div class="grid">
 
@@ -185,23 +198,27 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 
 <!-- 4 -->
 <div>
-  <p class="cap">4 · Lighting › Trucks &amp; kits <span class="tag">NEW</span></p>
-  <p class="capt">Electric trucks, lighting kits and G&amp;E combos get their own step on the Lighting side. They stay one package each, as they are today.</p>
+  <p class="cap">4 · Lighting · no change to the steps</p>
+  <p class="capt">Lighting keeps its 7 steps as they are now. Electric kits and trucks stay on the page behind “Start from a kit or truck”. The only change: the 1/3/5/10-ton grip trucks leave that page, because they now live in the grip sheet's Start from list.</p>
   <div class="phone">
     <div class="hdr"><span class="dot"></span><b>Gear Order</b><span class="beta">BETA</span><span class="ctx"><em>ZZ Beta test</em> › ZZ Trucks test</span></div>
     <div class="body">
-      <div class="steps new"><div>Lights</div><div class="on">Trucks &amp; kits</div><div>Stands</div><div>Distro</div><div>Control</div></div>
-      <h2 class="pg">Trucks &amp; kits</h2>
-      <div class="chip">Trucks</div>
-      <div class="card"><span class="ci">▦</span><span><b>3-Ton Electric Package</b><small>Lights, stands, distro · 302 pcs</small></span><span class="add">+</span></div>
-      <div class="card ge"><span class="ci">▦</span><span><b>5-Ton G&amp;E Package</b><small>Lighting and grip · the grip half shows on the Grip tab</small></span><span class="add">+</span></div>
-      <div class="chip">Kits</div>
-      <div class="card"><span class="ci">◐</span><span><b>HMI Kit · 2× M40 + M90</b><small>3 heads, stands, ballasts, cable · 16 pcs</small></span><span class="add">+</span></div>
-      <div class="card"><span class="ci">◐</span><span><b>Tungsten Fresnel Kit</b><small>Fresnels, stands, scrims · 42 pcs</small></span><span class="add">+</span></div>
-      <div class="card"><span class="ci">◐</span><span><b>Astera Titan Tube Kit · 8</b><small>8 tubes, charging case · 26 pcs</small></span><span class="add">+</span></div>
-      <div class="card"><span class="ci">⚡</span><span><b>Putt-Putt Power Kit</b><small>Generator, cable, distro · 20 pcs</small></span><span class="add">+</span></div>
+      <div class="lstep"><span class="ar">‹</span><span class="mid"><small>STEP 1 OF 7</small><b>Lights</b><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="ar">›</span></div>
+      <h2 class="pg">Lights</h2>
     </div>
-    <div class="tabs"><div><i>▢</i>Projects</div><div><i>▤</i>Orders</div><div class="on"><i>◌</i>Lighting</div><div><i>⌐</i>Grip</div></div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="sh">Build steps <span class="x">×</span></div>
+      <div class="opt"><span><b>Start from a kit or truck</b><small>HMI kit, tungsten kit, electric and G&amp;E trucks</small></span><span style="color:var(--dim)">›</span></div>
+      <div class="sub">On that page after the change</div>
+      <div class="kl"><span>3-Ton Electric · 5-Ton G&amp;E · HMI · Tungsten · Astera · Putt-Putt</span><em>stay</em></div>
+      <div class="kl gone new"><span>1 / 3 / 5 / 10-Ton Grip</span><em>move to Grip › Start from</em></div>
+      <div class="sub">Steps</div>
+      <div class="opt on"><span><b>1 · Lights</b></span><i>✓</i></div>
+      <div class="opt"><span><b>2 · Accessories</b></span></div>
+      <div class="opt"><span><b>3 Stands · 4 Distro · 5 Control · 6 Power · 7 Other</b></span></div>
+    </div>
   </div>
 </div>
 
