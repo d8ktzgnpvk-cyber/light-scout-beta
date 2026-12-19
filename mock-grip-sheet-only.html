@@ -34,6 +34,12 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 .start small { font-size:11px; letter-spacing:.1em; color:var(--dim); font-weight:600; }
 .start .nm { color:var(--sky); font-weight:700; font-size:17px; flex:1; }
 .start .chev { color:var(--dim); }
+.start .r1 { cursor:pointer; }
+.pick { display:inline-flex; align-items:center; gap:4px; background:var(--accent); color:#fff; border-radius:10px; min-height:36px; padding:0 10px 0 12px; font-size:13px; font-weight:700; white-space:nowrap; }
+.pick::after { content:""; width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid #fff; margin-left:2px; }
+.start.btn { box-shadow:inset 0 0 0 1.5px rgba(141,99,255,.55); }
+.opt .sum { display:block; color:var(--dim); font-size:12px; }
+.opt .when { color:var(--faint); font-size:11px; margin-left:8px; white-space:nowrap; }
 .start .r2 { border-top:1px solid var(--line); margin-top:10px; padding-top:9px; font-size:13px; color:var(--dim); display:flex; justify-content:space-between; }
 .start .r2 em { color:var(--accy); font-style:normal; }
 .start .r2 a { color:var(--sky); font-weight:600; }
@@ -124,13 +130,13 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 <!-- 1 -->
 <div>
   <p class="cap">1 · Grip tab</p>
-  <p class="capt">Opens straight to the sheet: no Sheet/Browse switch. Start from shows which package you started from and how many changes you made. Tap ⓘ on any row for its short spec.</p>
+  <p class="capt">Opens straight to the sheet: no Sheet/Browse switch. Tap Change on Start from to pick a package; it shows how many changes you made. Tap ⓘ on any row for its short spec.</p>
   <div class="phone">
     <div class="hdr"><span class="dot"></span><b>Gear Order</b><span class="beta">BETA</span><span class="ctx"><em>ZZ Beta test</em> › ZZ Trucks test</span></div>
     <div class="body">
       <h2 class="pg">Grip</h2>
-      <div class="start"><div class="r1"><small>START FROM</small><span class="nm">5-Ton Grip Package</span><span class="chev">⌄</span></div>
-        <div class="r2"><span><b style="color:#fff">96</b> lines · 673 pcs · <em>6 changes</em></span><a>Save as my preset</a></div></div>
+      <div class="start btn new"><div class="r1"><small>START FROM</small><span class="nm">5-Ton Grip Package</span><span class="pick">Change</span></div>
+        <div class="r2"><span><b style="color:#fff">96</b> lines · 673 pcs · <em>6 changes</em></span><a>Save as my package</a></div></div>
       <div class="bar"><div class="j">☰ Stands <small>14 filled</small></div><div class="t">⌕</div><div class="t">Filled</div></div>
       <div class="sech"><span class="ico">⟂</span><h3>Stands</h3><span class="clr">Clear</span><span style="color:var(--dim)">⌄</span></div>
       <div class="rows">
@@ -155,8 +161,7 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
     <div class="body">
       <h2 class="pg">Grip</h2>
       <div class="note new"><span>This order also has the <b>5-Ton Grip Package</b> as one package.</span><button>Unpack into sheet</button></div>
-      <div class="start"><div class="r1"><small>START FROM</small><span class="nm">Scratch (empty)</span><span class="chev">⌄</span></div>
-        <div class="r2"><span>Tap any box and type, or pick a size above</span></div></div>
+      <div class="start btn"><div class="r1"><small>START FROM</small><span class="nm">Scratch (empty)</span><span class="pick">Change</span></div></div>
       <div class="bar"><div class="j">☰ Stands</div><div class="t">⌕</div><div class="t">Filled</div></div>
       <div class="sech"><span class="ico">⟂</span><h3>Stands</h3><span style="color:var(--dim)">⌄</span></div>
       <div class="rows">
@@ -175,7 +180,7 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 <!-- 3 -->
 <div>
   <p class="cap">3 · Start from</p>
-  <p class="capt">This list takes over from the grip trucks page. The ton sizes and your own presets all fill in the numbers. Nothing from Lighting appears here.</p>
+  <p class="capt">Tap Change to open it. Our packages come first, then your saved ones with the last used at the top. Each line counts C-stands, 4×4 floppies and big rags (8×8 and up).</p>
   <div class="phone">
     <div class="hdr"><span class="dot"></span><b>Gear Order</b><span class="beta">BETA</span><span class="ctx"><em>ZZ Beta test</em> › ZZ Trucks test</span></div>
     <div class="body"><h2 class="pg">Grip</h2></div>
@@ -183,15 +188,16 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
     <div class="sheet">
       <div class="grab"></div>
       <div class="sh">Start from <span class="x">×</span></div>
-      <div class="opt"><span><b>Scratch</b><small>Empty sheet · fill it in yourself</small></span></div>
-      <div class="sub">Grip packages</div>
-      <div class="opt"><span><b>1-Ton Grip Package</b><small>168 pieces</small></span></div>
-      <div class="opt"><span><b>3-Ton Grip Package</b><small>435 pieces</small></span></div>
-      <div class="opt on"><span><b>5-Ton Grip Package</b><small>669 pieces</small></span><i>✓</i></div>
-      <div class="opt"><span><b>10-Ton Grip Package</b><small>1055 pieces</small></span></div>
-      <div class="sub">My presets</div>
-      <div class="opt"><span><b>Stage day</b><small>244 pieces</small></span></div>
-      <div class="opt"><span><b>+ Save this sheet as a preset</b><small>Reuse these numbers on another job</small></span></div>
+      <div class="opt"><span><b>Scratch</b><span class="sum">Empty sheet</span></span></div>
+      <div class="sub">Our packages</div>
+      <div class="opt"><span><b>1-Ton Grip Package</b><span class="sum new">14 C-stands · 2 floppies · no big rags</span></span></div>
+      <div class="opt"><span><b>3-Ton Grip Package</b><span class="sum">28 C-stands · 6 floppies · 4 big rags</span></span></div>
+      <div class="opt on"><span><b>5-Ton Grip Package</b><span class="sum">42 C-stands · 9 floppies · 6 big rags</span></span><i>✓</i></div>
+      <div class="opt"><span><b>10-Ton Grip Package</b><span class="sum">64 C-stands · 14 floppies · 17 big rags</span></span></div>
+      <div class="sub">My packages · last used first</div>
+      <div class="opt new"><span><b>Stage day</b><span class="sum">30 C-stands · 6 floppies · 2 big rags</span></span><span class="when">2 days ago</span></div>
+      <div class="opt"><span><b>Exterior day</b><span class="sum">36 C-stands · 8 floppies · 5 big rags</span></span><span class="when">3 wks ago</span></div>
+      <div class="opt"><span><b>+ Save this sheet as my package</b></span></div>
     </div>
   </div>
 </div>
@@ -251,6 +257,6 @@ h2.pg { font-size:28px; margin:12px 2px 10px; letter-spacing:-.02em; }
 </div>
 
 </div>
-<p class="legend">Not changing: the numbers keypad, Search, Filled, Clear, the PDF's lighting section, and any saved order. Your saved grip packages show under My presets.</p>
+<p class="legend">Not changing: the numbers keypad, Search, Filled, Clear, the PDF's lighting section, and any saved order. Your saved grip packages show under My packages.</p>
 </body>
 </html>
