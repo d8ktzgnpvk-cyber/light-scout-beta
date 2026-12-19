@@ -230,6 +230,14 @@ GSHEET.forEach((s) => {
 const gsBaseKey = (p) => `ls.gs.base.${p.id}`;
 const gsBase = (p) => { try { return JSON.parse(localStorage.getItem(gsBaseKey(p))) || null; } catch { return null; } };
 const gsPresets = () => [...(window.TRUCKS || []).filter((t) => t.dept === 'grip'), ...MYTRUCKS.filter((t) => t.dept === 'grip')];
+// One-line summary of a grip package: C-stands, 4×4 floppies and big rags (8×8 and up).
+function gsSummary(c) { let cs = 0, fl = 0, rg = 0;
+  c.forEach(([id, n]) => { if (/^g-cs-/.test(id)) cs += n; else if (id === 'g-flag-4848') fl += n; else if (/^g-rag-|^g-oh-(8x8|12x12|12x20|20x20)-/.test(id)) rg += n; });
+  return `${cs} C-stand${cs === 1 ? '' : 's'} · ${fl} floppi${fl === 1 ? 'y' : 'es'} · ${rg ? `${rg} big rag${rg === 1 ? '' : 's'}` : 'no big rags'}`; }
+const gsMyTime = (t) => t.used || parseInt(t.id.slice(3), 36) || 0;
+const gsAgo = (t) => { const d = Math.floor((Date.now() - gsMyTime(t)) / 86400000); return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} wks ago` : `${Math.round(d / 30)} mo ago`; };
+// Grip trucks the order holds as one package (from before the sheet was the only way in).
+const gsTruckIsGrip = (t) => { const d = truckById(t.k)?.dept; return d ? d === 'grip' : (t.c || []).length > 0 && t.c.every(([id]) => isGripAcc(id)); };
 const gsPresetLabel = (t) => (t.id.startsWith('st-') && t.size ? t.size : t.name);
 function gsSet(p, id, n) {
   const a = (p.acc || []).filter((x) => x !== id); for (let i = 0; i < n; i++) a.push(id);
@@ -237,7 +245,7 @@ function gsSet(p, id, n) {
 }
 function renderGripSheet(view) {
   const P = activePkg();
-  const mode = `<div class="gsmode" role="group" aria-label="Grip view"><a href="#/grip" aria-current="page">Sheet</a><a href="${esc(TABLAST.gripBrowse || '#/grip/trucks')}">Browse</a></div>`;
+  const mode = '';
   if (!P) { view.innerHTML = `<h1 class="axh1 gh1">Grip</h1>${mode}<div class="empty"><p>Pick the order this grip list is for.</p><button type="button" class="btn" data-gsx="pick">Choose an order</button></div>`;
     view.onclick = (e) => { if (e.target.closest('[data-gsx="pick"]')) chooseActivePkg(); }; return; }
   const q = (id) => looseCount(P, id);
@@ -252,13 +260,14 @@ function renderGripSheet(view) {
     return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}</div></section>`;
   };
   view.innerHTML = `<h1 class="axh1 gh1">Grip</h1>${mode}
-    <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></button><div class="gsstat" id="gsstat"></div></div>
+    ${(P.trucks || []).filter(gsTruckIsGrip).map((t) => `<div class="gsunp"><span>This order also has ${t.q > 1 ? `${t.q}× ` : 'the '}<b>${esc(t.name)}</b> as one package.</span><button type="button" data-gsunp="${esc(t.k)}">Unpack into sheet</button></div>`).join('')}
+    <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><span class="gspchg" aria-hidden="true">Change</span></button><div class="gsstat" id="gsstat"></div></div>
     <div class="gsbar"><button type="button" class="gsjump" data-gsx="jump"><i aria-hidden="true">☰</i><b id="gsjt"></b><small id="gsjn"></small></button>
       <button type="button" class="gstog" data-gsx="search" aria-label="Search the sheet" aria-pressed="${!!GSX.q}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button></div>
     <label class="search gssearch${GSX.q ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsq" type="search" placeholder="Search the sheet" value="${esc(GSX.q)}" autocomplete="off" enterkeyhint="search"></label>
     <div id="gsheet" class="${GSX.filled ? 'filled' : ''}">${GSHEET.map(secHtml).join('')}</div>
-    <p class="hint gsfoot">Numbers go straight into ${esc(pkgTitle(P))}. The 1- to 10-ton starting sizes are rough estimates of a typical grip truck, not any rental house’s list. Save your own with “Save as my preset”.</p>
+    <p class="hint gsfoot">Numbers go straight into ${esc(pkgTitle(P))}. The 1- to 10-ton starting sizes are rough estimates of a typical grip truck, not any rental house’s list. Save your own with “Save as my package”.</p>
     <div class="gskp" id="gskp"><div class="gskpin"><div class="gskstrip"><div class="what"><b id="gskt"></b><small id="gsks"></small></div><button type="button" class="gsauto" data-k="auto" aria-pressed="${GSX.auto}">${GSX.auto ? 'Auto-next ✓' : 'Auto-next off'}</button></div>
       <div class="gskeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join('')}
       <button type="button" class="fn" data-k="del" aria-label="Delete">⌫</button><button type="button" class="fn" data-k="up" aria-label="Previous box">↑</button><button type="button" class="next" data-k="next">Next ↓</button><button type="button" class="fn" data-k="done">Done</button></div></div></div>`;
@@ -277,7 +286,8 @@ function renderGripSheet(view) {
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
     const tot = GS_ALL.reduce((t, id) => t + q(id), 0), lines = GS_ALL.filter((id) => q(id)).length;
     $('#gspk').textContent = base ? base.name : lines ? 'Your own numbers' : 'Scratch (empty)';
-    $('#gsstat').innerHTML = `<span>${lines ? `<b>${lines}</b> lines · ${tot} pcs` : 'Tap any box and type, or pick a size above'}${base ? (chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes') : ''}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my preset</button>' : ''}`;
+    $('#gsstat').innerHTML = lines || base ? `<span>${lines ? `<b>${lines}</b> lines · ${tot} pcs` : 'Empty'}${base ? (chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes') : ''}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my package</button>' : ''}` : '';
+    $('#gsstat').hidden = !(lines || base);
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
     GSHEET.forEach((s) => { const el = $(`#gs-${s.k}`); if (el && el.getBoundingClientRect().top <= y) cur = s; });
@@ -343,6 +353,7 @@ function renderGripSheet(view) {
       if (has && !await askConfirm({ title: `Start from ${gsPresetLabel(t)}?`, body: `This replaces the grip numbers in ${pkgTitle(p)} with the ${t.name}.`, ok: 'Replace' })) return;
       const c = {}; t.c.forEach(([x, n]) => { if (GS_META[x]) c[x] = (c[x] || 0) + n; });
       p.acc = (p.acc || []).filter((x) => !GS_META[x]); Object.entries(c).forEach(([x, n]) => { for (let i = 0; i < n; i++) p.acc.push(x); }); touchPkg(p); tick();
+      if (MYTRUCKS.includes(t)) { t.used = Date.now(); saveMyTrucks(); }
       base = { id: t.id, name: gsPresetLabel(t), c }; save(gsBaseKey(p), base); toast(`${t.name} loaded · change any number`); }
     done(); GS_ALL.forEach(paint); counts(); };
   view.onclick = async (e) => {
@@ -356,27 +367,35 @@ function renderGripSheet(view) {
       ids.forEach((id) => gsSet(p, id, 0)); ids.forEach(paint); counts(); toast(`${s.t} cleared`); return; }
     const t = e.target.closest('[data-gtog]'); if (t) { const k = t.dataset.gtog; GSX.closed[k] = !GSX.closed[k]; save('ls.gs.closed', GSX.closed); $(`#gs-${k}`).classList.toggle('closed', GSX.closed[k]); return; }
     const pre = e.target.closest('[data-pre]'); if (pre) { loadPreset(pre.dataset.pre); return; }
+    const un = e.target.closest('[data-gsunp]'); if (un) { const p = activePkg(); if (!p || p.id !== P.id) return; done();
+      const tr = (p.trucks || []).find((t) => t.k === un.dataset.gsunp && gsTruckIsGrip(t)); if (!tr) return;
+      const n = (tr.c || []).reduce((t, [, v]) => t + v, 0) * tr.q;
+      if (!await askConfirm({ title: `Unpack ${tr.name}?`, body: `Its ${n} pieces are added to the numbers on the sheet, and it stops being one package in ${pkgTitle(p)}.`, ok: 'Unpack' })) return;
+      p.acc = p.acc || []; (tr.c || []).forEach(([id, v]) => { for (let i = 0; i < v * tr.q; i++) p.acc.push(id); });
+      p.trucks.splice(p.trucks.indexOf(tr), 1); touchPkg(p); tick(); toast(`${tr.name} unpacked into the sheet`);
+      const y = scrollY; renderGripSheet(view); scrollTo(0, y); return; }
     const x = e.target.closest('[data-gsx]'); if (!x) return;
     const a = x.dataset.gsx;
     if (a === 'filled') { GSX.filled = !GSX.filled; x.setAttribute('aria-pressed', GSX.filled); $('#gsheet').classList.toggle('filled', GSX.filled); done(); }
     else if (a === 'search') { const s = view.querySelector('.gssearch'), on = !s.classList.contains('on'); s.classList.toggle('on', on); x.setAttribute('aria-pressed', on); if (on) $('#gsq').focus(); else { GSX.q = ''; $('#gsq').value = ''; filter(); } }
-    else if (a === 'savepre') { done(); const p = activePkg(); const name = await askText({ title: 'Save as my preset', placeholder: 'e.g. My 3-ton, Stage day', ok: 'Save' }); if (!name) return;
+    else if (a === 'savepre') { done(); const p = activePkg(); const name = await askText({ title: 'Save as my package', placeholder: 'e.g. My 3-ton, Stage day', ok: 'Save' }); if (!name) return;
       const cc = GS_ALL.filter((id) => q(id)).map((id) => [id, q(id)]);
-      const t = { id: `my-${Date.now().toString(36)}`, kind: 'kit', dept: 'grip', size: '', name, desc: 'Saved from the grip sheet', c: cc };
-      MYTRUCKS.unshift(t); saveMyTrucks(); base = { id: t.id, name, c: Object.fromEntries(cc) }; save(gsBaseKey(p), base); toast(`Saved “${name}” · it’s now a button up top`); GS_ALL.forEach(paint); counts(); }
+      const t = { id: `my-${Date.now().toString(36)}`, kind: 'kit', dept: 'grip', size: '', name, desc: 'Saved from the grip sheet', c: cc, used: Date.now() };
+      MYTRUCKS.unshift(t); saveMyTrucks(); base = { id: t.id, name, c: Object.fromEntries(cc) }; save(gsBaseKey(p), base); toast(`Saved “${name}” · find it under Change`); GS_ALL.forEach(paint); counts(); }
     else if (a === 'jump') { done(); openGsJump(); }
     else if (a === 'presets') { done(); openGsPresets(); }
   };
   const openGsPresets = () => {
     const lines = GS_ALL.filter((id) => q(id)).length, pcs = (t) => t.c.filter(([x]) => GS_META[x]).reduce((n, [, v]) => n + v, 0);
     const opt = (id, title, sub, on) => `<button type="button" class="gspo${on ? ' on' : ''}" data-pre="${id}"><span><b>${esc(title)}</b><small>${sub}</small></span>${on ? '<i aria-hidden="true">✓</i>' : ''}</button>`;
-    const st = gsPresets().filter((t) => !t.id.startsWith('my-')), mine = gsPresets().filter((t) => t.id.startsWith('my-'));
+    const st = gsPresets().filter((t) => !t.id.startsWith('my-')), mine = gsPresets().filter((t) => t.id.startsWith('my-')).sort((a, b) => gsMyTime(b) - gsMyTime(a));
+    const mopt = (t) => `<button type="button" class="gspo${base?.id === t.id ? ' on' : ''}" data-pre="${t.id}"><span><b>${esc(t.name)}</b><small>${gsSummary(t.c)}</small></span><em class="gswhen">${gsAgo(t)}</em>${base?.id === t.id ? '<i aria-hidden="true">✓</i>' : ''}</button>`;
     const el = document.createElement('div'); el.className = 'sheetwrap';
     el.innerHTML = `<div class="sheet" role="dialog" aria-label="Start from"><div class="sheethead"><b>Start from</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div><div class="gsplist">
-      ${opt('', 'Scratch', 'Empty sheet · fill it in yourself', !base && !lines)}
-      <div class="gssub">Starting sizes · rough estimates</div>${st.map((t) => opt(t.id, gsPresetLabel(t), `${pcs(t)} pieces`, base?.id === t.id)).join('')}
-      ${mine.length ? `<div class="gssub">My presets</div>${mine.map((t) => opt(t.id, t.name, `${pcs(t)} pieces`, base?.id === t.id)).join('')}` : ''}
-      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as a preset</b><small>Reuse these numbers on another job</small></span></button>' : ''}</div></div>`;
+      ${opt('', 'Scratch', 'Empty sheet', !base && !lines)}
+      <div class="gssub">Our packages</div>${st.map((t) => opt(t.id, t.name, gsSummary(t.c), base?.id === t.id)).join('')}
+      ${mine.length ? `<div class="gssub">My packages · last used first</div>${mine.map(mopt).join('')}` : ''}
+      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as my package</b><small>Reuse these numbers on another job</small></span></button>' : ''}</div></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
     const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
     el.onclick = (e) => { const b = e.target.closest('[data-pre]'); if (b) { close(); loadPreset(b.dataset.pre); return; }
@@ -1615,9 +1634,7 @@ function currentRoute(hash = location.hash) {
   if (a === 'acc' && accById[b]) return { name: 'acc', id: b };
   if (a === 'accessories') return { name: 'accs', lid: byId[b] ? b : '', pid: parts[2] && pkgById(parts[2]) ? parts[2] : '' };
   if (a === 'gear') return { name: 'gear', grip: false, step: LSTEPS.some((s) => s.k === b && s.k !== 'lights' && s.k !== 'accs') ? b : 'stands' };
-  if (a === 'grip' && !b) return { name: 'gsheet' };
-  if (a === 'grip' && b === 'trucks') return { name: 'trucks', grip: true };
-  if (a === 'grip') return { name: 'gear', grip: true, step: GSTEPS.some((s) => s.k === b) ? b : 'trucks' };
+  if (a === 'grip') return { name: 'gsheet' }; // grip is entered on the sheet only (old Browse links land here too)
   if (a === 'kits') return { name: 'trucks', grip: false };
   if (a === 'truck' && b) return { name: 'truck', id: b };
   if (a === 'compare' && b === 'photometrics') return { name: 'cphoto' };
@@ -4687,7 +4704,7 @@ function renderTrucks(view, r) {
   const grip = r.grip, P = activePkg();
   const rank = grip ? { grip: 0, ge: 1, electric: 2 } : { electric: 0, ge: 1, grip: 2 };
   const pass = (t) => TKF.kind === 'all' || t.kind === TKF.kind;
-  const mine = MYTRUCKS.filter(pass), starters = (window.TRUCKS || []).filter(pass).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'truck' ? -1 : 1) || rank[a.dept] - rank[b.dept]);
+  const mine = MYTRUCKS.filter(pass).filter((t) => grip || t.dept !== 'grip'), starters = (window.TRUCKS || []).filter(pass).filter((t) => grip || t.dept !== 'grip').sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'truck' ? -1 : 1) || rank[a.dept] - rank[b.dept]);
   const card = (t, m) => { const q = inOrderQ(P, t.id);
     return `<a class="tkcard" href="#/truck/${t.id}"><span class="tkico">${tkIco(t)}</span><span class="tkb"><b>${esc(t.name)}</b>${tkTags(t, m)}<small>${esc(t.desc || '')}</small><span class="tkmeta">${tkMeta(t.c)}${q ? ` · <i>✓ ${q} in ${esc(pkgTitle(P))}</i>` : ''}</span></span><span class="tkgo" aria-hidden="true">›</span></a>`; };
   view.innerHTML = `${grip ? stepBarHtml(true, 'trucks') + GS_MODE_BROWSE : `<div class="pinhead">${backBtn()}</div>`}
@@ -4741,7 +4758,7 @@ function renderTruck(view, r) {
     const k = b.dataset.tk;
     if (k === 'add') { addTruckToOrder(t); repaint(); }
     else if (k === 'dup') { const c = { ...clone(t), id: `my-${Date.now().toString(36)}`, name: `${t.name} (my copy)` }; MYTRUCKS.unshift(c); saveMyTrucks(); toast('Copied · edit it as you like'); location.hash = `#/truck/${c.id}`; }
-    else if (k === 'del' && await askConfirm({ title: `Delete ${t.name}?`, body: 'Orders it was added to keep their copy.', ok: 'Delete', danger: true })) { MYTRUCKS.splice(MYTRUCKS.indexOf(t), 1); saveMyTrucks(); location.hash = '#/grip/trucks'; }
+    else if (k === 'del' && await askConfirm({ title: `Delete ${t.name}?`, body: 'Orders it was added to keep their copy.', ok: 'Delete', danger: true })) { MYTRUCKS.splice(MYTRUCKS.indexOf(t), 1); saveMyTrucks(); location.hash = '#/kits'; }
     else if (k === 'additems') openTkAdd(t, repaint);
   };
 }

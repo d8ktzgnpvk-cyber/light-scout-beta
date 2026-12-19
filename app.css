@@ -3316,3 +3316,13 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 .gsclr { position: absolute; top: 4px; right: 28px; min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--panel); color: var(--dim); font: 600 13px var(--font); }
 .gsclr:hover { color: #ff6b6b; }
 .gssec.z .gsclr { display: none; }
+
+/* Grip sheet only (b64): Start from is plainly a drop-down; unpack note for grip trucks held as one package */
+.gspre { box-shadow: inset 0 0 0 1.5px rgba(141, 99, 255, .55); }
+.gspick .gspchg { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 12px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.gspick .gspchg::after { content: ""; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #fff; }
+.gsstat[hidden] { display: none; }
+.gspo .gswhen { font-style: normal; color: var(--faint, rgba(235,235,245,.4)); font-size: 12px; white-space: nowrap; }
+.gsunp { display: flex; align-items: center; gap: 10px; background: rgba(141, 99, 255, .14); border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; }
+.gsunp span { flex: 1; color: var(--dim); } .gsunp b { color: var(--text); }
+.gsunp button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 14px var(--font); white-space: nowrap; }
