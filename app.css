@@ -3215,7 +3215,8 @@ label.toggle input[type="checkbox"]:checked::after { transform: translateX(16px)
 .gsgrid th { font: 600 12px var(--font); color: var(--dim); padding: 10px 0 6px; text-align: center; position: sticky; top: calc(var(--hdr-h, 56px) + 61px); background: var(--panel); z-index: 2; }
 .gsgrid th:first-child { text-align: left; padding-left: 14px; }
 .gsgrid td { padding: 3px 2px; text-align: center; border-top: 1px solid var(--line); }
-.gsgrid td:first-child { text-align: left; padding: 3px 4px 3px 14px; font-size: 14px; line-height: 1.15; overflow-wrap: break-word; cursor: pointer; }
+.gsgrid td:first-child { text-align: left; padding: 3px 2px 3px 12px; font-size: 14px; line-height: 1.15; overflow-wrap: normal; word-break: normal; cursor: pointer; }
+@media (max-width: 430px) { .gsgrid td:first-child { font-size: 13px; } }
 .gsgrid tr.has td:first-child { font-weight: 600; }
 .gsgrid .gscell { width: 100%; max-width: 50px; height: 38px; font-size: 16px; margin: 0 auto; }
 .gsgrid .gscell.na { background: none; pointer-events: none; }
