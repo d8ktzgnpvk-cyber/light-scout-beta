@@ -285,7 +285,7 @@ function renderGripSheet(view) {
     GSHEET.forEach((s) => { const el = view.querySelector(`#gs-${s.k}`); if (!el) return; const m = per[s.k];
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
     const tot = GS_ALL.reduce((t, id) => t + q(id), 0), lines = GS_ALL.filter((id) => q(id)).length;
-    $('#gspk').textContent = base ? base.name : lines ? 'Your own numbers' : 'Scratch (empty)';
+    $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Your own numbers' : 'Scratch (empty)';
     $('#gsstat').innerHTML = lines || base ? `<span>${lines ? `<b>${lines}</b> lines · ${tot} pcs` : 'Empty'}${base ? (chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes') : ''}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my package</button>' : ''}` : '';
     $('#gsstat').hidden = !(lines || base);
     jumpLabel(); };
