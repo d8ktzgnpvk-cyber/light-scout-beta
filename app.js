@@ -246,7 +246,7 @@ function renderGripSheet(view) {
     const parts = [];
     if (s.grid) { const g = s.grid;
       parts.push(`<table class="gsgrid"><colgroup><col>${g.cols.map(() => '<col class="c">').join('')}</colgroup><thead><tr><th>${s.k === 'rail' ? 'Length' : s.k === 'oh' ? 'Fabric' : 'Type'}</th>${g.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-        <tbody>${g.rows.map((r, ri) => `<tr data-gr="${esc(r)}"><td>${esc(r)}</td>${g.cell[ri].map((id) => `<td>${id ? cell(id) : '<span class="gscell na" aria-hidden="true"></span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
+        <tbody>${g.rows.map((r, ri) => `<tr data-gr="${esc(r)}"><td>${esc(r).replace('Checkerboard', 'Checker&shy;board')}</td>${g.cell[ri].map((id) => `<td>${id ? cell(id) : '<span class="gscell na" aria-hidden="true"></span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
     s.subs.forEach(([t, rows]) => { if (t) parts.push(`<div class="gssub">${esc(t)}</div>`);
       rows.forEach(([id, label]) => parts.push(`<div class="gsrow" data-row="${id}"><span class="nm">${esc(label)}</span><span class="df"></span>${cell(id)}</div>`)); });
     return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}</div></section>`;
