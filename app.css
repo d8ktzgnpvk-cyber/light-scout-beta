@@ -3326,3 +3326,5 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 .gsunp { display: flex; align-items: center; gap: 10px; background: rgba(141, 99, 255, .14); border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; }
 .gsunp span { flex: 1; color: var(--dim); } .gsunp b { color: var(--text); }
 .gsunp button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 14px var(--font); white-space: nowrap; }
+/* The Both / Electric / Grip + Clear list row goes away on an empty order */
+.plisthead[hidden] { display: none !important; }
