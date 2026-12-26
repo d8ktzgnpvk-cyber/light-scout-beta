@@ -297,7 +297,7 @@ function renderGripSheet(view) {
     GSHEET.forEach((s) => { const el = view.querySelector(`#gs-${s.k}`); if (!el) return; const m = per[s.k];
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
     const lines = GS_ALL.filter((id) => q(id)).length;
-    $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Your own numbers' : 'Scratch (empty)';
+    $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Your own numbers' : 'Scratch';
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
     GSHEET.forEach((s) => { const el = $(`#gs-${s.k}`); if (el && el.getBoundingClientRect().top <= y) cur = s; });
