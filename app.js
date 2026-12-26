@@ -278,15 +278,14 @@ function renderGripSheet(view) {
     else c.classList.toggle('dif', !!d);
     if (tr) { const any = [...tr.querySelectorAll('.gscell[data-gid]')].some((x) => q(x.dataset.gid)); tr.classList.toggle('has', any); tr.classList.toggle('z', !any); } };
   const counts = () => {
-    let chg = 0; const per = {};
+    const per = {};
     GSHEET.forEach((s) => { per[s.k] = { l: 0, n: 0 }; });
-    GS_ALL.forEach((id) => { const v = q(id), m = per[GS_META[id].s.k]; if (v) { m.l++; m.n += v; } if (base && v !== (base.c[id] || 0)) chg++; });
+    GS_ALL.forEach((id) => { const v = q(id), m = per[GS_META[id].s.k]; if (v) { m.l++; m.n += v; } });
     GSHEET.forEach((s) => { const el = view.querySelector(`#gs-${s.k}`); if (!el) return; const m = per[s.k];
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
-    const tot = GS_ALL.reduce((t, id) => t + q(id), 0), lines = GS_ALL.filter((id) => q(id)).length;
+    const lines = GS_ALL.filter((id) => q(id)).length;
     $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Your own numbers' : 'Scratch (empty)';
-    $('#gsstat').innerHTML = lines || base ? `<span>${lines ? `<b>${lines}</b> lines · ${tot} pcs` : 'Empty'}${base ? (chg ? ` · <em>${chg} change${chg > 1 ? 's' : ''}</em>` : ' · no changes') : ''}</span>${lines ? '<button type="button" class="glink" data-gsx="savepre">Save as my package</button>' : ''}` : '';
-    $('#gsstat').hidden = !(lines || base);
+    $('#gsstat').innerHTML = lines ? '<button type="button" class="glink" data-gsx="savepre">Save as preset</button>' : ''; $('#gsstat').hidden = !lines;
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
     GSHEET.forEach((s) => { const el = $(`#gs-${s.k}`); if (el && el.getBoundingClientRect().top <= y) cur = s; });
@@ -377,7 +376,7 @@ function renderGripSheet(view) {
     const a = x.dataset.gsx;
     if (a === 'filled') { GSX.filled = !GSX.filled; x.setAttribute('aria-pressed', GSX.filled); $('#gsheet').classList.toggle('filled', GSX.filled); done(); }
     else if (a === 'search') { const s = view.querySelector('.gssearch'), on = !s.classList.contains('on'); s.classList.toggle('on', on); x.setAttribute('aria-pressed', on); if (on) $('#gsq').focus(); else { GSX.q = ''; $('#gsq').value = ''; filter(); } }
-    else if (a === 'savepre') { done(); const p = activePkg(); const name = await askText({ title: 'Save as my package', placeholder: 'e.g. My 3-ton, Stage day', ok: 'Save' }); if (!name) return;
+    else if (a === 'savepre') { done(); const p = activePkg(); const name = await askText({ title: 'Save as preset', placeholder: 'e.g. My 3-ton, Stage day', ok: 'Save' }); if (!name) return;
       const cc = GS_ALL.filter((id) => q(id)).map((id) => [id, q(id)]);
       const t = { id: `my-${Date.now().toString(36)}`, kind: 'kit', dept: 'grip', size: '', name, desc: 'Saved from the grip sheet', c: cc, used: Date.now() };
       MYTRUCKS.unshift(t); saveMyTrucks(); base = { id: t.id, name, c: Object.fromEntries(cc) }; save(gsBaseKey(p), base); toast(`Saved “${name}” · find it under Change`); GS_ALL.forEach(paint); counts(); }
@@ -393,8 +392,8 @@ function renderGripSheet(view) {
     el.innerHTML = `<div class="sheet" role="dialog" aria-label="Start from"><div class="sheethead"><b>Start from</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div><div class="gsplist">
       ${opt('', 'Scratch', 'Empty sheet', !base && !lines)}
       <div class="gssub">Our packages</div>${st.map((t) => opt(t.id, t.name, gsSummary(t.c), base?.id === t.id)).join('')}
-      ${mine.length ? `<div class="gssub">My packages · last used first</div>${mine.map(mopt).join('')}` : ''}
-      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as my package</b><small>Reuse these numbers on another job</small></span></button>' : ''}</div></div>`;
+      ${mine.length ? `<div class="gssub">My presets · last used first</div>${mine.map(mopt).join('')}` : ''}
+      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as a preset</b><small>Reuse these numbers on another job</small></span></button>' : ''}</div></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
     const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
     el.onclick = (e) => { const b = e.target.closest('[data-pre]'); if (b) { close(); loadPreset(b.dataset.pre); return; }
@@ -3526,7 +3525,7 @@ function renderPackage(view, { id }) {
         <span class="pgearw"><button type="button" class="btn small gearbtn" data-pgear aria-haspopup="dialog">+ Gear</button></span><span id="psave">${hdrSaveHtml(PKG)}</span></div></div>
     </div>
     <div class="pcard"><div id="psum">${pkgSummaryHtml(PKG)}</div><div id="ptop">${draftBarHtml(PKG)}</div><div id="pvers">${versionsHtml(PKG)}</div></div>
-    ${PKG.items.length || PKG.trucks?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
+    ${PKG.items.length || PKG.trucks?.length || PKG.acc?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
     <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length || PKG.trucks?.length ? '' : ' hidden'}><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span><button type="button" class="pclear" id="pclear">Clear list</button></div>
     <div id="pdeptnone" class="empty pdeptnone"></div>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
