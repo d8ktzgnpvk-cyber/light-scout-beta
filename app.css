@@ -3348,3 +3348,7 @@ body.has-stepfoot { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 76px); }
 body.has-stepfoot .toast { bottom: calc(var(--tab-h) + var(--safe-b) + 78px); }
 body.gskp-on .stepfoot { display: none; }
 .gso.grev { margin-top: 10px; }
+
+/* b75: the project card shows only its order count */
+.jstats { display: flex; }
+.jstats .jst { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; } .jstats .jst b { font-size: 22px; } .jstats .jst small { margin: 0; font-size: 12.5px; }

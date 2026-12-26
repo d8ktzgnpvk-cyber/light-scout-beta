@@ -3273,9 +3273,8 @@ function wireProjInfo(J, touch) {
 
 function renderProject(view, { id }) {
   const J = projById(id), ps = pkgsIn(id);
-  // The start of a job: a hero card with the name, shoot dates and what the whole project adds up to.
-  const f = J.info || {}, fx = ps.reduce((n, p) => n + pkgFixtures(p), 0);
-  const kw = ps.reduce((n, p) => n + pkgTotals(p.items).acW, 0), acc = ps.reduce((n, p) => n + accTotals(p).reduce((t, x) => t + x.q, 0), 0);
+  // The start of a job: a hero card with the name, shoot dates and how many orders it holds.
+  const f = J.info || {};
   const dd = (v) => (v ? new Date(`${v}T12:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
   const when = f.shootFrom ? `${dd(f.shootFrom)}${f.shootTo && f.shootTo !== f.shootFrom ? ` – ${dd(f.shootTo)}` : ''}` : '';
   const meta = [when && `<span class="jchip">${CAL_ICO}${esc(when)}</span>`, f.mode && `<span class="jchip">${f.mode === 'pickup' ? 'Pickup' : 'Delivery'}</span>`, f.po && `<span class="jchip">PO ${esc(f.po)}</span>`].filter(Boolean).join('');
@@ -3287,7 +3286,7 @@ function renderProject(view, { id }) {
       <div class="jkick">Project${f.company ? ` · ${esc(f.company)}` : ''}</div>
       <input class="pkgname jname" id="jname" placeholder="Project name (e.g. Taco Bell commercial)" value="${esc(J.name)}" aria-label="Project name">
       <button type="button" class="jmeta" id="jmetago" aria-label="Edit production details">${meta || '<span class="jhint">+ Add shoot dates, company and PO</span>'}</button>
-      <div class="jstats">${stat(ps.length, `order${ps.length === 1 ? '' : 's'}`)}${stat(fx, `fixture${fx === 1 ? '' : 's'}`)}${stat(kw ? fmtW(kw) : '—', kw ? '' : 'draw')}${stat(acc, `accessor${acc === 1 ? 'y' : 'ies'}`)}</div>
+      <div class="jstats">${stat(ps.length, `order${ps.length === 1 ? '' : 's'}`)}</div>
     </div>
     ${projInfoHtml(J)}
     <div class="pkhead sub jpkhead"><h2>Orders</h2><button class="jnewpk" id="jpadd"><span>+</span> New order</button></div>
