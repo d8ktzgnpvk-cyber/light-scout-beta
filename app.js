@@ -1560,7 +1560,7 @@ function pkgMenu(btn) {
   m.innerHTML = `<div class="pkmhead">${j ? esc(projTitle(projById(j))) : 'Not in a project'}</div>
     ${ps.map((p) => `<button role="menuitem" class="pkmi${p === P ? ' on' : ''}" data-pid="${p.id}"><span class="pkmck">${p === P ? '✓' : ''}</span><span class="pkmnm">${esc(pkgTitle(p))}</span><small>${pkgFixtures(p)}</small></button>`).join('')}
     <button role="menuitem" class="pkmi pkmnew" data-new="1"><span class="pkmck">+</span><span class="pkmnm">New order</span></button>
-    ${PKG_ACTS?.id === P.id ? `${P.versions.length ? `<button role="menuitem" class="pkmi pkmact" data-pa="cmp"><span class="pkmck">⇄</span><span class="pkmnm">Compare versions</span></button>` : ''}${P.items.length || P.acc?.length ? `<button role="menuitem" class="pkmi pkmact danger" data-pa="clear"><span class="pkmck">⌫</span><span class="pkmnm">Clear list</span></button>` : ''}` : ''}`;
+    ${PKG_ACTS?.id === P.id ? `${P.versions.length ? `<button role="menuitem" class="pkmi pkmact" data-pa="cmp"><span class="pkmck">⇄</span><span class="pkmnm">Compare versions</span></button>` : ''}${P.items.length || P.acc?.length || P.trucks?.length ? `<button role="menuitem" class="pkmi pkmact danger" data-pa="clear"><span class="pkmck">⌫</span><span class="pkmnm">Clear list</span></button>` : ''}` : ''}`;
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect(), w = m.offsetWidth;
   m.style.top = `${r.bottom + 6}px`; m.style.left = `${Math.max(8, Math.min(r.left - 12, innerWidth - w - 8))}px`;
@@ -3528,7 +3528,7 @@ function renderPackage(view, { id }) {
     </div>
     <div class="pcard"><div id="psum">${pkgSummaryHtml(PKG)}</div><div id="ptop">${draftBarHtml(PKG)}</div><div id="pvers">${versionsHtml(PKG)}</div></div>
     ${PKG.items.length || PKG.trucks?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
-    <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length ? '' : ' hidden'}><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span><button type="button" class="pclear" id="pclear">Clear list</button></div>
+    <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length || PKG.trucks?.length ? '' : ' hidden'}><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span><button type="button" class="pclear" id="pclear">Clear list</button></div>
     <div id="pdeptnone" class="empty pdeptnone"></div>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
     <div id="ptrucks">${trucksHtml(PKG, true)}</div>
@@ -3541,7 +3541,7 @@ function renderPackage(view, { id }) {
 
   const refreshTotals = () => { const s = $('#psum'); if (s) s.innerHTML = pkgSummaryHtml(PKG); };
   // Typing doesn't redraw the page, but the "Current / edited since" chip should follow along.
-  const refreshVers = () => { const v = $('#pvers'); if (v) { v.innerHTML = versionsHtml(PKG); $('#ptop').innerHTML = draftBarHtml(PKG); $('#psave').innerHTML = hdrSaveHtml(PKG); $('#vsave2w').innerHTML = isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''; wireVers(); } refreshAccSum(PKG); paintPkgDiff(PKG); const lh = $('#plisthead'); if (lh) lh.hidden = !(PKG.items.length || (PKG.acc || []).length); };
+  const refreshVers = () => { const v = $('#pvers'); if (v) { v.innerHTML = versionsHtml(PKG); $('#ptop').innerHTML = draftBarHtml(PKG); $('#psave').innerHTML = hdrSaveHtml(PKG); $('#vsave2w').innerHTML = isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''; wireVers(); } refreshAccSum(PKG); paintPkgDiff(PKG); const lh = $('#plisthead'); if (lh) lh.hidden = !(PKG.items.length || (PKG.acc || []).length || PKG.trucks?.length); };
   // The name box is as wide as its text, so the switch arrow sits right after the name.
   const fitName = () => { const i = $('#pname'); if (!i) return; const cs = getComputedStyle(i), c = fitName.c || (fitName.c = document.createElement('canvas').getContext('2d'));
     c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; c.letterSpacing = cs.letterSpacing;
@@ -3600,13 +3600,15 @@ function renderPackage(view, { id }) {
     if (!isDirty(PKG)) { toast(`No changes since v${baseVer(PKG).n}`); return; }
     tick(); const v = saveVersion(PKG); toast(`Saved version ${v.n}`); refreshVers();
   }
-  // Empty the list being edited (lights and their accessories, plus the package's own accessories).
+  // Empty the list being edited (lights and their accessories, trucks and kits, plus the order's loose gear).
   // Saved versions and the notes stay, so a saved version can be loaded back.
   $('#pclear')?.addEventListener('click', clearList);
   async function clearList() {
-    const n = pkgFixtures(PKG), saved = PKG.versions.length;
-    if (!await askConfirm({ title: `Clear ${pkgTitle(PKG)}?`, body: `Removes ${n === 1 ? 'the 1 fixture and its' : `all ${n} fixtures and their`} accessories from the list. ${saved ? 'Saved versions stay, so you can load one back.' : "There's no saved version, so this can't be undone."}`, ok: 'Clear list', danger: true })) return;
-    tick(); PKG.items = []; PKG.acc = []; CLEARED.add(PKG.id);
+    const saved = PKG.versions.length, lt = PKG.items.reduce((t, it) => t + it.qty, 0), tk = (PKG.trucks || []).reduce((t, x) => t + x.q, 0), ac = (PKG.acc || []).length;
+    const what = [lt && `${lt} light${lt === 1 ? '' : 's'} with accessories`, tk && `${tk} truck${tk === 1 ? '' : 's'} or kit${tk === 1 ? '' : 's'} with everything inside`, ac && `${ac} other piece${ac === 1 ? '' : 's'} of gear, grip included`].filter(Boolean);
+    const list = what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0] || 'everything';
+    if (!await askConfirm({ title: `Clear ${pkgTitle(PKG)}?`, body: `Removes ${list}. ${saved ? 'Saved versions stay, so you can load one back.' : "There's no saved version, so this can't be undone."}`, ok: 'Clear list', danger: true })) return;
+    tick(); PKG.items = []; PKG.acc = []; PKG.trucks = []; CLEARED.add(PKG.id);
     savePkg(); renderPackage(view, { id }); toast(`Cleared ${pkgTitle(PKG)}`);
   }
   // Throw away the draft's changes since the newest version.
