@@ -3279,7 +3279,7 @@ function renderProject(view, { id }) {
   const when = f.shootFrom ? `${dd(f.shootFrom)}${f.shootTo && f.shootTo !== f.shootFrom ? ` – ${dd(f.shootTo)}` : ''}` : '';
   const meta = [when && `<span class="jchip">${CAL_ICO}${esc(when)}</span>`, f.mode && `<span class="jchip">${f.mode === 'pickup' ? 'Pickup' : 'Delivery'}</span>`, f.po && `<span class="jchip">PO ${esc(f.po)}</span>`].filter(Boolean).join('');
   const stat = (n, lab) => `<div class="jst"><b>${bigNum(String(n))}</b><small>${lab}</small></div>`;
-  const canShare = ps.some((p) => p.items.length);
+  const canShare = ps.some(pkgHasGear);
   view.innerHTML = `<div class="jpage">
     ${projCrumbsHtml(J)}
     <div class="jhero">
@@ -3546,7 +3546,7 @@ function renderPackage(view, { id }) {
     ${PKG.items.length ? `<div class="section"><h2>Notes</h2><textarea class="pnote" id="pnotes" placeholder="Location power, access, call times…">${esc(PKG.notes)}</textarea></div>` : ''}
     <div class="addrow"><button class="btn ghost addto${activePkg() === PKG ? ' on' : ''}" id="paddto" data-pgear aria-haspopup="dialog">+ Gear</button>
       <span id="vsave2w">${isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''}</span></div>
-    ${actRow('p', PKG.items.length || PKG.trucks?.length)}`;
+    ${actRow('p', pkgHasGear(PKG))}`;
 
   const refreshTotals = () => { const s = $('#psum'); if (s) s.innerHTML = pkgSummaryHtml(PKG); };
   // Typing doesn't redraw the page, but the "Current / edited since" chip should follow along.
@@ -4151,9 +4151,11 @@ function pkgPdfDoc(p, n, dept = 'all') {
   };
 }
 
-// Sharing a whole project: one PDF / text with every package that has lights, each as its own section.
+// Sharing a whole project: one PDF / text with every order that has any gear (lights, trucks or grip), each as its own section.
 // Each package gets its version saved and the send logged, the same as sharing it on its own.
-const projShareable = (J) => pkgsIn(J.id).filter((p) => p.items.some((it) => byId[it.id]));
+const pkgHasGear = (p) => p.items.some((it) => byId[it.id]) || !!p.trucks?.length || (p.acc || []).some((a) => accById[a]);
+const projShareable = (J) => pkgsIn(J.id).filter(pkgHasGear);
+const shPkgSub = (p) => { const fx = pkgFixtures(p); return fx ? `${fx} fixture${fx === 1 ? '' : 's'}` : deptSplit(p, 'all').L ? 'No loose lights' : 'Grip only'; };
 // `sel` (from the share sheet) limits which packages and which production details go out; default is everything.
 const selPkgs = (J, sel) => projShareable(J).filter((p) => !sel || sel.pkgs.has(p.id));
 const selDetails = (J, sel) => projDetails(J).filter(([k]) => !sel || sel.det.has(k));
@@ -4191,7 +4193,7 @@ function openProjShareSheet(J) {
   el.innerHTML = `<div class="sheet" role="dialog" aria-label="Share project">
     <div class="sheethead"><b>Share ${esc(title)}</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
     <div class="shpick">
-      ${PS.length ? `<div class="shgrp"><h4>Orders</h4>${PS.map((p) => tick('pkg', p.id, pkgTitle(p), `v${nextVerN(p)} · ${pkgFixtures(p)} fixture${pkgFixtures(p) === 1 ? '' : 's'}`)).join('')}</div>` : ''}
+      ${PS.length ? `<div class="shgrp"><h4>Orders</h4>${PS.map((p) => tick('pkg', p.id, pkgTitle(p), `v${nextVerN(p)} · ${shPkgSub(p)}`)).join('')}</div>` : ''}
       ${DET.length ? `<div class="shgrp"><h4>Production details</h4>${DET.map(([k, v]) => tick('det', k, k, String(v).replace(/\n+/g, ', '))).join('')}</div>` : ''}
       <div class="shgrp shsw"><h4>PDF</h4><label class="shck"><input type="checkbox" data-ck="photos" value="1"><span><b>Photo thumbnails</b><small>A small picture of each light</small></span></label></div>
       <div class="shgrp shsw"><h4>Contact</h4>${prodCk(J)}${contactCk()}</div>
