@@ -3333,7 +3333,7 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 .gstepbar.grip .gdots i.o { background: #5b7bff; }
 .gstepbar:has(~ #gssaved) { position: static; box-shadow: none; } /* on the grip sheet the section bar is the one that sticks */
 .gssaved { margin: -4px 0 12px; }
-.gssaved span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px 5px 0; border-radius: 10px; font-size: 14px; color: var(--dim); }
+.gssaved span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; margin-left: -10px; border-radius: 10px; font-size: 14px; color: var(--dim); }
 .gssaved b { color: var(--text); font-weight: 600; }
 .gssaved span::before { content: "✓"; color: var(--good); font-weight: 800; }
 .gsok { flex: none; align-self: center; margin: 0 8px; padding: 5px 9px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--good); background: rgba(52, 211, 153, .14); white-space: nowrap; }
