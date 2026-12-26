@@ -3337,7 +3337,7 @@ const hdrSaveHtml = (P) => (isDirty(P) ? `<button class="btn small savebtn hsave
 function draftBarHtml(P) {
   if (!isDirty(P)) return '';
   const lv = lastVer(P);
-  return `<div class="vrow draft dbar dirty"><span class="dbt"><b>Unsaved changes</b><small>${lv ? `Since v${lv.n}` : 'Not saved yet'}</small></span>
+  return `<div class="vrow draft dbar dirty"><span class="dbt"><b>${lv ? `Changed since v${lv.n}` : 'No version yet'}</b></span>
     <span class="vdbtns">${lv ? '<button class="btn small ghost" data-vrevert>Discard</button>' : ''}<button class="btn small savebtn" data-vsave>Save as v${nextVerN(P)}</button></span></div>`;
 }
 // Saved versions, below the pinned header: the card deck.
