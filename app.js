@@ -4122,13 +4122,12 @@ function pkgPdfDoc(p, n, dept = 'all') {
   // Gear (stands, distro, control, power, other / grip): one group per step, same rows as loose accessories.
   const gearPdf = (steps, AA, pre) => steps.flatMap((s) => { const g = [...accTally({ acc: AA.filter((a) => accById[a]?.gear === s.k) })]; if (!g.length) return [];
     const u = g.reduce((t, [, n]) => t + n, 0); return [{ group: `${pre}${s.t}`, count: `${u} item${u === 1 ? '' : 's'}` }, { loose: true, acc: g.map(([aid, n]) => ({ q: n, t: `${accById[aid].name}${accById[aid].meta ? ` (${accById[aid].meta})` : ''}`, kid: false, ty: '' })), lines: [] }]; });
-  const gripPcs = G ? G.acc.length + G.trucks.reduce((t, x) => t + x.q * (x.c || []).reduce((a, [, k]) => a + k, 0), 0) : 0;
   return {
     kicker: 'GEAR ORDER · REQUEST FOR QUOTE',
     title: fullTitle(p) || 'Light order',
     subtitle: `${n ? `Version ${n} · ` : ''}Prepared ${date}`,
     runhead: `${fullTitle(p) || 'Light order'}${n ? ` · v${n}` : ''}`,
-    summary: L || !G ? [[String(fx), `fixture${fx === 1 ? '' : 's'}`], [String(nAcc), `accessor${nAcc === 1 ? 'y' : 'ies'}`], ...(watts ? [[fmtW(watts), `total draw · ${Math.round(amps)} A`]] : []), ...(G ? [[String(gripPcs), 'grip pieces']] : [])] : [[String(gripPcs), `grip piece${gripPcs === 1 ? '' : 's'}`]],
+    summary: L || !G ? [[String(fx), `fixture${fx === 1 ? '' : 's'}`], [String(nAcc), `accessor${nAcc === 1 ? 'y' : 'ies'}`], ...(watts ? [[fmtW(watts), `total draw · ${Math.round(amps)} A`]] : [])] : [], // no grip total: the houses quote from the lines
     stats: [],
     alerts: [],
     // Same groups as the package list: LED, HMI, Tungsten, then accessories not on a light.
