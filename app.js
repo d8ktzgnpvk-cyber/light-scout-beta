@@ -267,7 +267,6 @@ function renderGripSheet(view) {
       <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button></div>
     <label class="search gssearch${GSX.q ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsq" type="search" placeholder="Search the sheet" value="${esc(GSX.q)}" autocomplete="off" enterkeyhint="search"></label>
     <div id="gsheet" class="${GSX.filled ? 'filled' : ''}">${GSHEET.map(secHtml).join('')}</div>
-    <p class="hint gsfoot">Numbers go straight into ${esc(pkgTitle(P))}. The 1- to 10-ton starting sizes are rough estimates of a typical grip truck, not any rental house’s list. Save your own with “Save as my package”.</p>
     <div class="gskp" id="gskp"><div class="gskpin"><div class="gskstrip"><div class="what"><b id="gskt"></b><small id="gsks"></small></div><button type="button" class="gsauto" data-k="auto" aria-pressed="${GSX.auto}">${GSX.auto ? 'Auto-next ✓' : 'Auto-next off'}</button></div>
       <div class="gskeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join('')}
       <button type="button" class="fn" data-k="del" aria-label="Delete">⌫</button><button type="button" class="fn" data-k="up" aria-label="Previous box">↑</button><button type="button" class="next" data-k="next">Next ↓</button><button type="button" class="fn" data-k="done">Done</button></div></div></div>`;
