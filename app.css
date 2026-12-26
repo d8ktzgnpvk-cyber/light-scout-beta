@@ -3328,3 +3328,23 @@ body.gskp-on #view { padding-bottom: calc(var(--gskp-h, 260px) + 20px); }
 .gsunp button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 14px var(--font); white-space: nowrap; }
 /* The Both / Electric / Grip + Clear list row goes away on an empty order */
 .plisthead[hidden] { display: none !important; }
+
+/* b70: Grip is the last build step; Saved marks; Review order bar */
+.gstepbar.grip .gdots i.o { background: #5b7bff; }
+.gstepbar:has(~ #gssaved) { position: static; box-shadow: none; } /* on the grip sheet the section bar is the one that sticks */
+.gssaved { margin: -4px 0 12px; }
+.gssaved span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px 5px 0; border-radius: 10px; font-size: 14px; color: var(--dim); }
+.gssaved b { color: var(--text); font-weight: 600; }
+.gssaved span::before { content: "✓"; color: var(--good); font-weight: 800; }
+.gsok { flex: none; align-self: center; margin: 0 8px; padding: 5px 9px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--good); background: rgba(52, 211, 153, .14); white-space: nowrap; }
+@keyframes gsfl { 0%, 35% { background: rgba(52, 211, 153, .5); color: #fff; } }
+.gssaved.fl span, .gsok.fl { animation: gsfl .9s ease-out; }
+.gspre { padding-bottom: 6px; }
+.stepfoot { position: fixed; left: 0; right: 0; bottom: calc(var(--tab-h) + var(--safe-b)); z-index: 30; padding: 8px 12px; background: #0d0d0f; border-top: 1px solid var(--line); }
+.stepfoot > div { display: flex; gap: 8px; max-width: 760px; margin: 0 auto; }
+.stepfoot .btn { flex: 1; display: grid; place-items: center; min-height: 48px; margin: 0; padding: 0 10px; border-radius: 14px; font-size: 16px; font-weight: 700; text-decoration: none; background: var(--accent); color: #fff; }
+.stepfoot .btn.q { background: var(--panel2); }
+body.has-stepfoot { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 76px); }
+body.has-stepfoot .toast { bottom: calc(var(--tab-h) + var(--safe-b) + 78px); }
+body.gskp-on .stepfoot { display: none; }
+.gso.grev { margin-top: 10px; }

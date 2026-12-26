@@ -40,8 +40,12 @@ const GEAR_ICO = {
 const gearIcoKey = (g) => (!g || typeof g === 'string' ? g : g.gear !== 'stands' ? g.gear : /sand/i.test(g.name) ? 'sandbag' : /roller|wheel/i.test(g.name) ? 'roller' : /crank|vator|wind-up/i.test(g.name) ? 'crank' : 'stands');
 const gearIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GEAR_ICO[gearIcoKey(k)] || GEAR_ICO.other}</svg>`;
 // How much of each step the active order already holds.
+// The build steps end with Grip (its sheet) and then the order itself.
+const BSTEPS = [...LSTEPS, { k: 'grip', t: 'Grip', d: 'The grip order sheet', h: '#/grip' }];
+const orderHref = () => { const p = activePkg(); return p ? `#/package/${p.id}` : ''; };
 function stepCount(k, p = activePkg()) {
   if (!p) return 0;
+  if (k === 'grip') return (p.acc || []).filter(isGripAcc).length + (p.trucks || []).filter(gsTruckIsGrip).reduce((t, x) => t + x.q * (x.c || []).reduce((n, [, v]) => n + v, 0), 0);
   if (k === 'trucks') return (p.trucks || []).reduce((t, x) => t + x.q, 0);
   if (k === 'lights') return p.items.reduce((t, it) => t + (byId[it.id] ? it.qty : 0), 0);
   if (k === 'accs') return p.items.reduce((t, it) => t + (it.acc || []).length, 0) + (p.acc || []).filter((a) => accById[a] && !accById[a].gearItem).length;
@@ -53,25 +57,30 @@ const orderLightIds = (P) => (P ? srcGroups(P.items).flatMap(([, g]) => g.map(([
 const stepHref = (s) => { if (s.k !== 'accs') return s.h; const P = activePkg(), f = orderLightIds(P)[0]; return f ? axHash(f, P.id) : s.h; };
 // The step bar: ‹ Step 3 of 7 · Stands › — never scrolls sideways; the middle opens every step in a pull-up.
 function stepBarHtml(grip, cur, pre = '') {
-  const S = grip ? GSTEPS : LSTEPS, i = Math.max(0, S.findIndex((s) => s.k === cur)), s = S[i], n = stepCount(s.k);
+  const S = grip ? GSTEPS : BSTEPS, i = Math.max(0, S.findIndex((s) => s.k === cur)), s = S[i], n = stepCount(s.k);
   const arr = (j, ch, lab) => (S[j] ? `<a class="garr" href="${stepHref(S[j])}" aria-label="${lab}: ${esc(S[j].t)}">${ch}</a>` : `<span class="garr off" aria-hidden="true">${ch}</span>`);
-  return `<div class="gstepbar${grip ? ' grip' : ''}${s.k === 'accs' ? ' accs' : ''}">${pre}<div class="gsb">${arr(i - 1, '‹', 'Back')}
+  const last = !grip && i === S.length - 1 && orderHref();
+  return `<div class="gstepbar${grip || s.k === 'grip' ? ' grip' : ''}${s.k === 'accs' ? ' accs' : ''}">${pre}<div class="gsb">${arr(i - 1, '‹', 'Back')}
     <button type="button" class="gcur" data-gs="${grip ? 'grip' : 'light'}" data-cur="${s.k}" aria-haspopup="dialog"><span class="gtx"><small>${grip ? 'Category' : `Step ${i + 1} of ${S.length}`}</small><b>${esc(s.t)}</b><i class="gchev" aria-hidden="true">${CHEV_ICO}</i></span>${n ? `<em>${n}</em>` : ''}</button>
-    ${arr(i + 1, '›', 'Next')}</div>
+    ${last ? `<a class="garr" href="${last}" aria-label="Next: Review order">›</a>` : arr(i + 1, '›', 'Next')}</div>
     ${grip ? '' : `<div class="gdots" aria-hidden="true">${S.map((x, j) => `<i class="${j === i ? 'o' : stepCount(x.k) ? 'd' : ''}"></i>`).join('')}</div>`}</div>`;
 }
 function openStepsSheet(grip, cur) {
-  const S = grip ? GSTEPS : LSTEPS, P = activePkg();
+  const S = grip ? GSTEPS : BSTEPS, P = activePkg();
   const el = document.createElement('div'); el.className = 'sheetwrap';
   el.innerHTML = `<div class="sheet" role="dialog" aria-label="${grip ? 'Grip categories' : 'Build steps'}"><div class="sheethead"><b>${grip ? 'Grip' : 'Build steps'}</b><small class="gshsub">${P ? esc(fullTitle(P)) : ''}</small><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
     ${grip ? '' : `<a class="gso gkits" href="#/kits"><span class="gix">${gearIco('kit')}</span><span class="gst"><b>Start from a kit or truck</b><small>HMI kit, tungsten kit, electric and G&E trucks</small></span><em>›</em></a>`}
-    ${S.map((s, j) => { const n = stepCount(s.k); return `<a class="gso${s.k === cur ? ' on' : ''}" href="${stepHref(s)}"><span class="gix${n ? ' y' : ''}">${n ? '✓' : grip ? gearIco(s.k) : j + 1}</span><span class="gst"><b>${grip ? '' : `${j + 1} · `}${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><em>${n || ''}</em></a>`; }).join('')}</div>`;
+    ${S.map((s, j) => { const n = stepCount(s.k); return `<a class="gso${s.k === cur ? ' on' : ''}" href="${stepHref(s)}"><span class="gix${n ? ' y' : ''}">${n ? '✓' : grip ? gearIco(s.k) : j + 1}</span><span class="gst"><b>${grip ? '' : `${j + 1} · `}${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><em>${n || ''}</em></a>`; }).join('')}
+    ${!grip && P ? `<a class="gso grev" href="${orderHref()}"><span class="gst"><b>Review order</b></span><em>›</em></a>` : ''}</div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
   const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
   el.onclick = (e) => { if (e.target.closest('a.gso')) LEAVE_OK = true; // same as the old + Lights: going to add gear isn't leaving the order
     if (e.target === el || e.target.closest('[data-s="close"]') || e.target.closest('a.gso')) close(); };
 }
+// The bar above the tabs that ends the build: Review order, with Next: Grip beside it on the last lighting step.
+function stepFoot(next) { const h = orderHref(); if (!h) return ''; document.body.classList.add('has-stepfoot');
+  return `<div class="stepfoot"><div><a class="btn${next ? ' q' : ''}" href="${h}">Review order</a>${next ? '<a class="btn" href="#/grip">Next: Grip</a>' : ''}</div></div>`; }
 function bindStepBar(view) { view.querySelectorAll('[data-gs]').forEach((b) => { b.onclick = () => openStepsSheet(b.dataset.gs === 'grip', b.dataset.cur); }); }
 
 /* Helpers: suggestions read from the order's lights. Nothing is added until "Add all". */
@@ -183,7 +192,7 @@ function renderGear(view, r) {
     <div class="gsf"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Search ${esc(st.t.toLowerCase())}" value="${esc(GX.q[k] || '')}" autocomplete="off" enterkeyhint="search"></label>
       <button type="button" class="fbtn" data-gf="open" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${(GX.f[k] || []).length ? ` <span class="countpill">${GX.f[k].length}</span>` : ''}</button></div>
     <div class="gpicked" id="gpicked">${pickedHtml()}</div>
-    <div id="glist">${listHtml()}</div>`}`;
+    <div id="glist">${listHtml()}</div>`}${!grip && k === 'other' ? stepFoot(true) : ''}`;
   bindStepBar(view);
   const refresh = () => { const y = scrollY; renderGear(view, r); scrollTo(0, y); };
   const q = $('#gq'); if (q) q.oninput = () => { GX.q[k] = q.value; $('#glist').innerHTML = listHtml(); };
@@ -246,7 +255,7 @@ function gsSet(p, id, n) {
 function renderGripSheet(view) {
   const P = activePkg();
   const mode = '';
-  if (!P) { view.innerHTML = `<h1 class="axh1 gh1">Grip</h1>${mode}<div class="empty"><p>Pick the order this grip list is for.</p><button type="button" class="btn" data-gsx="pick">Choose an order</button></div>`;
+  if (!P) { view.innerHTML = `${stepBarHtml(false, 'grip')}<h1 class="axh1 gh1">Grip</h1>${mode}<div class="empty"><p>Pick the order this grip list is for.</p><button type="button" class="btn" data-gsx="pick">Choose an order</button></div>`;
     view.onclick = (e) => { if (e.target.closest('[data-gsx="pick"]')) chooseActivePkg(); }; return; }
   const q = (id) => looseCount(P, id);
   const cell = (id) => `<button type="button" class="gscell" data-gid="${id}" aria-label="${esc(GS_META[id].name)}"></button>`;
@@ -259,17 +268,21 @@ function renderGripSheet(view) {
       rows.forEach(([id, label]) => parts.push(`<div class="gsrow" data-row="${id}"><span class="nm">${esc(label)}</span><span class="df"></span>${cell(id)}</div>`)); });
     return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}</div></section>`;
   };
-  view.innerHTML = `<h1 class="axh1 gh1">Grip</h1>${mode}
+  view.innerHTML = `${stepBarHtml(false, 'grip')}<h1 class="axh1 gh1">Grip</h1>${mode}
+    <div class="gssaved" id="gssaved" role="status"><span>Saved to <b>${esc(pkgTitle(P))}</b></span></div>
     ${(P.trucks || []).filter(gsTruckIsGrip).map((t) => `<div class="gsunp"><span>This order also has ${t.q > 1 ? `${t.q}× ` : 'the '}<b>${esc(t.name)}</b> as one package.</span><button type="button" data-gsunp="${esc(t.k)}">Unpack into sheet</button></div>`).join('')}
-    <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><span class="gspchg" aria-hidden="true">Change</span></button><div class="gsstat" id="gsstat"></div></div>
+    <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><span class="gspchg" aria-hidden="true">Change</span></button></div>
     <div class="gsbar"><button type="button" class="gsjump" data-gsx="jump"><i aria-hidden="true">☰</i><b id="gsjt"></b><small id="gsjn"></small></button>
       <button type="button" class="gstog" data-gsx="search" aria-label="Search the sheet" aria-pressed="${!!GSX.q}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button></div>
     <label class="search gssearch${GSX.q ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsq" type="search" placeholder="Search the sheet" value="${esc(GSX.q)}" autocomplete="off" enterkeyhint="search"></label>
     <div id="gsheet" class="${GSX.filled ? 'filled' : ''}">${GSHEET.map(secHtml).join('')}</div>
-    <div class="gskp" id="gskp"><div class="gskpin"><div class="gskstrip"><div class="what"><b id="gskt"></b><small id="gsks"></small></div><button type="button" class="gsauto" data-k="auto" aria-pressed="${GSX.auto}">${GSX.auto ? 'Auto-next ✓' : 'Auto-next off'}</button></div>
+    <div class="gskp" id="gskp"><div class="gskpin"><div class="gskstrip"><div class="what"><b id="gskt"></b><small id="gsks"></small></div><span class="gsok" id="gsok">✓ Saved</span><button type="button" class="gsauto" data-k="auto" aria-pressed="${GSX.auto}">${GSX.auto ? 'Auto-next ✓' : 'Auto-next off'}</button></div>
       <div class="gskeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join('')}
-      <button type="button" class="fn" data-k="del" aria-label="Delete">⌫</button><button type="button" class="fn" data-k="up" aria-label="Previous box">↑</button><button type="button" class="next" data-k="next">Next ↓</button><button type="button" class="fn" data-k="done">Done</button></div></div></div>`;
+      <button type="button" class="fn" data-k="del" aria-label="Delete">⌫</button><button type="button" class="fn" data-k="up" aria-label="Previous box">↑</button><button type="button" class="next" data-k="next">Next ↓</button><button type="button" class="fn" data-k="done">Done</button></div></div></div>${stepFoot()}`;
+  bindStepBar(view);
+  // Every number is saved as it is typed; the two Saved marks light up each time one is.
+  const saved = () => ['#gssaved', '#gsok'].forEach((x) => { const el = $(x); if (!el) return; el.classList.remove('fl'); void el.offsetWidth; el.classList.add('fl'); });
   const CELLS = {}; view.querySelectorAll('.gscell[data-gid]').forEach((c) => { CELLS[c.dataset.gid] = c; });
   let base = gsBase(P);
   const paint = (id) => { const c = CELLS[id]; if (!c) return; const v = q(id), b = base ? (base.c[id] || 0) : null, d = b == null ? 0 : v - b;
@@ -285,7 +298,6 @@ function renderGripSheet(view) {
       el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
     const lines = GS_ALL.filter((id) => q(id)).length;
     $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Your own numbers' : 'Scratch (empty)';
-    $('#gsstat').innerHTML = lines ? '<button type="button" class="glink" data-gsx="savepre">Save as preset</button>' : ''; $('#gsstat').hidden = !lines;
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
     GSHEET.forEach((s) => { const el = $(`#gs-${s.k}`); if (el && el.getBoundingClientRect().top <= y) cur = s; });
@@ -310,7 +322,7 @@ function renderGripSheet(view) {
   const step = (dir) => { let i = GS_ALL.indexOf(cur);
     for (;;) { i += dir; if (i < 0) return; if (i >= GS_ALL.length) { done(); toast('That’s the end of the sheet', true); return; }
       const id = GS_ALL[i]; if (GS_META[id].s !== GS_META[cur].s) openSec(id); if (visible(id)) return focus(id); } };
-  const setv = (n) => { const p = activePkg(); if (!p || p.id !== P.id) return; gsSet(p, cur, n); paint(cur); counts(); };
+  const setv = (n) => { const p = activePkg(); if (!p || p.id !== P.id) return; gsSet(p, cur, n); paint(cur); counts(); saved(); };
   const key = (k) => {
     if (k === 'auto') { GSX.auto = !GSX.auto; localStorage.setItem('ls.gs.auto', GSX.auto ? '1' : '0'); const b = kp.querySelector('.gsauto'); b.setAttribute('aria-pressed', GSX.auto); b.textContent = GSX.auto ? 'Auto-next ✓' : 'Auto-next off'; return; }
     if (!cur) return; const c = CELLS[cur];
@@ -353,7 +365,7 @@ function renderGripSheet(view) {
       p.acc = (p.acc || []).filter((x) => !GS_META[x]); Object.entries(c).forEach(([x, n]) => { for (let i = 0; i < n; i++) p.acc.push(x); }); touchPkg(p); tick();
       if (MYTRUCKS.includes(t)) { t.used = Date.now(); saveMyTrucks(); }
       base = { id: t.id, name: gsPresetLabel(t), c }; save(gsBaseKey(p), base); toast(`${t.name} loaded · change any number`); }
-    done(); GS_ALL.forEach(paint); counts(); };
+    done(); GS_ALL.forEach(paint); counts(); saved(); };
   view.onclick = async (e) => {
     const c = e.target.closest('.gscell[data-gid]'); if (c) { if (cur !== c.dataset.gid) focus(c.dataset.gid); return; }
     const row = e.target.closest('.gsrow'); if (row) { focus(row.dataset.row); return; }
@@ -362,7 +374,7 @@ function renderGripSheet(view) {
       const ids = GS_ALL.filter((id) => GS_META[id].s === s && q(id)); if (!ids.length) return; done();
       const n = ids.reduce((t, id) => t + q(id), 0);
       if (!await askConfirm({ title: `Clear ${s.t}?`, body: `${ids.length} line${ids.length > 1 ? 's' : ''} · ${n} pcs in ${s.t} go back to zero. The rest of the sheet stays as it is.`, ok: `Clear ${s.t}`, danger: true })) return;
-      ids.forEach((id) => gsSet(p, id, 0)); ids.forEach(paint); counts(); toast(`${s.t} cleared`); return; }
+      ids.forEach((id) => gsSet(p, id, 0)); ids.forEach(paint); counts(); saved(); toast(`${s.t} cleared`); return; }
     const t = e.target.closest('[data-gtog]'); if (t) { const k = t.dataset.gtog; GSX.closed[k] = !GSX.closed[k]; save('ls.gs.closed', GSX.closed); $(`#gs-${k}`).classList.toggle('closed', GSX.closed[k]); return; }
     const pre = e.target.closest('[data-pre]'); if (pre) { loadPreset(pre.dataset.pre); return; }
     const un = e.target.closest('[data-gsunp]'); if (un) { const p = activePkg(); if (!p || p.id !== P.id) return; done();
@@ -376,13 +388,13 @@ function renderGripSheet(view) {
     const a = x.dataset.gsx;
     if (a === 'filled') { GSX.filled = !GSX.filled; x.setAttribute('aria-pressed', GSX.filled); $('#gsheet').classList.toggle('filled', GSX.filled); done(); }
     else if (a === 'search') { const s = view.querySelector('.gssearch'), on = !s.classList.contains('on'); s.classList.toggle('on', on); x.setAttribute('aria-pressed', on); if (on) $('#gsq').focus(); else { GSX.q = ''; $('#gsq').value = ''; filter(); } }
-    else if (a === 'savepre') { done(); const p = activePkg(); const name = await askText({ title: 'Save as preset', placeholder: 'e.g. My 3-ton, Stage day', ok: 'Save' }); if (!name) return;
-      const cc = GS_ALL.filter((id) => q(id)).map((id) => [id, q(id)]);
-      const t = { id: `my-${Date.now().toString(36)}`, kind: 'kit', dept: 'grip', size: '', name, desc: 'Saved from the grip sheet', c: cc, used: Date.now() };
-      MYTRUCKS.unshift(t); saveMyTrucks(); base = { id: t.id, name, c: Object.fromEntries(cc) }; save(gsBaseKey(p), base); toast(`Saved “${name}” · find it under Change`); GS_ALL.forEach(paint); counts(); }
     else if (a === 'jump') { done(); openGsJump(); }
     else if (a === 'presets') { done(); openGsPresets(); }
   };
+  const savePreset = async () => { done(); const p = activePkg(); const name = await askText({ title: 'Save as preset', placeholder: 'e.g. My 3-ton, Stage day', ok: 'Save' }); if (!name) return;
+      const cc = GS_ALL.filter((id) => q(id)).map((id) => [id, q(id)]);
+      const t = { id: `my-${Date.now().toString(36)}`, kind: 'kit', dept: 'grip', size: '', name, desc: 'Saved from the grip sheet', c: cc, used: Date.now() };
+      MYTRUCKS.unshift(t); saveMyTrucks(); base = { id: t.id, name, c: Object.fromEntries(cc) }; save(gsBaseKey(p), base); toast(`Saved “${name}” · find it under Change`); GS_ALL.forEach(paint); counts(); };
   const openGsPresets = () => {
     const lines = GS_ALL.filter((id) => q(id)).length, pcs = (t) => t.c.filter(([x]) => GS_META[x]).reduce((n, [, v]) => n + v, 0);
     const opt = (id, title, sub, on) => `<button type="button" class="gspo${on ? ' on' : ''}" data-pre="${id}"><span><b>${esc(title)}</b><small>${sub}</small></span>${on ? '<i aria-hidden="true">✓</i>' : ''}</button>`;
@@ -393,11 +405,11 @@ function renderGripSheet(view) {
       ${opt('', 'Scratch', 'Empty sheet', !base && !lines)}
       <div class="gssub">Our packages</div>${st.map((t) => opt(t.id, t.name, gsSummary(t.c), base?.id === t.id)).join('')}
       ${mine.length ? `<div class="gssub">My presets · last used first</div>${mine.map(mopt).join('')}` : ''}
-      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as a preset</b><small>Reuse these numbers on another job</small></span></button>' : ''}</div></div>`;
+      ${lines ? '<button type="button" class="gspo save" data-gsx="savepre"><span><b>+ Save this sheet as a preset</b><small>To reuse on other orders</small></span></button>' : ''}</div></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
     const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
     el.onclick = (e) => { const b = e.target.closest('[data-pre]'); if (b) { close(); loadPreset(b.dataset.pre); return; }
-      if (e.target.closest('[data-gsx="savepre"]')) { close(); view.querySelector('[data-gsx="savepre"]')?.click(); return; }
+      if (e.target.closest('[data-gsx="savepre"]')) { close(); savePreset(); return; }
       if (e.target === el || e.target.closest('[data-s="close"]')) close(); };
   };
   const openGsJump = () => {
@@ -1722,7 +1734,7 @@ function render() {
   if (!['accs', 'acc', 'catalog'].includes(r.name)) QL_REOPEN = '';
   const view = $('#view');
   if (lastRouteKey) scrollMem[lastRouteKey] = window.scrollY;
-  view.onclick = null; view.onchange = null; document.body.classList.remove('has-axtray'); view.style.transform = ''; view.style.transition = ''; view.ontouchstart = view.ontouchmove = view.ontouchend = view.ontouchcancel = view.onmousedown = null; 
+  view.onclick = null; view.onchange = null; document.body.classList.remove('has-axtray', 'has-stepfoot'); view.style.transform = ''; view.style.transition = ''; view.ontouchstart = view.ontouchmove = view.ontouchend = view.ontouchcancel = view.onmousedown = null; 
   // Signed out: everything except a shared package link shows the sign-in screen.
   const gated = needsLogin() && r.name !== 'shared';
   document.body.classList.toggle('gated', gated);
