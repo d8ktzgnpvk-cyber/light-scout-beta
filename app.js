@@ -1504,8 +1504,11 @@ function accPkHtml(a) {
     <button type="button" data-act="apkinc" data-acc="${a.id}" aria-label="One more ${esc(a.name)}">+</button></span>${target}`;
 }
 // The package's Accessories section: chips (read-only) or rows with steppers (editable).
-function looseHtml(p, editable) {
-  const all = [...accTally({ acc: p.acc || [] })]; if (!all.length) return '';
+// `side` ('elec' or 'grip') draws just that half: the order page shows them under their own headings, and there
+// each grip section starts folded to one line with a peek at what's in it. GFOLD remembers the ones opened.
+const GFOLD = new Set();
+function looseHtml(p, editable, side = '') {
+  const all = [...accTally({ acc: (p.acc || []).filter((a) => !side || (isGripAcc(a) ? 'grip' : 'elec') === side) })]; if (!all.length) return '';
   // Same row as a light above it: photo (or the gear icon), name and type, and the tall + n − stepper on the right.
   const row = ([aid, n]) => { const a = accById[aid], nm = esc(a.name), g = a.gearItem;
     return `<div class="pitem pv slim looserow${g ? ' gearrow' : ''}"><div class="rowfg">${g ? `<span class="pi gico">${gearIco(a)}</span>` : `<a class="pi" href="#/acc/${aid}"><img loading="lazy" src="${esc(imgOf(aid))}" alt=""></a>`}
@@ -1513,9 +1516,12 @@ function looseHtml(p, editable) {
       <span class="qcol"><span class="tstep" data-acc="${aid}" data-lid="" data-pid="${p.id}"><span class="stepper sm lq"><button type="button" data-act="tdec" aria-label="One less ${nm}">−</button><span>${n}</span><button type="button" data-act="tinc" aria-label="One more ${nm}">+</button></span></span></span></div></div>`; };
   const sec = (label, sub, rows, dept = 'elec') => `<section class="srcgrp loosegrp" data-dept="${dept}"><h3 class="srchd"><span class="tag accsrc${sub === null ? ' gtag' : ''}">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</h3>
     ${editable ? `<div class="looserows">${rows.map(row).join('')}</div>` : `<div class="pitem loose">${accRowsHtml({ acc: rows.flatMap(([a, n]) => Array(n).fill(a)) }, false, true)}</div>`}</section>`;
+  if (side === 'grip') return GSTEPS.map((s) => [s, all.filter(([a]) => accById[a].gear === s.k)]).filter(([, r]) => r.length).map(([s, rows]) => { const key = `${p.id}:${s.k}`, on = GFOLD.has(key);
+    return `<section class="gfold${on ? ' open' : ''}" data-dept="grip"><button type="button" class="gfhead" data-gfold="${key}" aria-expanded="${on}"><span class="gfico">${gearIco(s.k)}</span><span class="gftx"><b>${esc(s.t)}</b><small>${rows.map(([a, n]) => `${n}× ${esc(accById[a].name)}`).join(', ')}</small></span><i class="gfchev" aria-hidden="true">${CHEV_ICO}</i></button>
+      <div class="gfbody"><div class="looserows">${rows.map(row).join('')}</div></div></section>`; }).join('');
   const acc = all.filter(([a]) => !accById[a].gearItem);
   const steps = LSTEPS.concat(GSTEPS).map((s) => [s, all.filter(([a]) => accById[a].gear === s.k)]).filter(([, r]) => r.length);
-  return `<div class="ptable">${acc.length ? sec('Accessories', 'Not assigned to a light', acc) : ''}${steps.map(([s, r]) => sec(GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, null, r, GSTEPS.includes(s) ? 'grip' : 'elec')).join('')}</div>`;
+  return `<div class="ptable${side ? ' slimrows' : ''}">${acc.length ? sec('Accessories', 'Not assigned to a light', acc) : ''}${steps.map(([s, r]) => sec(GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, null, r, GSTEPS.includes(s) ? 'grip' : 'elec')).join('')}</div>`;
 }
 // End of the package page: every accessory once, with its total across the package and the lights it's on.
 // Read-only (quantities change on each light's panel); grouped by type like the PDF's "Accessory totals".
@@ -1614,7 +1620,9 @@ function syncChrome() {
     if (AX.pid && ap2 && ap2.id !== AX.pid && AX.pidSet === AX.pid) setTimeout(() => replaceHash(axHash(AX.lid, ap2.id)), 0);
     else if ((ap2?.id || '') !== AX.pkSeen) setTimeout(() => AX.refresh?.(), 0);
   }
-  const lo = $('#ploose'); if (lo) { const P = pkgById(lo.dataset.pid); if (P) refreshAccSum(P); if (P) { const h = looseHtml(P, true); if (lo.dataset.h !== h) { lo.innerHTML = h; lo.dataset.h = h; paintLooseDiff(P); } } }
+  const lo = $('#ploose'), P = lo && pkgById(lo.dataset.pid); if (P) { refreshAccSum(P); let ch = false;
+    [[lo, 'elec'], [$('#pgloose'), 'grip']].forEach(([x, side]) => { const h = looseHtml(P, true, side); if (x && x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; ch = true; } });
+    if (ch) { paintLooseDiff(P); paintDeptHeads(P); } }
   document.querySelectorAll('.bigpk[data-pka]').forEach((el) => { const h = accPkHtml(accById[el.dataset.pka]); if (el.innerHTML.replace(/\s+/g, ' ') !== h.replace(/\s+/g, ' ')) el.innerHTML = h; });
   document.querySelectorAll('.card').forEach((c) => {
     const on = CMP.includes(c.dataset.id);
@@ -3052,6 +3060,10 @@ function startRename(el) {
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); };
   inp.onblur = () => finish(true);
 }
+const LIT_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg>';
+// The order page's Lighting and Grip headings: each shows only while its side has something in it.
+function paintDeptHeads(P) { const l = $('#pdlit'), g = $('#pdgrip'); if (!l || !g) return; const { L, G } = deptSplit(P, 'all'); l.hidden = !L; g.hidden = !G;
+  const f = [...document.querySelectorAll('#pgloose .gfold')], b = $('#pdall'); b.hidden = !f.length; b.textContent = f.length && f.every((x) => x.classList.contains('open')) ? 'Close all' : 'Open all'; }
 const GRIP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v15M9 19l-5 2M9 19l5 2M9 5h11M20 5v4"/></svg>';
 function pkCardHtml(p) {
   const T = pkgTotals(p.items), lv = baseVer(p), sent = p.shares[p.shares.length - 1], fx = pkgFixtures(p), other = fx ? '' : noLightsLabel(p);
@@ -3476,14 +3488,17 @@ function paintPkgDiff(PKG) {
 }
 // The package's own accessories (not on a light), same marks.
 function paintLooseDiff(PKG) {
-  const lo = $('#ploose'); if (!lo) return;
-  lo.querySelectorAll('.xmark').forEach((x) => x.remove());
-  lo.querySelectorAll('.xup, .xdown').forEach((x) => x.classList.remove('xup', 'xdown'));
+  const LO = [$('#ploose'), $('#pgloose')].filter(Boolean); if (!LO.length) return;
+  const qa = (sel) => LO.flatMap((x) => [...x.querySelectorAll(sel)]);
+  qa('.gfold.chg').forEach((x) => x.classList.remove('chg'));
+  qa('.xmark').forEach((x) => x.remove());
+  qa('.xup, .xdown').forEach((x) => x.classList.remove('xup', 'xdown'));
   const bv = baseVer(PKG); if (!bv) return;
   const was = accTally({ acc: bv.acc || [] }), now = accTally({ acc: PKG.acc || [] });
-  lo.querySelectorAll('.looserow').forEach((o) => {
+  qa('.looserow').forEach((o) => {
     const aid = o.querySelector('.tstep[data-acc]')?.dataset.acc; if (!aid) return;
     const d = (now.get(aid) || 0) - (was.get(aid) || 0); if (!d) return;
+    o.closest('.gfold')?.classList.add('chg'); // a folded section still shows that something in it changed
     o.querySelector('.stepper')?.classList.add(d > 0 ? 'xup' : 'xdown');
     o.querySelector('.nmrow')?.insertAdjacentHTML('beforeend', `<span class="xmark xline">${xTag(d > 0, xDelta(d, was.get(aid)))}</span>`);
   });
@@ -3535,10 +3550,14 @@ function renderPackage(view, { id }) {
     ${PKG.items.length || PKG.trucks?.length || PKG.acc?.length ? '' : `<div class="empty">This order is empty.<br>Tap <b>+ Gear</b> to add lights, stands, distro and more.</div>`}
     <div class="plisthead" id="plisthead"${PKG.items.length || (PKG.acc || []).length || PKG.trucks?.length ? '' : ' hidden'}><span class="pkdept" role="group" aria-label="Show">${[['all', 'Both'], ['elec', 'Electric'], ['grip', 'Grip']].map(([k, t]) => `<button type="button" data-pkdept="${k}" aria-pressed="${PKDEPT === k}">${t}</button>`).join('')}</span><button type="button" class="pclear" id="pclear">Clear list</button></div>
     <div id="pdeptnone" class="empty pdeptnone"></div>
+    <h2 class="pdhead lit" id="pdlit"><span class="pdico">${LIT_ICO}</span>Lighting</h2>
     <div id="pitems">${groupedItemsHtml(PKG.items, true, PKG.id)}</div>
-    <div id="ptrucks">${trucksHtml(PKG, true)}</div>
-    <div id="ploose" data-pid="${PKG.id}">${looseHtml(PKG, true)}</div>
+    <div id="ptrucks">${trucksHtml(PKG, true, 'elec')}</div>
+    <div id="ploose" data-pid="${PKG.id}">${looseHtml(PKG, true, 'elec')}</div>
     <div id="paccsum" data-pid="${PKG.id}">${pkgAccSumHtml(PKG)}</div>
+    <h2 class="pdhead grip" id="pdgrip"><span class="pdico">${GRIP_ICO}</span>Grip<button type="button" class="pdall" id="pdall"></button></h2>
+    <div id="pgtrucks">${trucksHtml(PKG, true, 'grip')}</div>
+    <div id="pgloose" data-pid="${PKG.id}">${looseHtml(PKG, true, 'grip')}</div>
     ${PKG.items.length ? `<div class="section"><h2>Notes</h2><textarea class="pnote" id="pnotes" placeholder="Location power, access, call times…">${esc(PKG.notes)}</textarea></div>` : ''}
     <div class="addrow"><button class="btn ghost addto${activePkg() === PKG ? ' on' : ''}" id="paddto" data-pgear aria-haspopup="dialog">+ Gear</button>
       <span id="vsave2w">${isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''}</span></div>
@@ -3546,7 +3565,7 @@ function renderPackage(view, { id }) {
 
   const refreshTotals = () => { const s = $('#psum'); if (s) s.innerHTML = pkgSummaryHtml(PKG); };
   // Typing doesn't redraw the page, but the "Current / edited since" chip should follow along.
-  const refreshVers = () => { const v = $('#pvers'); if (v) { v.innerHTML = versionsHtml(PKG); $('#ptop').innerHTML = draftBarHtml(PKG); $('#psave').innerHTML = hdrSaveHtml(PKG); $('#vsave2w').innerHTML = isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''; wireVers(); } refreshAccSum(PKG); paintPkgDiff(PKG); const lh = $('#plisthead'); if (lh) lh.hidden = !(PKG.items.length || (PKG.acc || []).length || PKG.trucks?.length); };
+  const refreshVers = () => { const v = $('#pvers'); if (v) { v.innerHTML = versionsHtml(PKG); $('#ptop').innerHTML = draftBarHtml(PKG); $('#psave').innerHTML = hdrSaveHtml(PKG); $('#vsave2w').innerHTML = isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''; wireVers(); } refreshAccSum(PKG); paintPkgDiff(PKG); paintDeptHeads(PKG); const lh = $('#plisthead'); if (lh) lh.hidden = !(PKG.items.length || (PKG.acc || []).length || PKG.trucks?.length); };
   // The name box is as wide as its text, so the switch arrow sits right after the name.
   const fitName = () => { const i = $('#pname'); if (!i) return; const cs = getComputedStyle(i), c = fitName.c || (fitName.c = document.createElement('canvas').getContext('2d'));
     c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; c.letterSpacing = cs.letterSpacing;
@@ -3557,7 +3576,11 @@ function renderPackage(view, { id }) {
   if (!renderPackage.fitRO) { renderPackage.fitRO = true; addEventListener('resize', () => { if ($('#pname')) fitName(); }); }
   const notes = $('#pnotes'); if (notes) notes.oninput = (e) => { PKG.notes = e.target.value; savePkg(); refreshVers(); };
   // + Gear (header and bottom): make this the order being added to, then pick a step — Lights, Accessories, Stands…
-  bindTrucks(PKG, $('#ptrucks'), () => { const y = scrollY; render(); scrollTo(0, y); });
+  ['#ptrucks', '#pgtrucks'].forEach((x) => bindTrucks(PKG, $(x), () => { const y = scrollY; render(); scrollTo(0, y); }));
+  const fold = (h, on) => { GFOLD[on ? 'add' : 'delete'](h.dataset.gfold); h.setAttribute('aria-expanded', on); h.closest('.gfold').classList.toggle('open', on); };
+  $('#pgloose').addEventListener('click', (e) => { const h = e.target.closest('[data-gfold]'); if (h) { fold(h, h.getAttribute('aria-expanded') !== 'true'); paintDeptHeads(PKG); } });
+  $('#pdall').onclick = () => { const hs = [...view.querySelectorAll('[data-gfold]')], on = !hs.every((h) => h.getAttribute('aria-expanded') === 'true'); hs.forEach((h) => fold(h, on)); paintDeptHeads(PKG); };
+  paintDeptHeads(PKG);
   view.querySelectorAll('[data-pgear]').forEach((b) => { b.onclick = () => { if (activePkg() !== PKG) setActivePkg(PKG); openStepsSheet(false, ''); }; });
 
   $('#pitems').onclick = (e) => {
@@ -3591,12 +3614,12 @@ function renderPackage(view, { id }) {
     savePkg(); renderPackage(view, { id }); hold();
   };
   // Same for the package's own accessories (their steppers are handled by the shared tile code).
-  $('#ploose').addEventListener('click', (e) => {
+  ['#ploose', '#pgloose'].forEach((box) => $(box).addEventListener('click', (e) => {
     const b = e.target.closest('[data-act="tinc"], [data-act="tdec"]'); if (!b) return;
     setTimeout(refreshVers, 0); // the step itself runs in the app-wide handler; then the draft bar and Save button catch up
     const aid = b.closest('.tstep')?.dataset.acc, act = b.dataset.act, y0 = b.getBoundingClientRect().top;
-    requestAnimationFrame(() => { const n = view.querySelector(`#ploose .tstep[data-acc="${aid}"] [data-act="${act}"]`); if (n) { const d = n.getBoundingClientRect().top - y0; if (Math.abs(d) > 0.5) window.scrollBy(0, d); } });
-  }, true);
+    requestAnimationFrame(() => { const n = view.querySelector(`${box} .tstep[data-acc="${aid}"] [data-act="${act}"]`); if (n) { const d = n.getBoundingClientRect().top - y0; if (Math.abs(d) > 0.5) window.scrollBy(0, d); } });
+  }, true));
   swipeRows($('#pitems'));
   refreshTotals();
   paintPkgDiff(PKG);
@@ -3625,7 +3648,7 @@ function renderPackage(view, { id }) {
   PKG_ACTS = { id: PKG.id, clear: clearList, cmp: () => pickCompare(PKG, isDirty(PKG) ? 'now' : lastVer(PKG).n) };
   const applyDept = () => { view.dataset.pkdept = PKDEPT; view.querySelectorAll('[data-pkdept]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pkdept === PKDEPT));
     const vis = (sel) => [...view.querySelectorAll(sel)].some((x) => x.offsetParent !== null);
-    const none = PKDEPT !== 'all' && !vis('#pitems .pitem, #ptrucks .pitem, #ploose .pitem');
+    const none = PKDEPT !== 'all' && !vis('#pitems .pitem, #ptrucks .pitem, #ploose .pitem, #pgtrucks .pitem, #pgloose .gfold');
     const nb = $('#pdeptnone'); if (nb) { nb.hidden = !none; nb.innerHTML = none ? `No ${PKDEPT === 'grip' ? 'grip' : 'electric'} gear in this order yet.` : ''; } };
   applyDept();
   view.querySelectorAll('[data-pkdept]').forEach((b) => { b.onclick = () => { PKDEPT = b.dataset.pkdept; save('ls.pkdept', PKDEPT); applyDept(); }; });
@@ -4737,9 +4760,9 @@ function openTkAdd(t, done) {
   };
 }
 // Order page: trucks and kits as single lines with a − n + stepper; tap the name for what's in it.
-function trucksHtml(P, editable) {
-  const T = P.trucks || []; if (!T.length) return '';
-  return `<div class="ptable"><section class="srcgrp loosegrp trkgrp"><h3 class="srchd"><span class="tag accsrc gtag">Trucks & kits</span></h3><div class="looserows">${T.map((t, i) => {
+function trucksHtml(P, editable, side = '') {
+  const T = P.trucks || [], mine = (t) => !side || (truckDept(t) === 'grip') === (side === 'grip'); if (!T.some(mine)) return '';
+  return `<div class="ptable${side ? ' slimrows' : ''}"><section class="srcgrp loosegrp trkgrp"><h3 class="srchd"><span class="tag accsrc gtag">Trucks & kits</span></h3><div class="looserows">${T.map((t, i) => { if (!mine(t)) return '';
     const kind = truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck'), nm = esc(t.name);
     return `<div class="pitem pv slim looserow gearrow" data-dept="${({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge'}"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
       <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${tkMeta(t.c)}</div><button type="button" class="rowchip has" data-tkopen="${i}" aria-haspopup="dialog">What's in it<i aria-hidden="true">›</i></button></div>

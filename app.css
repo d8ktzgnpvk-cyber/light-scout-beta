@@ -3370,3 +3370,32 @@ body.gskp-on .stepfoot { display: none; }
 .pkthumbs .pkico { grid-row: 1 / -1; display: grid; place-items: center; color: var(--sky); }
 .pkico svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pkoth { color: var(--text); font-size: 16px; font-weight: 700; }
+
+/* b80: grip sheet section headers — title, Clear and the arrow on one centred line, clear of the card below */
+.gshead { min-height: 48px; padding: 0 0 0 2px; margin-bottom: 6px; }
+.gshead h2 { margin-right: 116px; line-height: 1.15; }
+.gshead .chev { position: relative; flex: none; width: 32px; height: 32px; color: var(--sky); }
+.gshead .chev svg { position: relative; width: 16px; height: 16px; }
+.gshead .chev::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--panel); }
+.gsclr { top: 2px; right: 38px; height: 44px; min-height: 44px; min-width: 0; padding: 0 14px; background: none; line-height: 44px; z-index: 0; }
+.gsclr::before { content: ""; position: absolute; inset: 6px 2px; border-radius: 16px; background: var(--panel); z-index: -1; }
+/* b80: order page — Lighting and Grip headings, folded grip sections */
+.pdhead { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 18px 0 12px; padding: 0 8px 0 14px; border-radius: 16px; font-size: 21px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.pdhead[hidden] { display: none; }
+.pdhead.lit { background: linear-gradient(135deg, #8d63ff, #5b2bf0); }
+.pdhead.grip { margin-top: 34px; background: linear-gradient(135deg, #4a68ee, #26398f); }
+.pdico { display: grid; place-items: center; } .pdico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pdall { margin-left: auto; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font: 600 14px var(--font); cursor: pointer; }
+.pdall[hidden] { display: none; }
+#view[data-pkdept="grip"] #pdlit, #view[data-pkdept="elec"] #pdgrip { display: none; }
+.gfold { margin-bottom: 8px; border-radius: 16px; background: var(--panel); overflow: clip; }
+.gfhead { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.gfico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: rgba(74, 104, 238, .22); color: #a9b8ff; }
+.gfico svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gftx { flex: 1; min-width: 0; } .gftx b { display: block; font-size: 16.5px; font-weight: 700; }
+.gftx small { display: block; margin-top: 2px; font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gfold.open .gftx small { display: none; }
+.gfold.chg .gftx b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--accy); vertical-align: 2px; }
+.gfchev { flex: none; width: 32px; height: 32px; display: grid; place-items: center; color: #a9b8ff; transition: transform .2s; }
+.gfold.open .gfchev { transform: rotate(180deg); }
+.gfbody { display: none; border-top: 1px solid var(--line); } .gfold.open .gfbody { display: block; }
