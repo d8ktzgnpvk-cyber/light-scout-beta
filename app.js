@@ -1367,7 +1367,7 @@ function openPkgPicker({ title, has = () => 0, onPick, cur = '', proj = null }) 
   let pj = proj !== null ? proj : curP ? projOf(curP) || '' : lastProj();
   const rows = () => { const ps = pkgsIn(pj);
     return `${ps.map((p) => { const n = has(p); return `<button class="sopt${p.id === cur ? ' on' : ''}" data-pid="${p.id}">
-      <span class="sic">${p.id === cur ? '✓' : pkgFixtures(p)}</span><span><b>${esc(pkgTitle(p))}</b><small>${p.id === cur ? '<span class="pkhas">adding here · </span>' : ''}${pkgFixtures(p)} fixture${pkgFixtures(p) === 1 ? '' : 's'} · ${shortDate(p.updated)}${n ? ` · <span class="pkhas">already has ${n}</span>` : ''}</small></span></button>`; }).join('')}
+      <span class="sic">${p.id === cur ? '✓' : pkgFixtures(p) || (noLightsLabel(p) ? '•' : 0)}</span><span><b>${esc(pkgTitle(p))}</b><small>${p.id === cur ? '<span class="pkhas">adding here · </span>' : ''}${esc(shPkgSub(p))} · ${shortDate(p.updated)}${n ? ` · <span class="pkhas">already has ${n}</span>` : ''}</small></span></button>`; }).join('')}
       ${ps.length ? '' : '<p class="hint pkempty">No orders in this project yet.</p>'}
       <button type="button" class="pkaddnew" data-s="new">+ New order</button>`; };
   el.innerHTML = `<div class="sheet pkpick" role="dialog" aria-label="${esc(title)}">
@@ -3052,8 +3052,9 @@ function startRename(el) {
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); };
   inp.onblur = () => finish(true);
 }
+const GRIP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v15M9 19l-5 2M9 19l5 2M9 5h11M20 5v4"/></svg>';
 function pkCardHtml(p) {
-  const T = pkgTotals(p.items), lv = baseVer(p), sent = p.shares[p.shares.length - 1], fx = pkgFixtures(p);
+  const T = pkgTotals(p.items), lv = baseVer(p), sent = p.shares[p.shares.length - 1], fx = pkgFixtures(p), other = fx ? '' : noLightsLabel(p);
   // At a glance: name, two big numbers, then the version and sent state as coloured pills.
   // Sent status is for the version shown (edits since it are never sent); an earlier send is mentioned instead.
   const dirty = isDirty(p), mine = lv && !dirty ? sentOf(p, lv.n).pop() : null;
@@ -3063,9 +3064,9 @@ function pkCardHtml(p) {
   const kw = T.acW ? bigNum(fmtW(T.acW)) : '';
   return `<div class="pkcard v2" data-pid="${p.id}">
     <a class="pkmain" href="#/package/${p.id}">
-      <span class="pkthumbs">${p.items.length ? p.items.slice(0, 4).map((it) => `<img loading="lazy" src="${esc(imgOf(it.id))}" alt="">`).join('') : '<i>empty</i>'}</span>
+      <span class="pkthumbs">${p.items.length ? p.items.slice(0, 4).map((it) => `<img loading="lazy" src="${esc(imgOf(it.id))}" alt="">`).join('') : other ? `<i class="pkico">${other === 'Grip only' ? GRIP_ICO : gearIco('kit')}</i>` : '<i>empty</i>'}</span>
       <span class="pkinfo"><b class="pkname">${esc(pkgTitle(p))}</b>
-        <span class="pkstats"><span><b>${fx}</b> fixture${fx === 1 ? '' : 's'}</span>${kw ? `<span><b>${kw}</b></span>` : ''}</span>
+        <span class="pkstats">${other ? `<span class="pkoth">${esc(other)}</span>` : `<span><b>${fx}</b> fixture${fx === 1 ? '' : 's'}</span>`}${kw ? `<span><b>${kw}</b></span>` : ''}</span>
         <span class="pkpills"><span class="pkpill ${dirty ? 'warn' : 'ver'}">${esc(ver)}</span>${sentPill}</span></span>
       <i class="pkgo" aria-hidden="true">›</i>
     </a>
@@ -4158,7 +4159,10 @@ const hasDept = (p, dept) => pkgHasGear(deptCut(p, dept));
 const projNoteRow = (J) => (J?.notes?.trim() ? [['Project notes', J.notes.trim()]] : []);
 const pkgHasGear = (p) => p.items.some((it) => byId[it.id]) || !!p.trucks?.length || (p.acc || []).some((a) => accById[a]);
 const projShareable = (J) => pkgsIn(J.id).filter(pkgHasGear);
-const shPkgSub = (p) => { const fx = pkgFixtures(p); return fx ? `${fx} fixture${fx === 1 ? '' : 's'}` : deptSplit(p, 'all').L ? 'No loose lights' : 'Grip only'; };
+// What an order holds, in a few words: its fixtures, or what it has instead when there are no lights in it.
+const noLightsLabel = (p) => { if (!pkgHasGear(p)) return ''; const { L, G } = deptSplit(p, 'all'); if (!L) return 'Grip only';
+  const t = p.trucks.filter((x) => truckDept(x) !== 'grip'); return t.length ? `${t[0].name}${t.length > 1 ? ` + ${t.length - 1} more` : ''}` : G ? 'Electric gear and grip' : 'Electric gear'; };
+const shPkgSub = (p) => { const fx = pkgFixtures(p); return (!fx && noLightsLabel(p)) || `${fx} fixture${fx === 1 ? '' : 's'}`; };
 // `sel` (from the share sheet) limits which packages and which production details go out; default is everything.
 const selPkgs = (J, sel) => projShareable(J).filter((p) => !sel || sel.pkgs.has(p.id));
 const selDetails = (J, sel) => projDetails(J).filter(([k]) => !sel || sel.det.has(k));
