@@ -3363,3 +3363,5 @@ body.gskp-on .stepfoot { display: none; }
 .shdet summary i { width: 18px; height: 18px; color: var(--dim); transition: transform .2s; } .shdet summary i svg { width: 18px; height: 18px; display: block; }
 .shdet[open] summary i { transform: rotate(180deg); }
 .shdet .shgrp { margin: 8px 0 0; }
+@media (max-width: 520px) { .jacts { display: flex; flex-wrap: wrap; } .jacts .btn { flex: 1 1 0; } .jacts #jshare { flex: 1 0 100%; min-height: 48px; } }
+.jacts .btn svg { flex: none; }
