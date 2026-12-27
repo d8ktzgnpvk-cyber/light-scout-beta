@@ -1518,7 +1518,7 @@ function looseHtml(p, editable, side = '') {
     ${editable ? `<div class="looserows">${rows.map(row).join('')}</div>` : `<div class="pitem loose">${accRowsHtml({ acc: rows.flatMap(([a, n]) => Array(n).fill(a)) }, false, true)}</div>`}</section>`;
   if (side === 'grip') return GSTEPS.map((s) => [s, all.filter(([a]) => accById[a].gear === s.k)]).filter(([, r]) => r.length).map(([s, rows]) => { const key = `${p.id}:${s.k}`, on = GFOLD.has(key);
     return `<section class="gfold${on ? ' open' : ''}" data-dept="grip"><button type="button" class="gfhead" data-gfold="${key}" aria-expanded="${on}"><span class="gfico">${gearIco(s.k)}</span><span class="gftx"><b>${esc(s.t)}</b><small>${rows.map(([a, n]) => `${n}× ${esc(accById[a].name)}`).join(', ')}</small></span><i class="gfchev" aria-hidden="true">${CHEV_ICO}</i></button>
-      <div class="gfbody"><div class="looserows">${rows.map(row).join('')}</div></div></section>`; }).join('');
+      <div class="gfbody loosegrp">${rows.map(row).join('')}</div></section>`; }).join('');
   const acc = all.filter(([a]) => !accById[a].gearItem);
   const steps = LSTEPS.concat(GSTEPS).map((s) => [s, all.filter(([a]) => accById[a].gear === s.k)]).filter(([, r]) => r.length);
   return `<div class="ptable${side ? ' slimrows' : ''}">${acc.length ? sec('Accessories', 'Not assigned to a light', acc) : ''}${steps.map(([s, r]) => sec(GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, null, r, GSTEPS.includes(s) ? 'grip' : 'elec')).join('')}</div>`;

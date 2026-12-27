@@ -3373,7 +3373,9 @@ body.gskp-on .stepfoot { display: none; }
 
 /* b80: grip sheet section headers — title, Clear and the arrow on one centred line, clear of the card below */
 .gshead { min-height: 48px; padding: 0 0 0 2px; margin-bottom: 6px; }
-.gshead h2 { margin-right: 116px; line-height: 1.15; }
+.gshead h2 { margin-right: 72px; line-height: 1.15; }
+.gssec.z .gshead h2 { margin-right: 0; }
+@media (max-width: 480px) { .gshead h2 { font-size: 18.5px; letter-spacing: -.02em; } }
 .gshead .chev { position: relative; flex: none; width: 32px; height: 32px; color: var(--sky); }
 .gshead .chev svg { position: relative; width: 16px; height: 16px; }
 .gshead .chev::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--panel); }
@@ -3399,3 +3401,12 @@ body.gskp-on .stepfoot { display: none; }
 .gfchev { flex: none; width: 32px; height: 32px; display: grid; place-items: center; color: #a9b8ff; transition: transform .2s; }
 .gfold.open .gfchev { transform: rotate(180deg); }
 .gfbody { display: none; border-top: 1px solid var(--line); } .gfold.open .gfbody { display: block; }
+/* rows inside an opened grip section: one short line each, stepper sideways */
+.gfbody .pitem.looserow { margin: 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.gfbody .pitem.looserow:first-child { border-top: 0; }
+.gfbody .pitem.slim .rowfg { grid-template-columns: minmax(0, 1fr) auto; min-height: 60px; padding: 7px 10px 7px 14px; border-radius: 0; }
+.gfbody .rowfg > .gico { display: none; }
+.gfbody .nm { font-size: 15.5px; font-weight: 600; } .gfbody .meta { font-size: 13px; color: var(--dim); }
+.gfbody .pitem.slim .stepper.lq { flex-direction: row; width: auto; }
+.gfbody .pitem.slim .stepper.lq button { width: 42px; height: 44px; }
+.gfbody .pitem.slim .stepper.lq span { min-width: 28px; text-align: center; font-size: 17px; }
