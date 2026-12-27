@@ -3352,3 +3352,14 @@ body.gskp-on .stepfoot { display: none; }
 /* b75: the project card shows only its order count */
 .jstats { display: flex; }
 .jstats .jst { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; } .jstats .jst b { font-size: 22px; } .jstats .jst small { margin: 0; font-size: 12.5px; }
+
+/* b77: one Share sheet */
+.shgrp.shdept { margin: 0 0 16px; }
+.shck.off input { cursor: default; }
+.shdet { margin: 0 0 16px; }
+.shdet summary { display: flex; align-items: center; min-height: 58px; padding: 10px 14px; border-radius: 16px; background: var(--panel2); cursor: pointer; list-style: none; }
+.shdet summary::-webkit-details-marker { display: none; }
+.shdet summary > span { flex: 1; display: flex; flex-direction: column; } .shdet summary b { font-size: 16px; font-weight: 650; } .shdet summary small { margin-top: 2px; font-size: 13px; color: var(--dim); }
+.shdet summary i { width: 18px; height: 18px; color: var(--dim); transition: transform .2s; } .shdet summary i svg { width: 18px; height: 18px; display: block; }
+.shdet[open] summary i { transform: rotate(180deg); }
+.shdet .shgrp { margin: 8px 0 0; }
