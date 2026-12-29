@@ -3416,6 +3416,11 @@ body.gskp-on .stepfoot { display: none; }
 .empty .cuadd { display: flex; width: max-content; margin: 8px auto 0; }
 .gssec .cuadd { width: 100%; padding: 0 14px; min-height: 48px; border-top: 1px solid var(--line); }
 #gsheet.filled .cuadd { display: none; }
+/* Custom on the grip sheet: only your own items, in the sections that have some */
+#gsheet.cusonly .gsgrid, #gsheet.cusonly .gssub, #gsheet.cusonly .gsrow:not(.cu), #gsheet.cusonly .gssec:not(.hascu), #gsheet.cusonly.filled .gssec.zc { display: none; }
+.gsbar .gstog { flex: none; }
+@media (max-width: 420px) { .gsbar { gap: 6px; } .gsbar .gstog { padding: 0 10px; } .gsbar .gsjump small { display: none; } }
+@media (max-width: 420px) { .ffav .opts { gap: 4px; } .ffav .chip { padding-left: 8.5px; padding-right: 8.5px; } }
 .curow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .curow .rcount, .curow .axcount { margin: 0 2px; flex: 1; min-width: 0; }
 .curow .cuadd { flex: none; }

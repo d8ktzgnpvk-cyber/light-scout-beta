@@ -154,7 +154,7 @@ function gearSuggest(k, p) {
   }
   return null;
 }
-const GX = { q: {}, f: {}, hide: {} };
+const GX = { q: {}, f: {}, c: {}, hide: {} }; // c: only custom items
 const TABLAST = { lit: '#/', grip: '#/grip', gripBrowse: '#/grip/trucks' };
 function renderGear(view, r) {
   const grip = r.grip, k = r.step, S = grip ? GSTEPS : LSTEPS, st = S.find((s) => s.k === k) || S[0];
@@ -181,16 +181,16 @@ function renderGear(view, r) {
       <span class="qcol"><span class="stepper sm lq${n ? '' : ' zero'}" data-g="${g.id}"><button type="button" data-gd="-1" aria-label="One less ${nm}"${n ? '' : ' disabled'}>−</button><span>${n}</span><button type="button" data-gd="1" aria-label="One more ${nm}">+</button></span></span></div></div>`; };
   const listHtml = () => {
     const q = (GX.q[k] || '').trim().toLowerCase().split(/\s+/).filter(Boolean), f = GX.f[k] || [];
-    const rows = all.filter((g) => (!f.length || f.includes(g.type)) && q.every((w) => `${g.name} ${g.meta} ${g.type}`.toLowerCase().includes(w))).sort((x, y) => !!y.custom - !!x.custom);
-    if (!rows.length) return `<p class="gempty">${all.length ? 'Nothing matches. Try another word or clear the filters.' : ''}</p>${GX.q[k] ? cusAddBtn(k, '', GX.q[k].trim()) : ''}`;
+    const rows = all.filter((g) => (!GX.c[k] || g.custom) && (!f.length || f.includes(g.type)) && q.every((w) => `${g.name} ${g.meta} ${g.type}`.toLowerCase().includes(w))).sort((x, y) => !!y.custom - !!x.custom);
+    if (!rows.length) return `<p class="gempty">${GX.c[k] && !all.some((g) => g.custom) ? `No custom items in ${esc(st.t)} yet. Tap “+ Add custom ${esc(Custom.noun(k, ''))}” above to make one.` : all.length ? 'Nothing matches. Try another word or clear the filters.' : ''}</p>${GX.q[k] ? cusAddBtn(k, '', GX.q[k].trim()) : ''}`;
     return `<div class="ptable"><section class="loosegrp gearlist">${types.filter((t) => rows.some((g) => g.type === t)).map((t) => `<h3 class="gtype">${esc(t)}</h3>${rows.filter((g) => g.type === t).map(rowHtml).join('')}`).join('')}</section></div>`;
   };
-  const pickedHtml = () => { const f = GX.f[k] || []; return f.length ? `Showing <b>${f.map(esc).join('</b>, <b>')}</b> <button type="button" class="glink" data-gf="clear">Clear</button>` : ''; };
+  const pickedHtml = () => { const f = [...(GX.c[k] ? ['✎ Custom'] : []), ...(GX.f[k] || [])]; return f.length ? `Showing <b>${f.map(esc).join('</b>, <b>')}</b> <button type="button" class="glink" data-gf="clear">Clear</button>` : ''; };
   const trucks = k === 'trucks' ? `<div class="gsoon"><span class="gix big">${gearIco('trucks')}</span><b>Truck packages are next</b><p>Starter 1-, 3- and 5-ton grip trucks built from real rental lists, which you can duplicate, edit and save as your own. Meanwhile, every grip category is ready: tap the bar above.</p></div>` : '';
   view.innerHTML = `${stepBarHtml(grip, st.k)}${grip ? GS_MODE_BROWSE : ''}<h1 class="axh1 gh1">${esc(st.t)}</h1>
     ${trucks || `<div id="ghelp">${helpHtml()}</div>
     <div class="gsf"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Search ${esc(st.t.toLowerCase())}" value="${esc(GX.q[k] || '')}" autocomplete="off" enterkeyhint="search"></label>
-      <button type="button" class="fbtn" data-gf="open" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${(GX.f[k] || []).length ? ` <span class="countpill">${GX.f[k].length}</span>` : ''}</button></div>
+      <button type="button" class="fbtn" data-gf="open" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${((n) => (n ? ` <span class="countpill">${n}</span>` : ''))((GX.f[k] || []).length + (GX.c[k] ? 1 : 0))}</button></div>
     <div class="gpicked" id="gpicked">${pickedHtml()}</div>
     ${cusAddBtn(k)}
     <div id="glist">${listHtml()}</div>`}${!grip && k === 'other' ? stepFoot(true) : ''}`;
@@ -209,7 +209,7 @@ function renderGear(view, r) {
       let t = 0; sug.add.forEach((n, id) => { for (let i = 0; i < n; i++) p.acc = [...(p.acc || []), id]; t += n; });
       touchPkg(p); tick(); toast(`Added ${t} item${t === 1 ? '' : 's'} to ${pkgTitle(p)}`); refresh(); return; }
     const f = e.target.closest('[data-gf]');
-    if (f && f.dataset.gf === 'clear') { GX.f[k] = []; refresh(); return; }
+    if (f && f.dataset.gf === 'clear') { GX.f[k] = []; GX.c[k] = false; refresh(); return; }
     if (f && f.dataset.gf === 'open') openGearFilter(k, types, all, refresh);
   };
 }
@@ -231,7 +231,7 @@ const GS_ICO = {
 const gsIco = (k) => `<span class="gsico"><svg viewBox="0 0 24 24" aria-hidden="true">${GS_ICO[k] || ''}</svg></span>`;
 const GSHEET = window.GRIPSHEET || [];
 const GS_MODE_BROWSE = '<div class="gsmode" role="group" aria-label="Grip view"><a href="#/grip">Sheet</a><a aria-current="page">Browse</a></div>';
-const GSX = { filled: false, q: '', closed: (() => { try { return JSON.parse(localStorage.getItem('ls.gs.closed')) || {}; } catch { return {}; } })(), auto: localStorage.getItem('ls.gs.auto') !== '0' };
+const GSX = { filled: false, cus: false, q: '', closed: (() => { try { return JSON.parse(localStorage.getItem('ls.gs.closed')) || {}; } catch { return {}; } })(), auto: localStorage.getItem('ls.gs.auto') !== '0' };
 const GS_ALL = []; const GS_META = {}; // every box in entry order, and what each one is
 const gsFill = () => GSHEET.forEach((s) => {
   if (s.grid) s.grid.cols.forEach((c, ci) => s.grid.rows.forEach((r, ri) => { const id = s.grid.cell[ri][ci]; if (id) { GS_ALL.push(id); GS_META[id] = { s, name: `${c} · ${r}` }; } }));
@@ -267,8 +267,8 @@ function renderGripSheet(view) {
       parts.push(`<table class="gsgrid"><colgroup><col>${g.cols.map(() => '<col class="c">').join('')}</colgroup><thead><tr><th>${s.k === 'rail' ? 'Length' : s.k === 'oh' ? 'Fabric' : 'Type'}</th>${g.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
         <tbody>${g.rows.map((r, ri) => `<tr data-gr="${esc(r)}"><td>${esc(r).replace('Checkerboard', 'Checker&shy;board')}</td>${g.cell[ri].map((id) => `<td>${id ? cell(id) : '<span class="gscell na" aria-hidden="true"></span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
     s.subs.forEach(([t, rows]) => { if (t) parts.push(`<div class="gssub">${esc(t)}</div>`);
-      rows.forEach(([id, label]) => parts.push(`<div class="gsrow" data-row="${id}"><span class="nm">${esc(label)}${accById[id].custom && accById[id].meta ? `<small class="cumeta">${esc(accById[id].meta)}</small>` : ''}${cusTag(id)}</span><span class="df"></span>${cell(id)}</div>`)); });
-    return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}${cusAddBtn('grip', s.k)}</div></section>`;
+      rows.forEach(([id, label]) => parts.push(`<div class="gsrow${accById[id].custom ? ' cu' : ''}" data-row="${id}"><span class="nm">${esc(label)}${accById[id].custom && accById[id].meta ? `<small class="cumeta">${esc(accById[id].meta)}</small>` : ''}${cusTag(id)}</span><span class="df"></span>${cell(id)}</div>`)); });
+    return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}${s.subs.some((x) => x.cus) ? ' hascu' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}${cusAddBtn('grip', s.k)}</div></section>`;
   };
   view.innerHTML = `${stepBarHtml(false, 'grip')}<h1 class="axh1 gh1">Grip</h1>${mode}
     <div class="gssaved" id="gssaved" role="status"><span>Saved to <b>${esc(pkgTitle(P))}</b></span></div>
@@ -276,9 +276,10 @@ function renderGripSheet(view) {
     <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><span class="gspchg" aria-hidden="true">Change</span></button></div>
     <div class="gsbar"><button type="button" class="gsjump" data-gsx="jump"><i aria-hidden="true">☰</i><b id="gsjt"></b><small id="gsjn"></small></button>
       <button type="button" class="gstog" data-gsx="search" aria-label="Search the sheet" aria-pressed="${!!GSX.q}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-      <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button></div>
+      <button type="button" class="gstog" data-gsx="filled" aria-pressed="${GSX.filled}">Filled</button><button type="button" class="gstog" data-gsx="cus" aria-pressed="${GSX.cus}">Custom</button></div>
     <label class="search gssearch${GSX.q ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsq" type="search" placeholder="Search the sheet" value="${esc(GSX.q)}" autocomplete="off" enterkeyhint="search"></label>
-    <div id="gsheet" class="${GSX.filled ? 'filled' : ''}">${GSHEET.map(secHtml).join('')}</div>
+    <div id="gsheet" class="${GSX.filled ? 'filled' : ''}${GSX.cus ? ' cusonly' : ''}">${GSHEET.map(secHtml).join('')}</div>
+    <div class="empty" id="gscue" hidden></div>
     <div class="gskp" id="gskp"><div class="gskpin"><div class="gskstrip"><div class="what"><b id="gskt"></b><small id="gsks"></small></div><span class="gsok" id="gsok">✓ Saved</span><button type="button" class="gsauto" data-k="auto" aria-pressed="${GSX.auto}">${GSX.auto ? 'Auto-next ✓' : 'Auto-next off'}</button></div>
       <div class="gskeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join('')}
       <button type="button" class="fn" data-k="del" aria-label="Delete">⌫</button><button type="button" class="fn" data-k="up" aria-label="Previous box">↑</button><button type="button" class="next" data-k="next">Next ↓</button><button type="button" class="fn" data-k="done">Done</button></div></div></div>${stepFoot()}`;
@@ -292,17 +293,25 @@ function renderGripSheet(view) {
     if (row) { row.classList.toggle('has', !!v); row.classList.toggle('z', !v); row.querySelector('.df').textContent = d ? (d > 0 ? `+${d}` : `−${-d}`) : ''; }
     else c.classList.toggle('dif', !!d);
     if (tr) { const any = [...tr.querySelectorAll('.gscell[data-gid]')].some((x) => q(x.dataset.gid)); tr.classList.toggle('has', any); tr.classList.toggle('z', !any); } };
+  // Custom: only your own items. Sections that hold some open up; folding goes back to how it was afterwards.
+  const cusNone = () => { const n = $('#gscue'); if (!n) return; const any = GSHEET.some((s) => s.subs.some((x) => x.cus));
+    n.hidden = !GSX.cus || [...view.querySelectorAll('.gssec')].some((x) => x.offsetParent !== null);
+    n.innerHTML = n.hidden ? '' : any ? 'No custom items match.' : 'No custom grip items yet.<button type="button" class="cuadd" data-act="cupick" data-k="grip">+ Add custom grip item</button>'; };
+  const cusOpen = () => view.querySelectorAll('.gssec').forEach((x) => x.classList.toggle('closed', !(GSX.cus && x.classList.contains('hascu')) && !!GSX.closed[x.dataset.sec]));
+  if (GSX.cus) cusOpen();
   const counts = () => {
     const per = {};
     GSHEET.forEach((s) => { per[s.k] = { l: 0, n: 0 }; });
     GS_ALL.forEach((id) => { const v = q(id), m = per[GS_META[id].s.k]; if (v) { m.l++; m.n += v; } });
     GSHEET.forEach((s) => { const el = view.querySelector(`#gs-${s.k}`); if (!el) return; const m = per[s.k];
-      el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m; });
+      el.querySelector('.cnt').textContent = m.l ? `${m.l} line${m.l > 1 ? 's' : ''} · ${m.n} pcs` : ''; el.classList.toggle('z', !m.l); s._m = m;
+      el.classList.toggle('zc', !s.subs.some((x) => x.cus && x[1].some(([id]) => q(id)))); });
+    cusNone();
     const lines = GS_ALL.filter((id) => q(id)).length;
     $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Custom' : 'Scratch';
     jumpLabel(); };
-  const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; let cur = GSHEET[0];
-    GSHEET.forEach((s) => { const el = $(`#gs-${s.k}`); if (el && el.getBoundingClientRect().top <= y) cur = s; });
+  const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; const seen = GSHEET.filter((s) => $(`#gs-${s.k}`)?.offsetParent); let cur = seen[0] || GSHEET[0];
+    seen.forEach((s) => { if ($(`#gs-${s.k}`).getBoundingClientRect().top <= y) cur = s; });
     $('#gsjt').textContent = cur.t; $('#gsjn').textContent = cur._m?.l ? `${cur._m.l} filled` : ''; };
   GS_ALL.forEach(paint); counts();
   // Number pad
@@ -349,9 +358,9 @@ function renderGripSheet(view) {
   // Search and Filled
   const filter = () => { const w = GSX.q.toLowerCase().trim();
     view.querySelectorAll('.gssec').forEach((sec) => { const s = GSHEET.find((x) => x.k === sec.dataset.sec), all = !w || s.t.toLowerCase().includes(w); let any = all;
-      sec.querySelectorAll('.gsrow').forEach((r) => { const hit = all || r.textContent.toLowerCase().includes(w); r.classList.toggle('qhide', !hit); any ||= hit; });
-      sec.querySelectorAll('tr[data-gr]').forEach((r) => { const hit = all || r.dataset.gr.toLowerCase().includes(w) || s.grid.cols.some((c) => w.includes(c.toLowerCase())); r.classList.toggle('qhide', !hit); any ||= hit; });
-      sec.querySelectorAll('.gssub').forEach((x) => x.classList.toggle('qhide', !!w && !all)); sec.classList.toggle('qhide', !any); if (w && any) sec.classList.remove('closed'); }); };
+      sec.querySelectorAll('.gsrow').forEach((r) => { const hit = all || r.textContent.toLowerCase().includes(w); r.classList.toggle('qhide', !hit); any ||= hit && (!GSX.cus || r.classList.contains('cu')); });
+      sec.querySelectorAll('tr[data-gr]').forEach((r) => { const hit = all || r.dataset.gr.toLowerCase().includes(w) || s.grid.cols.some((c) => w.includes(c.toLowerCase())); r.classList.toggle('qhide', !hit); any ||= hit && !GSX.cus; });
+      sec.querySelectorAll('.gssub').forEach((x) => x.classList.toggle('qhide', !!w && !all)); sec.classList.toggle('qhide', !any); if (w && any) sec.classList.remove('closed'); }); cusNone(); jumpLabel(); };
   if (GSX.q) filter();
   $('#gsq').oninput = (e) => { GSX.q = e.target.value; done(); filter(); };
   const scrollHandler = () => { if (!document.body.contains(view.querySelector('.gsbar'))) { removeEventListener('scroll', scrollHandler); return; } jumpLabel(); };
@@ -389,7 +398,8 @@ function renderGripSheet(view) {
       const y = scrollY; renderGripSheet(view); scrollTo(0, y); return; }
     const x = e.target.closest('[data-gsx]'); if (!x) return;
     const a = x.dataset.gsx;
-    if (a === 'filled') { GSX.filled = !GSX.filled; x.setAttribute('aria-pressed', GSX.filled); $('#gsheet').classList.toggle('filled', GSX.filled); done(); }
+    if (a === 'filled') { GSX.filled = !GSX.filled; x.setAttribute('aria-pressed', GSX.filled); $('#gsheet').classList.toggle('filled', GSX.filled); done(); cusNone(); }
+    else if (a === 'cus') { GSX.cus = !GSX.cus; x.setAttribute('aria-pressed', GSX.cus); $('#gsheet').classList.toggle('cusonly', GSX.cus); done(); cusOpen(); filter(); jumpLabel(); }
     else if (a === 'search') { const s = view.querySelector('.gssearch'), on = !s.classList.contains('on'); s.classList.toggle('on', on); x.setAttribute('aria-pressed', on); if (on) $('#gsq').focus(); else { GSX.q = ''; $('#gsq').value = ''; filter(); } }
     else if (a === 'jump') { done(); openGsJump(); }
     else if (a === 'presets') { done(); openGsPresets(); }
@@ -423,32 +433,35 @@ function renderGripSheet(view) {
     const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
     el.onclick = (e) => { const b = e.target.closest('[data-j]');
       if (b) { close(); const k = b.dataset.j; GSX.closed[k] = false; save('ls.gs.closed', GSX.closed); const s = $(`#gs-${k}`); s.classList.remove('closed');
+        if (!s.offsetParent) ['cus', 'filled'].forEach((m) => { if (GSX[m]) view.querySelector(`[data-gsx="${m}"]`).click(); }); // hidden by Custom or Filled: show the whole sheet
         const off = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 56) + view.querySelector('.gsbar').offsetHeight + 4;
         scrollTo({ top: s.getBoundingClientRect().top + scrollY - off, behavior: 'smooth' }); return; }
       if (e.target === el || e.target.closest('[data-s="close"]')) close(); };
   };
 }
 function openGearFilter(k, types, all, done) {
-  let sel = new Set(GX.f[k] || []);
+  let sel = new Set(GX.f[k] || []), cus = !!GX.c[k];
   const el = document.createElement('div'); el.className = 'sheetwrap';
-  const count = () => all.filter((g) => !sel.size || sel.has(g.type)).length;
+  const count = () => all.filter((g) => (!cus || g.custom) && (!sel.size || sel.has(g.type))).length;
   const paint = () => { el.innerHTML = `<div class="sheet" role="dialog" aria-label="Filter"><div class="sheethead"><b>Filter</b><button type="button" class="glink" data-x="clear">Clear all</button><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    <div class="gfg">Show</div><div class="gopts"><button type="button" class="gopt${cus ? ' on' : ''}" data-x="cus" aria-pressed="${cus}"><span>✎ Custom</span>${cus ? '<i>✓</i>' : ''}</button></div>
     <div class="gfg">Type</div><div class="gopts">${types.map((t) => `<button type="button" class="gopt${sel.has(t) ? ' on' : ''}" data-t="${esc(t)}" aria-pressed="${sel.has(t)}"><span>${esc(t)}</span>${sel.has(t) ? '<i>✓</i>' : ''}</button>`).join('')}</div>
     <button type="button" class="btn gshow" data-x="show">Show ${count()} item${count() === 1 ? '' : 's'}</button></div>`; };
   paint(); document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
-  const close = (apply) => { if (apply) { GX.f[k] = [...sel]; done(); } el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
+  const close = (apply) => { if (apply) { GX.f[k] = [...sel]; GX.c[k] = cus; done(); } el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
   el.onclick = (e) => {
     if (e.target === el || e.target.closest('[data-s="close"]')) { close(true); return; }
     const o = e.target.closest('[data-t]'); if (o) { const t = o.dataset.t; sel.has(t) ? sel.delete(t) : sel.add(t); paint(); el.classList.add('open'); return; }
     const x = e.target.closest('[data-x]'); if (!x) return;
-    if (x.dataset.x === 'clear') { sel = new Set(); paint(); el.classList.add('open'); } else close(true);
+    if (x.dataset.x === 'cus') { cus = !cus; paint(); el.classList.add('open'); }
+    else if (x.dataset.x === 'clear') { sel = new Set(); cus = false; paint(); el.classList.add('open'); } else close(true);
   };
 }
 
 const MAX_CMP = 6;
 // Accessories tab state (see the Accessories tab section): light, package, where to return, the draft of picks, filters.
-const AX = { lid: '', pid: '', q: '', fit: [], brand: [], grp: [], kind: [], fav: false, famSel: {}, limit: 60, cur: '#/accessories' };
+const AX = { lid: '', pid: '', q: '', fit: [], brand: [], grp: [], kind: [], fav: false, cus: false, famSel: {}, limit: 60, cur: '#/accessories' };
 // After "Accessories" in a package row's panel, coming back to that package reopens the panel: { pid, lid }.
 let ROW_REOPEN = null;
 let QL_REOPEN = ''; // a Quick look that opened Accessories comes back when you return to the list
@@ -669,8 +682,8 @@ async function cusAskRemove(id) {
   return true;
 }
 const CUS_CATS = [['light', 'Lights'], ['accs', 'Accessories'], ['stands', 'Stands'], ['distro', 'Distro'], ['control', 'Control'], ['power', 'Power'], ['other', 'Other'], ['grip', 'Grip']];
-async function cusPick() {
-  let k = await chooseSheet('Add custom item', CUS_CATS.map(([c, t]) => ({ k: c, label: t }))), sec = '';
+async function cusPick(only = '') {
+  let k = only || await chooseSheet('Add custom item', CUS_CATS.map(([c, t]) => ({ k: c, label: t }))), sec = '';
   if (k === 'grip') { sec = await chooseSheet('Grip section', GSHEET.map((s) => ({ k: s.k, label: s.t }))); if (!sec) return; }
   if (k) setTimeout(() => openCustom({ k, sec }), 260);
 }
@@ -2002,7 +2015,7 @@ const CHIPCLS = {
 };
 const brandOpts = () => [...new Set(LIGHTS.map((l) => l.brand))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).map((b) => [b, b]);
 const GROUPS = [
-  { k: 'fav', label: 'Favorites', opts: [['on', '♥ Favorites'], ['inorder', '✓ Added to order']] },
+  { k: 'fav', label: 'Favorites', opts: [['on', '♥ Favorites'], ['custom', '✎ Custom'], ['inorder', '✓ Added to order']] },
   { k: 'tier', label: 'Brightness', opts: TIERS.slice(1).map((t) => [String(t.n), t.label, t.eq]) },
   // Brands come from the data, A–Z (case-insensitive), so new brands appear in order automatically.
   { k: 'brand', label: 'Brand', opts: brandOpts() },
@@ -2036,6 +2049,7 @@ function matches(l) {
     if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
   }
   if (F.fav.includes('on') && !FAVS.has(l.id)) return false;
+  if (F.fav.includes('custom') && !l.custom) return false; // your own custom lights
   if (F.fav.includes('inorder') && !activePkg()?.items.some((it) => it.id === l.id && it.qty > 0)) return false; // only lights in the order you're adding to
   if (F.brand.length && !F.brand.includes(l.brand)) return false;
   if (F.tier.length && !F.tier.includes(String(l.tier))) return false;
@@ -2152,7 +2166,7 @@ function renderCatalog(view) {
       </span>
     </div>
     <div class="filters" id="filters" hidden>
-      <div class="fgroup ffav"><div class="opts"><button type="button" class="chip" data-g="fav" data-v="on">♥ Favorites</button><button type="button" class="chip inorderchip" data-g="fav" data-v="inorder">✓ Added to order</button></div></div>
+      <div class="fgroup ffav"><div class="opts"><button type="button" class="chip" data-g="fav" data-v="on">♥ Favorites</button><button type="button" class="chip" data-g="fav" data-v="custom">✎ Custom</button><button type="button" class="chip inorderchip" data-g="fav" data-v="inorder">✓ Added to order</button></div></div>
       <div class="fgroup fsrcg"><div class="srcbar">${[['Tungsten', 'TUNG'], ['HMI', 'HMI'], ['LED', 'LED']].map(([v, lab]) => `<button type="button" class="chip tc ${CHIPCLS.source[v]}" data-g="source" data-v="${v}" aria-label="${v} only">${lab}</button>`).join('')}</div></div>
       ${GROUPS.filter((g) => g.k !== 'source' && g.k !== 'fav').map((g) => `<div class="fgroup${g.k === 'tier' ? ' ftier' : ''}">${g.k === 'fav' ? '' : `<h4>${esc(g.label)}</h4>`}<div class="opts">
         ${g.k === 'tier' ? g.opts.map(([v, lab]) => `<button type="button" class="chip tierchip" data-g="tier" data-v="${esc(v)}" aria-label="${esc(lab)} (${esc(TIER_SHORT[v])})" title="${esc(lab)}">${tierIco(+v)}<small>${esc(TIER_SHORT[v])}</small></button>`).join('')
@@ -2166,7 +2180,7 @@ function renderCatalog(view) {
   const refresh = () => {
     const list = LIGHTS.filter(matches).sort(SORTS[F.sort][1]);
     $('#results').innerHTML = list.length ? list.map(card).join('')
-      : `<div class="empty" style="grid-column:1/-1">No lights match.<br><button class="linkbtn" data-act="fclear">Clear filters</button>${F.q.trim() ? cusAddBtn('light', '', F.q.trim()) : ''}</div>`;
+      : `<div class="empty" style="grid-column:1/-1">${F.fav.includes('custom') && !LIGHTS.some((l) => l.custom) ? 'No custom lights yet.' : 'No lights match.'}<br><button class="linkbtn" data-act="fclear">Clear filters</button>${F.q.trim() || F.fav.includes('custom') ? cusAddBtn('light', '', F.q.trim()) : ''}</div>`;
     $('#rcount').textContent = `${list.length} light${list.length === 1 ? '' : 's'}`;
     $('#fdone').textContent = list.length ? `Show ${list.length} light${list.length === 1 ? '' : 's'}` : 'No lights match';
     const n = activeFilterCount(); $('#fcount').textContent = n || ''; $('#fcount').hidden = !n;
@@ -4646,7 +4660,7 @@ function axRows() {
   const kindOn = AX.kind.filter((k) => kinds.includes(k));
   const byKind = kindOn.length ? rows.filter((r) => kindOn.includes(accKind(r.a)))
     : AX.grp.length ? rows.filter((r) => AX.grp.includes(kindGroup(accKind(r.a))))
-    : rows.filter((r) => accCat(r.a) !== 'Spare parts');
+    : rows.filter((r) => accCat(r.a) !== 'Spare parts' || r.a.custom);
   // Brands: every brand that fits (the Type picks don't add or remove any), in a fixed order —
   // the light's own brand, then DoPchoice and Chimera, then A–Z. Ones with nothing of the picked type are dimmed.
   const lead = [l?.brand, 'DoPchoice', 'Chimera'].filter(Boolean);
@@ -4654,6 +4668,7 @@ function axRows() {
   const brandOff = brands.filter((b) => !byKind.some((r) => r.a.brand === b));
   let out = AX.brand.length ? byKind.filter((r) => AX.brand.includes(r.a.brand)) : byKind;
   if (AX.fav) out = out.filter((r) => FAVS.has(r.a.id) || (r.a.fam && ACCS.some((x) => x.fam === r.a.fam && FAVS.has(x.id))));
+  if (AX.cus) out = out.filter((r) => r.a.custom);
   return { rows: out, kinds: kinds.length > 1 ? kinds : [], grps, grpOff, brands, brandOff };
 }
 // One tile per product; sizes of one family (Octa 3' / 5' / 7') share a tile with size buttons.
@@ -4695,7 +4710,7 @@ const axChips = (g, opts, on, lab = '', off = [], more = '') => (opts.length ? `
 const addonsFor = (aid, l) => ACCS.filter((x) => isAddon(x) && x.for.includes(aid) && (!l || !heatWhy(x, l)));
 // What's filtered, in accent text, each with × to drop it, plus Clear all (as on the Lights page).
 function axActiveHtml(l) {
-  const sel = [...AX.fit.map((v) => ['fit', v, fitWord(v, l)]), ...(AX.fav ? [['fav', '1', '♥ Favorites']] : []),
+  const sel = [...AX.fit.map((v) => ['fit', v, fitWord(v, l)]), ...(AX.fav ? [['fav', '1', '♥ Favorites']] : []), ...(AX.cus ? [['cus', '1', '✎ Custom']] : []),
     ...AX.grp.map((v) => ['grp', v, v]), ...AX.kind.map((v) => ['kind', v, v]), ...AX.brand.map((v) => ['brand', v, v])];
   const q = AX.q.trim();
   if (!sel.length && !q) return '';
@@ -4716,13 +4731,13 @@ function axListHtml() {
   if (!l) { const m = {}; secs.forEach((s) => { if (m[s.k]) m[s.k].list.push(...s.list); else m[s.k] = s; }); secs.length = 0; secs.push(...Object.values(m).sort((x, y) => x.k - y.k)); }
   const body = secs.map((s) => { if (left <= 0) return ''; const list = s.list.slice(0, left); left -= list.length;
     return `<section class="axsec" data-sec="m${s.k}"><h3>${esc(s.title)} <span class="faint">(${s.list.length})</span></h3><div class="axgrid">${list.map((g) => axTileHtml(g)).join('')}</div></section>`; }).join('');
-  const any = AX.q || AX.fit.length || AX.grp.length || AX.kind.length || AX.brand.length || AX.fav;
-  const favAny = ACCS.some((x) => FAVS.has(x.id));
+  const any = AX.q || AX.fit.length || AX.grp.length || AX.kind.length || AX.brand.length || AX.fav || AX.cus;
+  const favAny = ACCS.some((x) => FAVS.has(x.id)), cusAny = ACCS.some((x) => x.custom && !x.gearItem);
   return {
     n: groups.length,
     // On the page: the four types (as the Lights page keeps its three sources), plus Favorites once there are some.
     quick: `<div class="axchips" data-g="grp">${grps.map((g) => { const on = AX.grp.includes(g), dim = grpOff.includes(g) && !on;
-      return `<button type="button" class="chip${on ? ' on' : ''}${dim ? ' dim' : ''}" data-ax="chip" data-v="${esc(g)}"${dim ? ' disabled' : ''}>${esc(g)}</button>`; }).join('')}${favAny ? `<button type="button" class="chip fav${AX.fav ? ' on' : ''}" data-ax="favf">♥ Favorites</button>` : ''}</div>`,
+      return `<button type="button" class="chip${on ? ' on' : ''}${dim ? ' dim' : ''}" data-ax="chip" data-v="${esc(g)}"${dim ? ' disabled' : ''}>${esc(g)}</button>`; }).join('')}${favAny ? `<button type="button" class="chip fav${AX.fav ? ' on' : ''}" data-ax="favf">♥ Favorites</button>` : ''}${cusAny || AX.cus ? `<button type="button" class="chip${AX.cus ? ' on' : ''}" data-ax="cusf">✎ Custom</button>` : ''}</div>`,
     count: l ? '' : `<span>${groups.length} item${groups.length === 1 ? '' : 's'}</span>`, // with a light picked the groups below say it all
     // Picked filters sit in the pinned bar under the search, so they stay in view while you scroll.
     tags: axActiveHtml(l),
@@ -4731,14 +4746,14 @@ function axListHtml() {
       ${axChips('grp', grps.map((g) => [g, g]), AX.grp, 'Type', grpOff)}
       ${axChips('kind', kinds.map((k) => [k, k]), AX.kind)}
       ${axChips('brand', brands.map((b) => [b, b]), AX.brand, 'Brand', brandOff)}
-      ${favAny ? `<div class="axrow ax-fav"><span class="axlab">Saved</span><div class="axchips"><button type="button" class="chip${AX.fav ? ' on' : ''}" data-ax="favf">♥ Favorites only</button></div></div>` : ''}
+      <div class="axrow ax-fav"><span class="axlab">Saved</span><div class="axchips">${favAny ? `<button type="button" class="chip${AX.fav ? ' on' : ''}" data-ax="favf">♥ Favorites only</button>` : ''}<button type="button" class="chip${AX.cus ? ' on' : ''}" data-ax="cusf">✎ Custom only</button></div></div>
       <div class="foot"><button type="button" class="linkbtn" data-ax="clear">Clear all</button><button type="button" class="btn" data-ax="fdone">${groups.length ? `Show ${groups.length} accessor${groups.length === 1 ? 'y' : 'ies'}` : 'Nothing matches'}</button></div>`,
-    body: `${body || `<div class="empty">Nothing matches.${any ? '<br><button class="linkbtn" data-ax="clear">Clear filters</button>' : ''}${AX.q.trim() ? cusAddBtn('accs', '', AX.q.trim()) : ''}</div>`}
+    body: `${body || `<div class="empty">${AX.cus && !cusAny ? 'No custom accessories yet.' : AX.cus && l && AX.fit.length + AX.grp.length + AX.kind.length + AX.brand.length === 0 && !AX.q && !AX.fav ? `None of your custom accessories fit the ${esc(l.model)}.` : 'Nothing matches.'}${any ? '<br><button class="linkbtn" data-ax="clear">Clear filters</button>' : ''}${AX.q.trim() || AX.cus ? cusAddBtn('accs', '', AX.q.trim()) : ''}</div>`}
       ${groups.length > AX.limit ? `<button class="btn ghost axmore" data-ax="more">Show more (${groups.length - AX.limit})</button>` : ''}`,
   };
 }
 // Filters set in the panel (Type counts once, with its kinds).
-const axFilterCount = () => AX.fit.length + AX.grp.length + AX.kind.length + AX.brand.length + (AX.fav ? 1 : 0);
+const axFilterCount = () => AX.fit.length + AX.grp.length + AX.kind.length + AX.brand.length + (AX.fav ? 1 : 0) + (AX.cus ? 1 : 0);
 // Pinned to the bottom: where these accessories go. Tapping it opens the light's panel (the one the Package page uses).
 // A line's accessories split into the main pieces and what hangs off them (add-ons, needed rings / adapters).
 function accSplit(it) { let main = 0, add = 0; accBlocks([...accTally(it)], byId[it.id]).forEach((b) => { main += b.main[1]; b.kids.forEach(([, n]) => { add += n; }); }); return { main, add }; }
@@ -4984,7 +4999,7 @@ function bindTrucks(P, host, after) {
 }
 
 function renderAccs(view, r) {
-  if ('flid' in AX && AX.flid !== r.lid) { AX.q = ''; AX.fit = []; AX.grp = []; AX.kind = []; AX.brand = []; AX.fav = false; AX.limit = 60; AX.xtra = []; } // another light: filters start fresh
+  if ('flid' in AX && AX.flid !== r.lid) { AX.q = ''; AX.fit = []; AX.grp = []; AX.kind = []; AX.brand = []; AX.fav = false; AX.cus = false; AX.limit = 60; AX.xtra = []; } // another light: filters start fresh
   AX.flid = r.lid;
   AX.lid = r.lid; AX.pid = r.pid; AX.cur = location.hash;
   // Only on the way in: switching package from the header afterwards moves the page to that package (syncChrome).
@@ -5061,12 +5076,13 @@ function renderAccs(view, r) {
       if (g === 'grp') AX.kind = AX.kind.filter((x) => AX.grp.includes(kindGroup(x))); // closing a group drops its kinds
       AX.limit = 60; refresh();
     } else if (k === 'favf') { AX.fav = !AX.fav; AX.limit = 60; refresh(); }
+    else if (k === 'cusf') { AX.cus = !AX.cus; AX.limit = 60; refresh(); }
     else if (k === 'rm') {
-      const g = b.dataset.g; if (g === 'fav') AX.fav = false; else AX[g] = AX[g].filter((x) => x !== b.dataset.v);
+      const g = b.dataset.g; if (g === 'fav') AX.fav = false; else if (g === 'cus') AX.cus = false; else AX[g] = AX[g].filter((x) => x !== b.dataset.v);
       if (g === 'grp') AX.kind = AX.kind.filter((x) => AX.grp.includes(kindGroup(x)));
       AX.limit = 60; refresh();
     } else if (k === 'rmq') { AX.q = ''; q.value = ''; AX.limit = 60; refresh(false);
-    } else if (k === 'clear') { AX.q = ''; q.value = ''; AX.fit = []; AX.grp = []; AX.kind = []; AX.brand = []; AX.fav = false; refresh(false); }
+    } else if (k === 'clear') { AX.q = ''; q.value = ''; AX.fit = []; AX.grp = []; AX.kind = []; AX.brand = []; AX.fav = false; AX.cus = false; refresh(false); }
     else if (k === 'more') { AX.limit += 120; refresh(); }
     else if (k === 'filters') openFilters();
     else if (k === 'pick') pickLightSheet((lid) => axSetLight(lid)); // pick or change the light here, same package
@@ -5099,7 +5115,7 @@ document.addEventListener('click', (e) => {
   } else if (act === 'cuadd') {
     e.preventDefault(); openCustom({ k: b.dataset.k, sec: b.dataset.sec || '', name: b.dataset.name || '' });
   } else if (act === 'cupick') {
-    e.preventDefault(); cusPick();
+    e.preventDefault(); cusPick(el.dataset.k);
   } else if (act === 'cudel') {
     e.preventDefault(); cusAskRemove(id);
   } else if (act === 'cuedit') {
