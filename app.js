@@ -122,7 +122,7 @@ function gearSuggest(k, p) {
   const L = lightsIn(p); if (!L.length) return null;
   const add = new Map(), lines = [], put = (id, n) => add.set(id, (add.get(id) || 0) + n), nm = (id) => accById[id].name;
   if (k === 'stands') {
-    L.forEach(({ l, n }) => { const s = standFor(l), pin = pinOf(l); put(s, n); lines.push(`${n} × ${esc(l.model)} <small>(${[pin && `${pin} pin`, l.headKg && `${l.headKg} kg`].filter(Boolean).join(', ') || 'no specs'})</small> → <b>${esc(nm(s))}</b>`); });
+    L.forEach(({ l, n }) => { const s = standFor(l), pin = pinOf(l); put(s, n); lines.push(`${n} × ${esc(l.model)} <small>(${[pin && `${pin} pin`, l.headKg && `${Math.round(l.headKg * 10) / 10} kg`].filter(Boolean).join(', ') || 'no specs'})</small> → <b>${esc(nm(s))}</b>`); });
     const st = [...add.values()].reduce((t, v) => t + v, 0); put('g-sand-25', st); lines.push(`+ <b>${st} sandbags</b>, one per stand`);
     return { title: `a stand for each light`, lines, add };
   }
@@ -177,12 +177,12 @@ function renderGear(view, r) {
   };
   const rowHtml = (g) => { const n = looseCount(P, g.id), nm = esc(g.name);
     return `<div class="pitem pv slim looserow gearrow"><div class="rowfg"><span class="pi gico">${gearIco(g)}</span>
-      <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div>${g.meta ? `<div class="meta">${esc(g.meta)}</div>` : ''}</div>
+      <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div>${g.meta ? `<div class="meta">${esc(g.meta)}</div>` : ''}${cusTag(g.id)}</div>
       <span class="qcol"><span class="stepper sm lq${n ? '' : ' zero'}" data-g="${g.id}"><button type="button" data-gd="-1" aria-label="One less ${nm}"${n ? '' : ' disabled'}>−</button><span>${n}</span><button type="button" data-gd="1" aria-label="One more ${nm}">+</button></span></span></div></div>`; };
   const listHtml = () => {
     const q = (GX.q[k] || '').trim().toLowerCase().split(/\s+/).filter(Boolean), f = GX.f[k] || [];
-    const rows = all.filter((g) => (!f.length || f.includes(g.type)) && q.every((w) => `${g.name} ${g.meta} ${g.type}`.toLowerCase().includes(w)));
-    if (!rows.length) return `<p class="gempty">${all.length ? 'Nothing matches. Try another word or clear the filters.' : ''}</p>`;
+    const rows = all.filter((g) => (!f.length || f.includes(g.type)) && q.every((w) => `${g.name} ${g.meta} ${g.type}`.toLowerCase().includes(w))).sort((x, y) => !!y.custom - !!x.custom);
+    if (!rows.length) return `<p class="gempty">${all.length ? 'Nothing matches. Try another word or clear the filters.' : ''}</p>${GX.q[k] ? cusAddBtn(k, '', GX.q[k].trim()) : ''}`;
     return `<div class="ptable"><section class="loosegrp gearlist">${types.filter((t) => rows.some((g) => g.type === t)).map((t) => `<h3 class="gtype">${esc(t)}</h3>${rows.filter((g) => g.type === t).map(rowHtml).join('')}`).join('')}</section></div>`;
   };
   const pickedHtml = () => { const f = GX.f[k] || []; return f.length ? `Showing <b>${f.map(esc).join('</b>, <b>')}</b> <button type="button" class="glink" data-gf="clear">Clear</button>` : ''; };
@@ -192,6 +192,7 @@ function renderGear(view, r) {
     <div class="gsf"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Search ${esc(st.t.toLowerCase())}" value="${esc(GX.q[k] || '')}" autocomplete="off" enterkeyhint="search"></label>
       <button type="button" class="fbtn" data-gf="open" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${(GX.f[k] || []).length ? ` <span class="countpill">${GX.f[k].length}</span>` : ''}</button></div>
     <div class="gpicked" id="gpicked">${pickedHtml()}</div>
+    ${cusAddBtn(k)}
     <div id="glist">${listHtml()}</div>`}${!grip && k === 'other' ? stepFoot(true) : ''}`;
   bindStepBar(view);
   const refresh = () => { const y = scrollY; renderGear(view, r); scrollTo(0, y); };
@@ -232,10 +233,11 @@ const GSHEET = window.GRIPSHEET || [];
 const GS_MODE_BROWSE = '<div class="gsmode" role="group" aria-label="Grip view"><a href="#/grip">Sheet</a><a aria-current="page">Browse</a></div>';
 const GSX = { filled: false, q: '', closed: (() => { try { return JSON.parse(localStorage.getItem('ls.gs.closed')) || {}; } catch { return {}; } })(), auto: localStorage.getItem('ls.gs.auto') !== '0' };
 const GS_ALL = []; const GS_META = {}; // every box in entry order, and what each one is
-GSHEET.forEach((s) => {
+const gsFill = () => GSHEET.forEach((s) => {
   if (s.grid) s.grid.cols.forEach((c, ci) => s.grid.rows.forEach((r, ri) => { const id = s.grid.cell[ri][ci]; if (id) { GS_ALL.push(id); GS_META[id] = { s, name: `${c} · ${r}` }; } }));
   s.subs.forEach(([, rows]) => rows.forEach(([id, label]) => { if (!GS_META[id]) { GS_ALL.push(id); GS_META[id] = { s, name: label }; } }));
 });
+gsFill();
 const gsBaseKey = (p) => `ls.gs.base.${p.id}`;
 const gsBase = (p) => { try { return JSON.parse(localStorage.getItem(gsBaseKey(p))) || null; } catch { return null; } };
 const gsPresets = () => [...(window.TRUCKS || []).filter((t) => t.dept === 'grip'), ...MYTRUCKS.filter((t) => t.dept === 'grip')];
@@ -253,7 +255,7 @@ function gsSet(p, id, n) {
   p.acc = a; touchPkg(p);
 }
 function renderGripSheet(view) {
-  const P = activePkg();
+  const P = activePkg(); gsIndex(P);
   const mode = '';
   if (!P) { view.innerHTML = `${stepBarHtml(false, 'grip')}<h1 class="axh1 gh1">Grip</h1>${mode}<div class="empty"><p>Pick the order this grip list is for.</p><button type="button" class="btn" data-gsx="pick">Choose an order</button></div>`;
     view.onclick = (e) => { if (e.target.closest('[data-gsx="pick"]')) chooseActivePkg(); }; return; }
@@ -265,8 +267,8 @@ function renderGripSheet(view) {
       parts.push(`<table class="gsgrid"><colgroup><col>${g.cols.map(() => '<col class="c">').join('')}</colgroup><thead><tr><th>${s.k === 'rail' ? 'Length' : s.k === 'oh' ? 'Fabric' : 'Type'}</th>${g.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
         <tbody>${g.rows.map((r, ri) => `<tr data-gr="${esc(r)}"><td>${esc(r).replace('Checkerboard', 'Checker&shy;board')}</td>${g.cell[ri].map((id) => `<td>${id ? cell(id) : '<span class="gscell na" aria-hidden="true"></span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
     s.subs.forEach(([t, rows]) => { if (t) parts.push(`<div class="gssub">${esc(t)}</div>`);
-      rows.forEach(([id, label]) => parts.push(`<div class="gsrow" data-row="${id}"><span class="nm">${esc(label)}</span><span class="df"></span>${cell(id)}</div>`)); });
-    return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}</div></section>`;
+      rows.forEach(([id, label]) => parts.push(`<div class="gsrow" data-row="${id}"><span class="nm">${esc(label)}${accById[id].custom && accById[id].meta ? `<small class="cumeta">${esc(accById[id].meta)}</small>` : ''}${cusTag(id)}</span><span class="df"></span>${cell(id)}</div>`)); });
+    return `<section class="gssec${GSX.closed[s.k] ? ' closed' : ''}" id="gs-${s.k}" data-sec="${s.k}"><button type="button" class="gshead" data-gtog="${s.k}">${gsIco(s.k)}<h2>${esc(s.t)}</h2><small class="cnt"></small><i class="chev" aria-hidden="true">${CHEV_ICO}</i></button><button type="button" class="gsclr" data-gclr="${s.k}" aria-label="Clear ${esc(s.t)}">Clear</button><div class="gsbody">${parts.join('')}${cusAddBtn('grip', s.k)}</div></section>`;
   };
   view.innerHTML = `${stepBarHtml(false, 'grip')}<h1 class="axh1 gh1">Grip</h1>${mode}
     <div class="gssaved" id="gssaved" role="status"><span>Saved to <b>${esc(pkgTitle(P))}</b></span></div>
@@ -367,6 +369,7 @@ function renderGripSheet(view) {
       base = { id: t.id, name: gsPresetLabel(t), c }; save(gsBaseKey(p), base); toast(`${t.name} loaded · change any number`); }
     done(); GS_ALL.forEach(paint); counts(); saved(); };
   view.onclick = async (e) => {
+    if (e.target.closest('[data-act]')) { done(); return; }
     const c = e.target.closest('.gscell[data-gid]'); if (c) { if (cur !== c.dataset.gid) focus(c.dataset.gid); return; }
     const row = e.target.closest('.gsrow'); if (row) { focus(row.dataset.row); return; }
     const tr = e.target.closest('tr[data-gr]'); if (tr) { const f = tr.querySelector('.gscell[data-gid]'); if (f) focus(f.dataset.gid); return; }
@@ -506,6 +509,181 @@ const PKGS = (() => {
   const now = Date.now();
   return { list: old && (old.items?.length || old.name || old.notes) ? [{ id: newPkgId(), name: old.name || '', notes: old.notes || '', items: old.items || [], created: now, updated: now }] : [] };
 })();
+/* ---------- Custom items ----------
+   Lights, accessories and gear the user adds (custom.js says what can be filled in and turns it into a catalog item).
+   PKGS.custom = [{ id, k, f, off, created, updated }], saved and synced with the orders. A removed one is only marked
+   `off`: it leaves the lists, while orders that already have it keep showing it. */
+PKGS.custom = Array.isArray(PKGS.custom) ? PKGS.custom.filter((d) => d && d.id) : [];
+PKGS.goneCus = [];
+Custom.imp = () => SET.units === 'imp';
+const CUS = new Map(); // every custom item known right now: id → definition
+const CUS_GUEST = new Map(); // ones from a shared order that hasn't been saved
+function cusPut(d) {
+  const L = d.k === 'light', map = L ? byId : accById, it = Custom.item(d);
+  if (map[d.id] && !map[d.id].custom) return;
+  const o = map[d.id] || (map[d.id] = {});
+  Object.keys(o).forEach((x) => delete o[x]); Object.assign(o, it); CUS.set(d.id, d);
+  const list = (arr, on) => { const i = arr.indexOf(o); if (on && i < 0) arr.push(o); else if (!on && i >= 0) arr.splice(i, 1); };
+  list(L ? LIGHTS : ACCS, !d.off); if (it.gearItem) list(GEARS, !d.off);
+}
+// Boxes on the grip sheet, in entry order, with the custom ones at the end of their section. A removed one still
+// shows on the sheet of an order that has it.
+function gsIndex(p) {
+  GSHEET.forEach((s) => { s.subs = s.subs.filter((x) => !x.cus);
+    const mine = [...CUS.values()].filter((d) => d.k === 'grip' && d.f.sec === s.k && accById[d.id] && (!d.off || (p?.acc || []).includes(d.id)));
+    if (mine.length) s.subs.push(Object.assign(['Custom', mine.map((d) => [d.id, accById[d.id].name])], { cus: true })); });
+  GS_ALL.length = 0; Object.keys(GS_META).forEach((x) => delete GS_META[x]); gsFill();
+}
+// After custom items changed: work out fits, brands and the grip sheet again.
+function cusFresh() {
+  [fitCache, portCache].forEach((c) => Object.keys(c).forEach((x) => delete c[x]));
+  GROUPS.find((g) => g.k === 'brand').opts = brandOpts(); gsIndex(activePkg());
+}
+const cusLoad = () => PKGS.custom.forEach((x) => { const d = Custom.clean(x); if (d) cusPut(d); });
+cusLoad(); gsIndex();
+const cusIds = (x) => new Set(JSON.stringify(x).match(/cu-[a-z0-9]{6,24}/g) || []);
+const cusDefs = (x) => [...cusIds(x)].map((id) => CUS.get(id)).filter(Boolean); // what an order needs to be read elsewhere
+// Definitions that came with an order: from the account (`guest` false) or from a shared link (true). A link never
+// changes an item already here, and its items stay out of the lists.
+function cusAdopt(defs, guest = false) {
+  let any = false;
+  (Array.isArray(defs) ? defs : []).slice(0, 500).forEach((x) => {
+    const d = Custom.clean(x); if (!d) return;
+    const have = PKGS.custom.find((c) => c.id === d.id);
+    if (guest) { if (have || CUS_GUEST.has(d.id)) return; d.off = 1; CUS_GUEST.set(d.id, d); }
+    else if (!have) PKGS.custom.push(d);
+    else if (d.updated > have.updated) Object.assign(have, d, { off: d.off || 0 });
+    else return;
+    cusPut(d); any = true;
+  });
+  if (any) cusFresh();
+}
+// A shared order was saved: keep the custom items it uses. The old time stamp lets the account's own copy win.
+function cusKeep() {
+  if (!CUS_GUEST.size) return;
+  cusIds(PKGS.list).forEach((id) => { const d = CUS_GUEST.get(id); if (d) { PKGS.custom.push({ ...d, created: 1, updated: 1 }); CUS_GUEST.delete(id); } });
+}
+function cusClear() { // signed out: they leave this device with the orders
+  CUS.forEach((d) => cusPut({ ...d, off: 1 }));
+  CUS.forEach((d, id) => { delete (d.k === 'light' ? byId : accById)[id]; });
+  CUS.clear(); CUS_GUEST.clear(); PKGS.custom = []; cusFresh();
+}
+function cusSave(id, k, f) {
+  const now = Date.now(), old = PKGS.custom.find((c) => c.id === id);
+  const d = Custom.clean({ id: id || Custom.newId(), k, f, created: old?.created || now, updated: now }); if (!d) return null;
+  if (old) Object.assign(old, d, { off: 0 }); else PKGS.custom.push(d);
+  CUS_GUEST.delete(d.id); cusPut(d); cusFresh(); savePkgs(); return d;
+}
+function cusRemove(id) {
+  const old = PKGS.custom.find((c) => c.id === id); if (!old) return;
+  old.off = 1; old.updated = Date.now(); const d = Custom.clean(old); if (d) cusPut(d);
+  cusFresh(); if (FAVS.has(id)) clearFavs([id]); else savePkgs();
+}
+const cusName = (id) => { const o = byId[id] || accById[id]; return o ? o.model || o.name : 'Item'; };
+const cusTag = (id) => { const d = CUS.get(id); return d ? `<button type="button" class="cutag" data-act="cuedit" data-id="${id}" aria-label="Edit ${esc(cusName(id))}">Custom · ${d.off ? 'Details' : 'Edit'}</button>` : ''; };
+const cusAddBtn = (k, sec = '', name = '') => `<button type="button" class="cuadd" data-act="cuadd" data-k="${k}"${sec ? ` data-sec="${sec}"` : ''}${name ? ` data-name="${esc(name)}"` : ''}>+ Add custom ${esc(Custom.noun(k, sec))}</button>`;
+const cusWhere = () => (window.Cloud && Cloud.user() ? 'Saved to your account, on every device you sign in on.' : window.Cloud && Cloud.enabled ? 'Saved on this device, and to your account when you sign in.' : 'Saved on this device.');
+const CUS_DRAFT = {}; // a half-filled form comes back if it was closed by accident
+// The Add custom / Edit form. o: { k, sec, id, name }.
+function openCustom({ k, sec = '', id = '', name = '' }) {
+  const old = id ? CUS.get(id) : null; if (old) { k = old.k; sec = old.f.sec || ''; }
+  const F0 = Custom.fields(k, sec), noun = Custom.noun(k, sec), key = `${k}/${sec}`, P = activePkg();
+  const lid = k === 'accs' ? old?.f.lid || (currentRoute().name === 'accs' ? AX.lid : '') : '';
+  const KG = imp() ? KG_LB : 1, M = imp() ? M_FT : 1, r1 = (n) => Math.round(n * 10) / 10;
+  const conv = (x) => (x.kind === 'kg' ? KG : x.kind === 'm' ? M : 1);
+  const V = {}, src = old ? old.f : CUS_DRAFT[key] || {}; // V: what's in the form, numbers in the units shown
+  F0.forEach((x) => { const v = src[x.k] ?? (old ? '' : x.def ?? ''); V[x.k] = typeof v === 'number' && old && conv(x) !== 1 ? r1(v * conv(x)) : v; });
+  if (name) V.name = name;
+  const optsOf = (x) => (k === 'accs' && x.k === 'fit' && byId[lid] ? [...x.opts, ['light', `Only ${nameTxt(byId[lid])}`]] : x.opts);
+  F0.forEach((x) => { if (x.opts && x.kind !== 'multi' && !optsOf(x).some(([o]) => o === V[x.k])) V[x.k] = x.def ?? optsOf(x)[0][0]; });
+  const gf = GX.f[k]; if (!old && gf?.length === 1 && F0.some((x) => x.k === 'type')) V.type = gf[0];
+  const unit = (x) => (x.kind === 'kg' ? (imp() ? 'lb' : 'kg') : x.kind === 'm' ? (imp() ? 'ft' : 'm') : x.unit || '');
+  const field = (x) => {
+    const lab = `<span>${esc(x.label)}${unit(x) ? ` (${unit(x)})` : ''}${x.req ? ' <i>required</i>' : ''}</span>`, v = V[x.k];
+    const cls = `cuf${x.half ? ' half' : ''}`, when = x.when ? ` data-when="${x.when.join(':')}"` : '';
+    if (x.kind === 'seg' || x.kind === 'multi') return `<div class="${cls}"${when}>${lab}<div class="cuopts" role="group" aria-label="${esc(x.label)}">${optsOf(x).map(([o, t]) => { const on = x.kind === 'multi' ? (v || []).includes(o) : v === o; return `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-f="${x.k}" data-v="${esc(o)}">${esc(t)}</button>`; }).join('')}</div></div>`;
+    const inp = x.kind === 'sel' ? `<select data-f="${x.k}">${optsOf(x).map(([o, t]) => `<option value="${esc(o)}"${v === o ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+      : x.kind === 'area' ? `<textarea data-f="${x.k}" rows="3" maxlength="400" placeholder="${esc(x.ph || '')}">${esc(v)}</textarea>`
+      : `<input data-f="${x.k}" ${x.kind === 'text' ? 'type="text" maxlength="80"' : 'type="text" inputmode="decimal" maxlength="8"'} autocomplete="off" placeholder="${esc(x.ph || '')}" value="${esc(v)}">`;
+    return `<label class="${cls}"${when}>${lab}${inp}${x.hint ? `<small>${esc(x.hint)}</small>` : ''}</label>`;
+  };
+  const main = F0.filter((x) => !x.more), more = F0.filter((x) => x.more), title = `${!old ? 'Add custom' : old.off ? 'Custom' : 'Edit'} ${noun}`;
+  const el = document.createElement('div'); el.className = 'sheetwrap';
+  el.innerHTML = `<div class="sheet cusheet" role="dialog" aria-label="${esc(title)}"><div class="sheethead"><b>${esc(title)}</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    <form class="cform cugrid" novalidate>${main.map(field).join('')}
+      ${more.length ? `<button type="button" class="cumore" data-more aria-expanded="false">More details <i aria-hidden="true">›</i></button><div class="cugrid cumoreb" hidden>${more.map(field).join('')}</div>` : ''}
+      ${!old && P ? `<label class="cuput"><input type="checkbox" id="cuput" checked><span>Also add 1 to <b>${esc(pkgTitle(P))}</b></span></label>` : ''}
+      <p class="cerr" id="cuerr" role="alert" hidden></p>
+      <button class="btn" type="submit">${old ? (old.off ? 'Save to my items' : 'Save changes') : `Add ${esc(noun)}`}</button>
+      <p class="cunote">${cusWhere()}${old ? ' Changes show in every order that has it.' : ''}</p>
+      ${old && !old.off ? `<button type="button" class="linkbtn cudel" data-del>Remove from my items</button>` : ''}
+    </form></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  let done = false;
+  const read = () => { const f = {}; F0.forEach((x) => { const v = V[x.k]; if (v === '' || v == null) return;
+    f[x.k] = ['num', 'kg', 'm'].includes(x.kind) ? parseFloat(String(v).replace(/,/g, '')) / conv(x) : v; }); if (sec) f.sec = sec; if (lid) f.lid = lid; return f; };
+  const close = (keep) => { if (done) return; done = true; if (!old) { if (keep) CUS_DRAFT[key] = { ...V }; else delete CUS_DRAFT[key]; }
+    el.classList.remove('open'); setTimeout(() => el.remove(), 200); };
+  const show = () => el.querySelectorAll('[data-when]').forEach((n) => { const [a, b] = n.dataset.when.split(':'); n.hidden = V[a] !== b; });
+  const sync = (f) => { const n = el.querySelector(`input[data-f="${f}"], select[data-f="${f}"]`); if (n) n.value = V[f]; };
+  const touched = new Set(old ? F0.map((x) => x.k) : []);
+  const auto = (o) => Object.entries(o).forEach(([f, v]) => { if (!touched.has(f)) { V[f] = v; sync(f); } });
+  // Picking a source or a color fills in the usual answers below it, until you change those yourself.
+  const follow = (f) => { if (k !== 'light') return;
+    if (f === 'source') { auto({ HMI: { color: 'daylight', form: 'openface' }, Tungsten: { color: 'tungsten', form: 'fresnel' }, LED: { color: 'bicolor', form: 'point' } }[V.source]); follow('color'); }
+    if (f === 'color') { const [a, b] = { daylight: [5600, 5600], tungsten: [3200, 3200] }[V.color] || [2700, 6500]; auto({ cct0: a, cct1: b }); } };
+  const err = (t, f) => { const p = el.querySelector('#cuerr'); p.textContent = t; p.hidden = !t; if (t) el.querySelector(`[data-f="${f}"]`)?.focus(); };
+  show();
+  const onIn = (e) => { const f = e.target.dataset.f; if (!f) return; V[f] = e.target.value; touched.add(f); if (e.target.tagName === 'SELECT') { follow(f); show(); } err(''); };
+  el.addEventListener('input', onIn); el.addEventListener('change', onIn);
+  el.onclick = async (e) => {
+    if (e.target === el || e.target.closest('[data-s="close"]')) { close(true); return; }
+    const m = e.target.closest('[data-more]'); if (m) { const b = el.querySelector('.cumoreb'); b.hidden = !b.hidden; m.setAttribute('aria-expanded', !b.hidden); return; }
+    if (e.target.closest('[data-del]')) { if (await cusAskRemove(id)) close(false); return; }
+    const c = e.target.closest('button[data-f]'); if (!c) return;
+    const f = c.dataset.f, x = F0.find((y) => y.k === f), v = c.dataset.v; touched.add(f);
+    if (x.kind === 'multi') { const a = V[f] || []; V[f] = a.includes(v) ? a.filter((y) => y !== v) : [...a, v]; } else V[f] = v;
+    el.querySelectorAll(`button[data-f="${f}"]`).forEach((b) => { const on = x.kind === 'multi' ? V[f].includes(b.dataset.v) : b.dataset.v === V[f]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    follow(f);
+  };
+  el.querySelector('form').onsubmit = (e) => {
+    e.preventDefault(); if (done) return;
+    for (const x of F0) { const raw = String(V[x.k] ?? '').trim();
+      if (x.req && !raw) { err(`Please fill in ${x.label.toLowerCase()}.`, x.k); return; }
+      if (raw && ['num', 'kg', 'm'].includes(x.kind) && !(/^[\d,]*\.?\d+\.?$/.test(raw) && parseFloat(raw.replace(/,/g, '')) > 0)) { if (x.more) { el.querySelector('.cumoreb').hidden = false; } err(`${x.label} should be a number.`, x.k); return; } }
+    const d = cusSave(id, k, read()); if (!d) { err('Please give it a name.', 'name'); return; }
+    const put = !!el.querySelector('#cuput')?.checked && P && P === activePkg(); close(false); tick();
+    if (put) { if (k === 'light') addToPkg(P, d.id); else if (k === 'accs' && currentRoute().name === 'accs') axStep(d.id, 1, P.id); else stepAccTo(d.id, '', 1, P.id); }
+    if (d.k === 'grip') { GSX.closed[sec] = false; save('ls.gs.closed', GSX.closed); }
+    const y = scrollY; render(); scrollTo(0, y);
+    if (!old) setTimeout(() => { const n = document.querySelector(`#view .card[data-id="${d.id}"], #view [data-g="${d.id}"], #view .axt[data-aid="${d.id}"], #view [data-row="${d.id}"]`); if (n) n.scrollIntoView({ block: 'center' }); }, 150); // once the panel is out of the way
+    toast(old ? `${cusName(d.id)} saved` : `${cusName(d.id)} ${put ? `added to ${pkgTitle(P)}` : 'added to your items'}`);
+  };
+  if (!old && !name) setTimeout(() => { if (!done) el.querySelector('[data-f="name"]').focus(); }, 250);
+}
+async function cusAskRemove(id) {
+  const n = cusName(id);
+  if (!await askConfirm({ title: `Remove ${n}?`, body: 'It leaves your lists on every device. Orders that already have it keep it.', ok: 'Remove', danger: true })) return false;
+  cusRemove(id); tick(); toast(`${n} removed from your items`);
+  const r = currentRoute(); if (['detail', 'acc', 'photo'].includes(r.name) && r.id === id) goBack(); else { const y = scrollY; render(); scrollTo(0, y); }
+  return true;
+}
+const CUS_CATS = [['light', 'Lights'], ['accs', 'Accessories'], ['stands', 'Stands'], ['distro', 'Distro'], ['control', 'Control'], ['power', 'Power'], ['other', 'Other'], ['grip', 'Grip']];
+async function cusPick() {
+  let k = await chooseSheet('Add custom item', CUS_CATS.map(([c, t]) => ({ k: c, label: t }))), sec = '';
+  if (k === 'grip') { sec = await chooseSheet('Grip section', GSHEET.map((s) => ({ k: s.k, label: s.t }))); if (!sec) return; }
+  if (k) setTimeout(() => openCustom({ k, sec }), 260);
+}
+// Account › Preferences › My custom items: everything added, by category.
+function renderCustoms(view) {
+  const all = PKGS.custom.filter((d) => !d.off && CUS.has(d.id)).map((d) => CUS.get(d.id));
+  const row = (d) => { const o = byId[d.id] || accById[d.id], sub = d.k === 'light' ? `${o.brand} · ${o.source} · ${fmtW(o.powerW)}` : d.k === 'accs' ? `${o.brand} · ${o.type}` : [d.k === 'grip' ? o.type : '', o.meta || (d.k === 'grip' ? '' : o.type)].filter(Boolean).join(' · ');
+    return `<div class="fvrow"><button type="button" class="fvn cuopen" data-act="cuedit" data-id="${d.id}"><b>${esc(cusName(d.id))}</b><small>${esc(sub)}</small></button><button type="button" class="xbtn trashx" data-act="cudel" data-id="${d.id}" aria-label="Remove ${esc(cusName(d.id))}">${TRASH_ICO}</button></div>`; };
+  view.innerHTML = `${backBtn()}<h1 class="fvh">My custom items</h1><p class="muted acct-p">${cusWhere()} Tap one to edit it.</p>
+    <button type="button" class="cuadd" data-act="cupick">+ Add custom item</button>
+    ${all.length ? CUS_CATS.map(([k, t]) => { const g = all.filter((d) => d.k === k).sort((x, y) => cusName(x.id).localeCompare(cusName(y.id))); return g.length ? `<h2 class="acct-sub">${t}</h2><div class="fvlist">${g.map(row).join('')}</div>` : ''; }).join('')
+      : '<div class="empty">Nothing here yet. Add a light, stand or anything else the lists don\'t have.</div>'}`;
+}
 // Each package can belong to a project (project id or ''), keeps saved versions ({ n, at, label, items, notes })
 // and a log of when it was shared ({ at, how, v, to }).
 PKGS.list.forEach((p) => {
@@ -739,6 +917,7 @@ function frontMm(l) {
 // How sure we are that `a` mounts straight onto the light, or null if it doesn't.
 function directConf(a, l) {
   if (a.avoid?.includes(l.id)) return null;
+  if (a.anyFit) return 'maker'; // a custom accessory for any light
   if (a.fits?.includes(l.id) || a.designed?.includes(l.id)) return a.conf || 'maker';
   if (a.mount && l.mount.includes(a.mount)) return a.conf || 'maker';
   if (a.needs && lightPorts(l).has(a.needs)) return worse(a.conf || 'maker', lightPorts(l).get(a.needs));
@@ -775,7 +954,7 @@ function fitList(l) {
     out.push({ a, tier, ways, hot: ways.every((w) => w.hot) ? ways[0].hot : '', i });
   });
   // Within each fit level, the light maker's own accessories come first.
-  const rank = (f) => f.tier * 1000 + (f.a.brand === l.brand ? 0 : 500) + (f.a.disc ? 100 : 0) + ACC_CATS.indexOf(accCat(f.a));
+  const rank = (f) => f.tier * 1000 + (f.a.brand === l.brand ? 0 : 500) + (f.a.disc ? 100 : 0) + ACC_CATS.indexOf(accCat(f.a)) - (f.a.custom ? 600 : 0);
   return (fitCache[l.id] = out.sort((x, y) => rank(x) - rank(y) || x.i - y.i));
 }
 const fitOf = (a, l) => fitList(l).find((f) => f.a === a) || null;
@@ -917,7 +1096,7 @@ function toggleCmp(id) {
   else CMP.push(id);
   tick(); save('ls.cmp', CMP); syncChrome(); return true;
 }
-const savePkgs = (quiet = false) => { save('ls.pkgs', PKGS); syncChrome(); if (!quiet) syncSoon(); };
+const savePkgs = (quiet = false) => { cusKeep(); save('ls.pkgs', PKGS); syncChrome(); if (!quiet) syncSoon(); };
 // Any change to an order brings its project back out of the archive, with a note saying so.
 const touchPkg = (p) => {
   p.updated = Date.now();
@@ -1344,7 +1523,10 @@ const kidName = (a, parent) => {
   const res = out.length > 2 ? out : t;
   return a.brand && parent.brand && a.brand.toLowerCase() !== parent.brand.toLowerCase() ? `${a.brand} ${res}` : res;
 };
-const accBrandName = (a) => (a.brand && !a.name.toLowerCase().startsWith(a.brand.toLowerCase()) ? `${a.brand} ${a.name}` : a.name);
+const accBrandName = (a) => (a.brand && !(a.custom && a.brand === 'Custom') && !a.name.toLowerCase().startsWith(a.brand.toLowerCase()) ? `${a.brand} ${a.name}` : a.name);
+// Names on what gets sent. "Custom" is only our stand-in for a maker that wasn't filled in; custom gear carries its details.
+const brandOut = (l) => (l.custom && l.brand === 'Custom' ? '' : `${l.brand} `);
+const accOut = (a) => { const x = a.custom ? [a.gearItem ? a.meta : '', a.sku, a.desc?.replace(/\s+/g, ' ')].filter(Boolean).join(' · ') : ''; return `${accBrandName(a)}${x ? ` (${x})` : ''}`; };
 const looseList = (p) => [...accTally({ acc: p.acc || [] })].map(([a, n]) => `${n > 1 ? `${n}× ` : ''}${accBrandName(accById[a])}`);
 const accTy = (a, brand) => (brand && a.brand ? `${a.brand} · ${a.type}` : a.type);
 const accList = (it) => [...accTally(it)].map(([a, n]) => `${n > 1 ? `${n}× ` : ''}${accBrandName(accById[a])}`); // brand first: "Chimera OctaPlus 6' Hi Heat"
@@ -1653,6 +1835,7 @@ function currentRoute(hash = location.hash) {
   if (a === 'compare') return { name: 'compare' };
   if (a === 'account') return { name: 'account' };
   if (a === 'favorites') return { name: 'favs' };
+  if (a === 'custom') return { name: 'customs' };
   if (a === 'home') return { name: 'home' };
   if (a === 'project' && b && projById(b)) return { name: 'project', id: b };
   if (a === 'package' && b && pkgById(b)) {
@@ -1686,7 +1869,7 @@ function trackHistory() {
   try { sessionStorage.setItem('ls.hist', JSON.stringify(HIST)); } catch { /* private mode */ }
 }
 function routeLabel(r) {
-  return { trucks: r.grip ? 'Trucks & kits' : 'Kits & trucks', truck: truckById(r.id)?.name || 'Package', gear: (r.grip ? GSTEPS : LSTEPS).find((s) => s.k === r.step)?.t || 'Gear', home: 'Home', favs: 'Favorites', accs: 'Accessories', catalog: 'Lights', detail: r.id && byId[r.id] ? byId[r.id].model : 'Light', acc: r.id && accById[r.id] ? accById[r.id].name : 'Accessory', photo: 'Photometrics', compare: 'Compare', cphoto: 'Compare photometrics', package: 'Projects', pkgedit: r.id && pkgById(r.id) ? pkgTitle(pkgById(r.id)) : 'Order', shared: 'Shared order', account: 'Account',
+  return { trucks: r.grip ? 'Trucks & kits' : 'Kits & trucks', truck: truckById(r.id)?.name || 'Package', gear: (r.grip ? GSTEPS : LSTEPS).find((s) => s.k === r.step)?.t || 'Gear', home: 'Home', favs: 'Favorites', customs: 'My custom items', accs: 'Accessories', catalog: 'Lights', detail: r.id && byId[r.id] ? byId[r.id].model : 'Light', acc: r.id && accById[r.id] ? accById[r.id].name : 'Accessory', photo: 'Photometrics', compare: 'Compare', cphoto: 'Compare photometrics', package: 'Projects', pkgedit: r.id && pkgById(r.id) ? pkgTitle(pkgById(r.id)) : 'Order', shared: 'Shared order', account: 'Account',
     project: r.id && projById(r.id) ? projTitle(projById(r.id)) : 'Project', version: `Version ${r.n}`, vdiff: 'Compare versions' }[r.name];
 }
 const pkgParent = (p) => (p && projOf(p) ? `#/project/${projOf(p)}` : '#/package');
@@ -1709,7 +1892,7 @@ function backTarget() {
     : r.name === 'cphoto' ? '#/compare'
     : r.name === 'vdiff' || r.name === 'version' ? `#/package/${r.id}`
     : r.name === 'pkgedit' ? pkgParent(pkgById(r.id))
-    : r.name === 'project' ? '#/package' : r.name === 'favs' ? '#/account' : '#/';
+    : r.name === 'project' ? '#/package' : r.name === 'favs' || r.name === 'customs' ? '#/account' : '#/';
   return HIST[CUR - 1] === up ? { hash: up, idx: CUR - 1 } : { hash: up };
 }
 function goBack() {
@@ -1741,7 +1924,7 @@ function render() {
   const gated = needsLogin() && r.name !== 'shared';
   document.body.classList.toggle('gated', gated);
   if (gated) { renderAccount(view, r, true); syncChrome(); window.scrollTo(0, 0); lastRouteKey = key; return; }
-  ({ home: renderHome, gsheet: renderGripSheet, trucks: renderTrucks, truck: renderTruck, gear: renderGear, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
+  ({ home: renderHome, gsheet: renderGripSheet, trucks: renderTrucks, truck: renderTruck, gear: renderGear, accs: renderAccs, catalog: renderCatalog, detail: renderDetail, acc: renderAcc, photo: renderPhoto, compare: renderCompare, cphoto: renderCphoto, package: renderPackages, pkgedit: renderPackage, shared: renderShared, account: renderAccount, favs: renderFavs, customs: renderCustoms, project: renderProject, version: renderVersion, vdiff: renderVdiff })[r.name](view, r);
   if (r.name === 'catalog' && QL_REOPEN) { const q = QL_REOPEN; QL_REOPEN = ''; setTimeout(() => { if (currentRoute().name === 'catalog') quickLook(q); }, 450); }
   // Any package screen (opened from a project or from the tab) lights up the Packages tab.
   const inCur = ['pkgedit', 'version', 'vdiff'].includes(r.name);
@@ -1817,11 +2000,12 @@ const CHIPCLS = {
   emit: Object.fromEntries(EMITTERS.map(([k]) => [k, 'full'])),
   cct: { hi10000: 'k10', hi15000: 'k15', hi20000: 'k20', lo2700: 'k27', lo2000: 'k20w' },
 };
+const brandOpts = () => [...new Set(LIGHTS.map((l) => l.brand))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).map((b) => [b, b]);
 const GROUPS = [
   { k: 'fav', label: 'Favorites', opts: [['on', '♥ Favorites'], ['inorder', '✓ Added to order']] },
   { k: 'tier', label: 'Brightness', opts: TIERS.slice(1).map((t) => [String(t.n), t.label, t.eq]) },
   // Brands come from the data, A–Z (case-insensitive), so new brands appear in order automatically.
-  { k: 'brand', label: 'Brand', opts: [...new Set(LIGHTS.map((l) => l.brand))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).map((b) => [b, b]) },
+  { k: 'brand', label: 'Brand', opts: brandOpts() },
   { k: 'form', label: 'Type', opts: Object.entries(FORM) },
   { k: 'source', label: 'Source', opts: [['Tungsten', 'Tungsten', '3200K'], ['HMI', 'HMI', 'daylight'], ['LED', 'LED', 'varies by fixture']] },
   { k: 'color', label: 'Color', opts: [['tungsten', 'Tungsten', '3200K'], ['bicolor', 'Bi-color', 'tungsten ↔ daylight'], ['daylight', 'Daylight', '5600K fixed'], ['fullcolor', 'Full color', 'CCT + RGB / gels']] },
@@ -1897,7 +2081,7 @@ function card(l) {
     <button type="button" class="card-tick" data-act="cmp" data-id="${l.id}" aria-label="Compare" aria-pressed="${CMP.includes(l.id)}"><span aria-hidden="true">✓</span></button>
     <a class="card-img" href="#/light/${l.id}" data-ql="${l.id}"><img loading="lazy" src="${esc(imgOf(l.id))}" alt="">${l.powerW ? `<span class="cwatt" aria-label="${esc(fmtW(l.powerW))} draw">${esc(fmtW(l.powerW))}</span>` : ''}</a>
     <a class="card-body" href="#/light/${l.id}" data-ql="${l.id}">
-      <span class="brand">${esc(l.brand)}</span>
+      <span class="brand">${esc(l.brand)}${l.custom && l.brand !== 'Custom' ? ' <em class="cutag plain">Custom</em>' : ''}</span>
       <span class="model">${esc(l.model)}${lenTag(l)}</span>
       <span class="cline">${tags(l)}</span>
       ${o ? `<span class="cout num" aria-label="${esc(`Output ${o} ${at3()}`)}">${bigNum(o)} <small>${esc(at3())}</small></span>` : ''}
@@ -1919,17 +2103,17 @@ function quickLook(id) {
       <b class="qlname">${esc(l.model)}${lenTag(l)}</b></span>
       <span class="qlhbtns">${favBtn(id)}<button class="xbtn" data-s="close" aria-label="Close">×</button></span></div>
     <a class="qlimg" href="#/light/${id}"><img src="${esc(imgOf(id))}" alt=""></a>
-    <div class="qltags">${tags(l)}${FORM[l.form] ? `<span class="ctype">${esc(FORM[l.form])}</span>` : ''}</div>
+    <div class="qltags">${tags(l)}${FORM[l.form] ? `<span class="ctype">${esc(FORM[l.form])}</span>` : ''}${cusTag(id)}</div>
     <div class="actions qlacts"><div class="bigpk" data-pkl="${id}">${pkCellHtml(id, 'Add to order')}</div>${accEntryHtml(l, '', true)}
       <button class="btn ghost cmpsm" data-act="cmp" data-id="${id}" data-ql-cmp>${cmpLabel()}</button></div>
     <div class="qlstats">
-      <div class="qlstat wide"><small>Output ${esc(at3())}</small><b class="num">${lx != null ? bigNum(fmtAt3(lx)) : '—'}</b>${bars(l.tier, false, true)}</div>
+      <div class="qlstat wide">${l.custom ? '<small>Brightness · estimated from power</small>' : `<small>Output ${esc(at3())}</small><b class="num">${lx != null ? bigNum(fmtAt3(lx)) : '—'}</b>`}${bars(l.tier, false, true)}</div>
       <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V${capped(l) ? ` (${capNote(l)})` : ''}">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
       ${colorTile(l)}
       <div class="qlstat"><small>Weight</small><b class="num">${w != null ? esc(fmtKg(w)) : '—'}</b><span class="faint">${l.boxKg ? `+ ${esc(fmtKg(l.boxKg))} box` : 'head'}</span></div>
     </div>
     <div class="qllinks">${compatAccs(l).length ? '' : accPanelHtml(l)}
-      <a class="sopt" href="#/light/${id}"><span><b>Full details</b><small>Photometrics, specs, closest matches</small></span><i>›</i></a></div>
+      <a class="sopt" href="#/light/${id}"><span><b>Full details</b><small>${l.custom ? 'Specs, closest matches' : 'Photometrics, specs, closest matches'}</small></span><i>›</i></a></div>
   </div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
@@ -1976,13 +2160,13 @@ function renderCatalog(view) {
       </div></div>`).join('')}
       <div class="foot"><button type="button" class="linkbtn" id="fclear">Clear all</button><button type="button" class="btn" id="fdone">Show lights</button></div>
     </div>
-    <div class="rcount muted" id="rcount"></div>
+    <div class="curow"><div class="rcount muted" id="rcount"></div>${cusAddBtn('light')}</div>
     <div id="results" class="grid${F.view === 'list' ? ' list' : ''}"></div>`;
 
   const refresh = () => {
     const list = LIGHTS.filter(matches).sort(SORTS[F.sort][1]);
     $('#results').innerHTML = list.length ? list.map(card).join('')
-      : `<div class="empty" style="grid-column:1/-1">No lights match.<br><button class="linkbtn" data-act="fclear">Clear filters</button></div>`;
+      : `<div class="empty" style="grid-column:1/-1">No lights match.<br><button class="linkbtn" data-act="fclear">Clear filters</button>${F.q.trim() ? cusAddBtn('light', '', F.q.trim()) : ''}</div>`;
     $('#rcount').textContent = `${list.length} light${list.length === 1 ? '' : 's'}`;
     $('#fdone').textContent = list.length ? `Show ${list.length} light${list.length === 1 ? '' : 's'}` : 'No lights match';
     const n = activeFilterCount(); $('#fcount').textContent = n || ''; $('#fcount').hidden = !n;
@@ -2233,7 +2417,7 @@ function renderDetail(view, { id }) {
     ['Mount', esc(l.mount.join(', '))],
     ['Control', esc(l.control.join(', '))],
     ['Pixel control', pixStr(l)],
-  ].filter(Boolean);
+  ].filter((x) => x && !(l.custom && (/^[—\s/]*$/.test(x[1]) || /^(Pixel|Head weight)/.test(x[0]) && (x[0] === 'Pixel control' || weightKg(l) == null)))); // custom: only what was filled in
 
   const photoRows = l.photo.map((p) => {
     const lx = norm3(p);
@@ -2265,10 +2449,10 @@ function renderDetail(view, { id }) {
         <h1>${esc(l.model)}${lenTag(l)}</h1>
         ${l.subtitle ? `<div class="sub">${esc(l.subtitle)}</div>` : ''}
         <div class="herotags">${tags(l)}</div>
-        <div class="ltype">${esc(FORM[l.form])}</div>
+        <div class="ltype">${esc(FORM[l.form])}</div>${cusTag(l.id)}
         </div>
         <div class="qlstats hstats">
-          <div class="qlstat wide"><small>Output ${esc(at3())}</small><b class="num">${lux3(l) != null ? bigNum(fmtAt3(lux3(l))) : '—'}</b>${bars(l.tier, false, true)}</div>
+          <div class="qlstat wide">${l.custom ? '<small>Brightness · estimated from power</small>' : `<small>Output ${esc(at3())}</small><b class="num">${lux3(l) != null ? bigNum(fmtAt3(lux3(l))) : '—'}</b>`}${bars(l.tier, false, true)}</div>
           <div class="qlstat"><small>Power</small><b class="num">${esc(fmtW(l.powerW))}</b><span class="faint" title="${ampsOf(l).toFixed(1)} A @ 120V${capped(l) ? ` (${capNote(l)})` : ''}">${l.battery ? 'Battery or AC' : `${ampsOf(l).toFixed(1)} A`}</span></div>
           ${colorTile(l)}
           <div class="qlstat"><small>Weight</small><b class="num">${weightKg(l) != null ? esc(fmtKg(weightKg(l))) : '—'}</b><span class="faint">${l.boxKg ? `+ ${esc(fmtKg(l.boxKg))} box` : 'head'}</span></div>
@@ -2284,19 +2468,19 @@ function renderDetail(view, { id }) {
       </div>
     </div>
 
-    <div class="section"><h2>Output & throw</h2>${expoRowHtml()}<div class="box" id="expoBox">
+    ${l.custom ? '' : `<div class="section"><h2>Output & throw</h2>${expoRowHtml()}<div class="box" id="expoBox">
       ${l.photo.length ? `<table class="ptable"><thead><tr><th>Configuration</th><th class="n">${imp() ? '@ 10 ft' : '@ 3 m'}</th><th class="n">${fmtLux(luxNeeded())} at*</th></tr></thead><tbody>${photoRows}</tbody></table>
         <div class="note">* Farthest distance the center of the beam still gives ${fmtLux(luxNeeded())} — ${SET.need > 0 ? 'your typed-in target' : `enough for ${expoTxt()}`}. No diffusion. Worked out from the maker's published photometrics (inverse square, center of beam). ★ = manufacturer's standard configuration.</div>`
         : `<div class="note">${esc(l.brand)} doesn't publish a single photometric figure for this fixture in our dataset. ${l.brand === 'ARRI' ? 'Use the ARRI Photometric app for exact numbers.' : 'Check the manufacturer photometric chart.'} Brightness tier is based on power and source type.</div>`}
     </div>
-    </div>
+    </div>`}
 
     <div class="section"><h2>Specs</h2><div class="box"><div class="kv">${kv.slice(0, SPEC_SHOWN).map(([k, v]) => `<div class="k">${k}</div><div>${v}</div>`).join('')}</div>
       <div class="kvmore"${SPECS_OPEN ? '' : ' hidden'}>${kv.length > SPEC_SHOWN ? `<div class="kv">${kv.slice(SPEC_SHOWN).map(([k, v]) => `<div class="k">${k}</div><div>${v}</div>`).join('')}</div>` : ''}<div id="moreslot" data-id="${l.id}">${moreHtml(l.id)}</div></div>
       <button type="button" class="kvtog${SPECS_OPEN ? ' on' : ''}" data-kvtog aria-expanded="${SPECS_OPEN}"><span>${SPECS_OPEN ? 'Fewer specs' : 'All specs'}</span><i aria-hidden="true">›</i></button>
       ${l.notes ? `<div class="note">${esc(l.notes)}</div>` : ''}
       ${(l.approx || []).length ? `<div class="note"><span class="approx">≈</span> Approximate — not in the manufacturer's spec sheet.</div>` : ''}
-      <div class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener" style="color:var(--accent)">Manufacturer page ↗</a></div>
+      ${l.url ? `<div class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener" style="color:var(--accent)">Manufacturer page ↗</a></div>` : ''}
     </div></div>
 
     <div class="section"><h2>Accessories & modifiers (${accs.length})</h2><div class="box accsum">
@@ -2394,7 +2578,7 @@ function renderAcc(view, { id }) {
   const a = accById[id], sp = accSpecs(id);
   // Every light it works with, split the same way as the card dropdown, plus the ones the maker warns off.
   const fitGroups = [[], [], [], []], avoid = (a.avoid || []).map((x) => byId[x]).filter(Boolean);
-  LIGHTS.forEach((l) => { if (compatAccs(l, true).includes(a)) fitGroups[Math.min(3, accFit(a, l) ?? 2)].push(l); });
+  if (!a.anyFit) LIGHTS.forEach((l) => { if (compatAccs(l, true).includes(a)) fitGroups[Math.min(3, accFit(a, l) ?? 2)].push(l); });
   // Lights it reaches through a ring or adapter name the part(s) it needs on that light.
   const lightRow = (l) => { const pp = fitGroups[3].includes(l) ? bestParts(a, l) : [];
     return `<a class="accfit" href="#/light/${l.id}"><img loading="lazy" src="${esc(imgOf(l.id))}" alt=""><span><small>${esc(l.brand)}</small><b>${esc(l.model)}</b>${pp.length ? `<small class="accvia">+ ${esc(partsTxt(pp))}</small>` : ''}</span></a>`; };
@@ -2421,7 +2605,7 @@ function renderAcc(view, { id }) {
         <div class="brand">${esc(a.brand)} · ${esc(a.cat || a.type)}</div>
         <div class="acch1"><h1>${esc(a.name)}</h1>${favBtn(a.id)}</div>
         ${a.desc ? `<div class="sub">${esc(a.desc)}</div>` : ''}
-        <div class="acctags">${[a.type, a.mount && `${a.mount} mount`, a.disc && 'Discontinued'].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <div class="acctags">${[a.type, a.mount && `${a.mount} mount`, a.disc && 'Discontinued'].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}${cusTag(a.id)}</div>
         <div class="actions">
           <div class="bigpk" data-pka="${a.id}">${accPkHtml(a)}</div>
         </div>
@@ -2438,7 +2622,7 @@ function renderAcc(view, { id }) {
         ${fitSec('With a speed ring or adapter', '(added for you when you pick it in the Accessories tab)', fitGroups[3])}
         ${fitSec('Don\'t use with', `${esc(a.brand)} says not to use it with these.`, avoid)}
         ${src ? `<p class="note accnote">Matches from ${src}.</p>` : ''}`
-        : `<div class="box"><div class="note">${parents.length ? `Fits the ${parents.map((x) => esc(x.name)).join(', ')} — see below.` : 'Not matched to a light in our list.'}</div></div>`}
+        : `<div class="box"><div class="note">${parents.length ? `Fits the ${parents.map((x) => esc(x.name)).join(', ')} — see below.` : a.anyFit ? 'Any light.' : 'Not matched to a light in our list.'}</div></div>`}
     </div>
 
     ${parents.length ? `<div class="section"><h2>Part of</h2><div class="accgrid">${parents.map(tile).join('')}</div></div>` : ''}
@@ -2447,7 +2631,7 @@ function renderAcc(view, { id }) {
     <div class="section"><h2>Specs</h2><div class="box"><div class="kv">
       ${facts.map(([k, v]) => `<div class="k">${k}</div><div>${v}</div>`).join('')}
       ${Object.entries(specGroups).map(([g, rows]) => `<div class="kvh">${esc(g)}</div>${rows.map(([k, v]) => `<div class="k">${esc(k || g)}</div><div>${nl(v)}</div>`).join('')}`).join('')}
-    </div>${sp === null ? '<div class="note">Loading specs…</div>' : !Object.keys(specGroups).length ? `<div class="note">${esc(a.brand)} doesn't publish a spec table for this item.</div>` : ''}
+    </div>${sp === null ? '<div class="note">Loading specs…</div>' : !Object.keys(specGroups).length && !a.custom ? `<div class="note">${esc(a.brand)} doesn't publish a spec table for this item.</div>` : ''}
       ${a.url ? `<div class="note"><a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent)">Manufacturer page ↗</a></div>` : ''}</div></div>
 
     ${(sp?.tables || []).map((t) => `<div class="section"><h2>${esc(t.t || 'Data')}</h2><div class="box accscroll"><table class="ptable acctable">
@@ -2826,12 +3010,13 @@ function pkgText(p, n, extra = [], dept = 'all') {
   // Email / text body: a bullet per light, its accessories one level in, and each one's add-ons and
   // rings one level further. Indents are em spaces, which mail apps keep (plain spaces can collapse).
   const L0 = '\u2003', IN = L0 + '\u2003\u2003', IN2 = IN + '\u2003\u2003';
-  const accName = ([aid, n]) => `${n > 1 ? `${n}× ` : ''}${accBrandName(accById[aid])}`;
+  const accName = ([aid, n]) => `${n > 1 ? `${n}× ` : ''}${accOut(accById[aid])}`;
   const { L, G } = deptSplit(p, dept);
   srcGroups(L ? p.items : []).forEach(([lab, g]) => { lines.push('', boldLine(lab.toUpperCase()), ''); g.forEach(([it]) => {
     const l = byId[it.id];
-    lines.push(`${L0}• ${it.qty}× ${l.brand} ${nameTxt(l)}${l.subtitle ? ` (${l.subtitle})` : ''} — ${it.batt && l.battery ? 'battery' : `AC ${fmtW(drawW(l))} each`}`);
+    lines.push(`${L0}• ${it.qty}× ${brandOut(l)}${nameTxt(l)}${l.subtitle ? ` (${l.subtitle})` : ''} — ${it.batt && l.battery ? 'battery' : `AC ${fmtW(drawW(l))} each`}`);
     accBlocks([...accTally(it)], l).forEach((b) => { lines.push(`${IN}◦ ${accName(b.main)}`); b.kids.forEach(([kid, kn]) => lines.push(`${IN2}▪ ${kn > 1 ? `${kn}× ` : ''}${kidName(accById[kid], accById[b.main[0]])}`)); });
+    if (l.custom && l.notes) lines.push(`${IN}${l.notes.replace(/\s+/g, ' ')}`);
     if (it.note) lines.push(`${IN}Note: ${it.note}`);
   }); });
   const trucks = (TT) => TT.forEach((t) => { lines.push('', boldLine(`${t.q > 1 ? `${t.q}× ` : ''}${t.name.toUpperCase()}`), '');
@@ -2849,10 +3034,11 @@ const unb64u = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replac
 function encodePkg(p, n, extra = [], det = null) {
   const j = projOf(p) ? projTitle(projById(projOf(p))) : '';
   const d = [...(det || projDetails(projById(projOf(p)))), ...extra];
-  return b64u(JSON.stringify({ n: p.name, o: p.notes, ...(j ? { j } : {}), ...(d.length ? { d } : {}), ...(n ? { v: n } : {}), i: p.items.map((it) => [it.id, it.qty, it.batt ? 1 : 0, it.acc || [], it.note || '']), ...(p.acc?.length ? { a: p.acc } : {}), ...(p.trucks?.length ? { t: p.trucks.map((t) => [t.k, t.name, t.q, t.c]) } : {}) }));
+  const cu = cusDefs([p.items, p.acc || [], p.trucks || []]).map((c) => ({ id: c.id, k: c.k, f: c.f }));
+  return b64u(JSON.stringify({ ...(cu.length ? { c: cu } : {}), n: p.name, o: p.notes, ...(j ? { j } : {}), ...(d.length ? { d } : {}), ...(n ? { v: n } : {}), i: p.items.map((it) => [it.id, it.qty, it.batt ? 1 : 0, it.acc || [], it.note || '']), ...(p.acc?.length ? { a: p.acc } : {}), ...(p.trucks?.length ? { t: p.trucks.map((t) => [t.k, t.name, t.q, t.c]) } : {}) }));
 }
 function decodePkg(s) {
-  const o = JSON.parse(unb64u(s));
+  const o = JSON.parse(unb64u(s)); cusAdopt(o.c, true); // custom items travel in the link
   return { name: o.n || '', notes: o.o || '', project: o.j || '', details: Array.isArray(o.d) ? o.d.filter((x) => Array.isArray(x) && x.length === 2).map(([k, v]) => [String(k), String(v)]) : [], v: o.v || 0, acc: (o.a || []).filter((a) => accById[a]), trucks: cleanTrucks((o.t || []).map(([k, name, q, c]) => ({ k, name, q, c }))), items: (o.i || []).filter((x) => byId[x[0]]).map(([id, qty, b, acc, note]) => ({ id, qty: Math.max(1, qty | 0), batt: !!b, acc: (acc || []).filter((a) => accById[a]), note: note || '' })) };
 }
 // The link carries only the gear picked (both, electric or grip) and the details picked.
@@ -3839,7 +4025,13 @@ function renderVdiff(view, { id, a, b }) {
 const TRUCKROW = '_trucks'; // marker row holding the order's trucks and kits
 const LOOSE = '_acc'; // marker row in a synced package's items holding its loose accessories (older apps skip it)
 // Projects and packages sync the same way: newest edit wins, deletions travel as "deleted" rows.
+const CUSROW = '_custom'; // marker row holding the custom items an order uses
 const SYNC_KINDS = [
+  // Custom items go first: orders are read against them.
+  { table: 'customs', list: () => PKGS.custom, gone: 'goneCus', optional: true, after: () => { cusLoad(); cusFresh(); },
+    from: (r) => ({ id: r.id, k: r.kind, f: r.data?.f || {}, off: r.data?.off ? 1 : 0, created: r.created, updated: r.updated }),
+    to: (l) => ({ id: l.id, kind: l.k, data: { f: l.f, ...(l.off ? { off: 1 } : {}) }, created: l.created || l.updated, updated: l.updated }),
+    blank: { kind: '', data: {} } },
   { table: 'favorites', list: () => PKGS.favs, gone: 'goneFav', optional: true,
     from: (r) => ({ id: r.id, created: r.created, updated: r.updated }),
     to: (l) => ({ id: l.id, created: l.created || l.updated, updated: l.updated }),
@@ -3849,8 +4041,8 @@ const SYNC_KINDS = [
     to: (l) => ({ id: l.id, name: l.name || '', notes: l.notes || '', info: l.info || {}, created: l.created || l.updated, updated: l.updated }),
     blank: { name: '', notes: '', info: {} } },
   { table: 'packages', list: () => PKGS.list, gone: 'gone',
-    from: (r) => ({ id: r.id, name: r.name, notes: r.notes || '', project: r.project || '', items: (r.items || []).filter((it) => byId[it.id]), acc: ((r.items || []).find((it) => it.id === LOOSE)?.acc || []).filter((a) => accById[a]), trucks: cleanTrucks((r.items || []).find((it) => it.id === TRUCKROW)?.trucks), versions: r.versions || [], shares: r.shares || [], created: r.created, updated: r.updated }),
-    to: (l) => ({ id: l.id, name: l.name || '', notes: l.notes || '', project: l.project || '', items: [...l.items, ...(l.acc?.length ? [{ id: LOOSE, acc: l.acc }] : []), ...(l.trucks?.length ? [{ id: TRUCKROW, trucks: l.trucks }] : [])], versions: l.versions || [], shares: l.shares || [], created: l.created || l.updated, updated: l.updated }),
+    from: (r) => cusAdopt((r.items || []).find((it) => it.id === CUSROW)?.defs) || ({ id: r.id, name: r.name, notes: r.notes || '', project: r.project || '', items: (r.items || []).filter((it) => byId[it.id]), acc: ((r.items || []).find((it) => it.id === LOOSE)?.acc || []).filter((a) => accById[a]), trucks: cleanTrucks((r.items || []).find((it) => it.id === TRUCKROW)?.trucks), versions: r.versions || [], shares: r.shares || [], created: r.created, updated: r.updated }),
+    to: (l) => ({ id: l.id, name: l.name || '', notes: l.notes || '', project: l.project || '', items: [...l.items, ...(l.acc?.length ? [{ id: LOOSE, acc: l.acc }] : []), ...(l.trucks?.length ? [{ id: TRUCKROW, trucks: l.trucks }] : []), ...((c) => (c.length ? [{ id: CUSROW, defs: c }] : []))(cusDefs([l.items, l.acc || [], l.trucks || [], l.versions || []]))], versions: l.versions || [], shares: l.shares || [], created: l.created || l.updated, updated: l.updated }),
     blank: { name: '', notes: '', project: '', items: [], versions: [], shares: [] } },
 ];
 async function syncKind(K) {
@@ -3889,7 +4081,7 @@ async function syncNow() {
       let changed = false;
       for (const K of SYNC_KINDS) {
         // Favorites need their own table (supabase/schema.sql); until it exists, everything else still syncs.
-        try { changed = (await syncKind(K)) || changed; } catch (e) { if (!K.optional || !/favorites|relation|schema cache|PGRST20/i.test(`${e.message} ${e.code}`)) throw e; }
+        try { const c = await syncKind(K); if (c && K.after) K.after(); changed = c || changed; } catch (e) { if (!K.optional || !/favorites|customs|relation|schema cache|PGRST20/i.test(`${e.message} ${e.code}`)) throw e; }
       }
       FAVS = new Set(PKGS.favs.map((f) => f.id));
       if (changed && currentRoute().name === 'catalog') document.querySelectorAll('.favbtn').forEach((b) => { if (b.classList.contains('on') !== FAVS.has(b.dataset.id)) b.outerHTML = favBtn(b.dataset.id); });
@@ -3909,7 +4101,7 @@ async function syncNow() {
 // Re-draw package screens after a sync brought changes, unless the user is typing in one.
 function refreshPkgViews() {
   const r = currentRoute(), a = document.activeElement;
-  if (!['package', 'pkgedit', 'account', 'project', 'version', 'vdiff'].includes(r.name)) return;
+  if (!['package', 'pkgedit', 'account', 'customs', 'project', 'version', 'vdiff'].includes(r.name)) return;
   if (a && /INPUT|TEXTAREA/.test(a.tagName) && $('#view').contains(a)) return;
   if (['pkgedit', 'version', 'vdiff'].includes(r.name) && !pkgById(r.id)) { replaceHash('#/package'); return; }
   if (r.name === 'project' && !projById(r.id)) { replaceHash('#/package'); return; }
@@ -3944,9 +4136,10 @@ const prefsHtml = () => `<h2 class="acct-sub">Preferences</h2>
   <div class="box acctbox"><div class="acctrow prefrow"><span class="faint">Units</span><span class="seg"><button type="button" data-units="imp" class="${imp() ? 'on' : ''}">ft · lb</button><button type="button" data-units="met" class="${imp() ? '' : 'on'}">m · kg</button></span></div>
     ${[['sound', 'Sound', soundOn()], ['haptics', 'Haptics', hapticsOn()]].map(([k, lab, on]) => `<div class="acctrow prefrow"><span class="faint">${lab}</span><span class="seg"><button type="button" data-pref="${k}" data-v="1" class="${on ? 'on' : ''}">On</button><button type="button" data-pref="${k}" data-v="0" class="${on ? '' : 'on'}">Off</button></span></div>`).join('')}
     <div class="acctrow prefrow"><span class="faint">Favorites</span><span class="prefsw"><span class="faint" id="favn">${PKGS.favs.length ? `${PKGS.favs.length} saved` : 'None'}</span><a class="btn small ghost" href="#/favorites">Manage ›</a></span></div>
+    <div class="acctrow prefrow"><span class="faint">My custom items</span><span class="prefsw"><span class="faint">${((n) => (n ? `${n} saved` : 'None'))(PKGS.custom.filter((d) => !d.off).length)}</span><a class="btn small ghost" href="#/custom">Manage ›</a></span></div>
     <div class="acctrow prefrow"><span class="faint">Version</span><span class="faint" id="appver">…</span></div></div>`;
 const wirePrefs = (view) => {
-  view.querySelectorAll('[data-units]').forEach((b) => { b.onclick = () => { SET.units = b.dataset.units; save('ls.set', SET); view.querySelectorAll('[data-units]').forEach((x) => x.classList.toggle('on', x === b)); }; });
+  view.querySelectorAll('[data-units]').forEach((b) => { b.onclick = () => { SET.units = b.dataset.units; save('ls.set', SET); cusLoad(); view.querySelectorAll('[data-units]').forEach((x) => x.classList.toggle('on', x === b)); }; });
   view.querySelectorAll('[data-pref]').forEach((b) => { b.onclick = () => {
     const k = b.dataset.pref; SET[k] = b.dataset.v === '1'; save('ls.set', SET);
     view.querySelectorAll(`[data-pref="${k}"]`).forEach((x) => x.classList.toggle('on', x === b));
@@ -4041,7 +4234,7 @@ function renderAccount(view, r, gate = false) {
       await syncNow();
       if (SYNC.state !== 'ok' && !await askConfirm({ title: 'Sign out anyway?', body: 'Some changes haven\'t synced yet (no connection). Signing out loses them on this device.', ok: 'Sign out', danger: true })) return;
       await Cloud.signOut();
-      PKGS.list = []; PKGS.gone = []; PKGS.projects = []; PKGS.goneProj = []; PKGS.favs = []; PKGS.goneFav = []; FAVS = new Set(); savePkgs(true); localStorage.removeItem('ls.syncedAt'); SYNC.at = 0; SYNC.state = 'idle';
+      PKGS.list = []; PKGS.gone = []; PKGS.projects = []; PKGS.goneProj = []; PKGS.favs = []; PKGS.goneFav = []; FAVS = new Set(); cusClear(); savePkgs(true); localStorage.removeItem('ls.syncedAt'); SYNC.at = 0; SYNC.state = 'idle';
       toast('Signed out'); render();
     };
     $('#adel').onclick = async () => {
@@ -4049,7 +4242,7 @@ function renderAccount(view, r, gate = false) {
       if (await askText({ title: 'Type DELETE to confirm', placeholder: 'DELETE', ok: 'Delete account' }) !== 'DELETE') return;
       try {
         await Cloud.deleteAccount();
-        PKGS.list = []; PKGS.gone = []; PKGS.projects = []; PKGS.goneProj = []; PKGS.favs = []; PKGS.goneFav = []; FAVS = new Set(); savePkgs(true); localStorage.removeItem('ls.syncedAt'); SYNC.at = 0; SYNC.state = 'idle';
+        PKGS.list = []; PKGS.gone = []; PKGS.projects = []; PKGS.goneProj = []; PKGS.favs = []; PKGS.goneFav = []; FAVS = new Set(); cusClear(); savePkgs(true); localStorage.removeItem('ls.syncedAt'); SYNC.at = 0; SYNC.state = 'idle';
         toast('Account deleted'); render();
       } catch (e) { toast(`Couldn't delete the account: ${e.message}`); }
     };
@@ -4111,7 +4304,7 @@ const pdfName = (p, n) => `${(fullTitle(p) || 'Light order').replace(/ · /g, ' 
 // PDF accessory lines, grouped like the package list: each main piece, then its add-ons / ring under it.
 // Full brand + name on every line: the rental house looks each one up in its own inventory.
 const accPdf = (it, l) => accBlocks([...accTally(it)], l).flatMap((b) => [b.main, ...b.kids].map(([aid, n], k) => {
-  const a = accById[aid]; return { q: n, t: accBrandName(a), kid: k > 0, ty: k > 0 ? (isAddon(a) ? 'Add-on' : 'Needed') : '' }; }));
+  const a = accById[aid]; return { q: n, t: accOut(a), kid: k > 0, ty: k > 0 ? (isAddon(a) ? 'Add-on' : 'Needed') : '' }; }));
 // Every accessory in the package once, with its total across all lights (and loose ones).
 const accTotals = (p) => { const m = new Map(); [...p.items.filter((it) => byId[it.id]), { acc: (p.acc || []).filter((a) => !accById[a]?.gearItem) }].forEach((it) => accTally(it).forEach((n, a) => m.set(a, (m.get(a) || 0) + n)));
   return [...m].map(([a, n]) => ({ q: n, t: accBrandName(accById[a]) })); };
@@ -4156,10 +4349,10 @@ function pkgPdfDoc(p, n, dept = 'all') {
       return {
         img: imgOf(l.id),
         qty: it.qty,
-        title: `${l.brand} ${nameTxt(l)}${l.subtitle ? ` (${l.subtitle})` : ''}`,
+        title: `${brandOut(l)}${nameTxt(l)}${l.subtitle ? ` (${l.subtitle})` : ''}`,
         meta: [`${colorName(l)} ${cctStr(l)} · ${power}`],
         acc: accPdf(it, l),
-        lines: it.note ? [`Note: ${it.note}`] : [],
+        lines: [...(l.custom && l.notes ? [l.notes.replace(/\s+/g, ' ')] : []), ...(it.note ? [`Note: ${it.note}`] : [])],
       };
     })]; }).concat(L && tot.length ? [{ group: 'Accessory totals for the lights above', count: 'each item once, all lights combined' }, ...tot.map((x) => ({ tot: true, qty: x.q, title: x.t }))] : [])
       .concat(L ? truckPdf(L.trucks) : []).concat(loose.length ? [{ group: 'Accessories', count: 'not assigned to a light' }, { loose: true, acc: loose, lines: [] }] : []).concat(L ? gearPdf(LSTEPS, L.acc, '') : [])
@@ -4439,6 +4632,7 @@ function openAccTab(lid, pid = '') {
 function axRows() {
   const l = byId[AX.lid];
   let rows = l ? fitList(l) : ACCS.filter((a) => !isAddon(a) && !a.gearItem).map((a) => ({ a, tier: null, hot: '', ways: [] }));
+  if (!l) rows.sort((x, y) => !!y.a.custom - !!x.a.custom); // your own first in each section
   if (l) rows = rows.filter((r) => !r.hot); // never offer what can't take the light's heat
   if (l && AX.fit.length) rows = rows.filter((r) => AX.fit.some((k) => (k === 'made' ? r.tier === 0 : k === 'own' ? r.a.brand === l.brand : k === 'fits' ? r.tier === 1 || r.tier === 2 : r.tier === 3)));
   const ws = AX.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -4476,6 +4670,7 @@ function axGroups(rows) {
 function axTileHtml({ r, members }) {
   const a = r.a, l = byId[AX.lid], n = axCount(a.id); // + / − change the package straight away
   const tags = [];
+  if (a.custom) tags.push(cusTag(a.id));
   if (l && r.tier === 3) { const pp = bestParts(a, l); if (pp.length) tags.push(`<span class="axtag need">Needs ${esc(partsTxt(pp))} · added for you</span>`); }
   if (!l && a.needs) tags.push('<span class="axtag need">Needs a ring or adapter for the light</span>');
   if (l && r.ways[0]?.conf === 'ours') tags.push(`<span class="axtag verify" title="${esc(CONF_TXT.ours)}">Check fit</span>`);
@@ -4538,7 +4733,7 @@ function axListHtml() {
       ${axChips('brand', brands.map((b) => [b, b]), AX.brand, 'Brand', brandOff)}
       ${favAny ? `<div class="axrow ax-fav"><span class="axlab">Saved</span><div class="axchips"><button type="button" class="chip${AX.fav ? ' on' : ''}" data-ax="favf">♥ Favorites only</button></div></div>` : ''}
       <div class="foot"><button type="button" class="linkbtn" data-ax="clear">Clear all</button><button type="button" class="btn" data-ax="fdone">${groups.length ? `Show ${groups.length} accessor${groups.length === 1 ? 'y' : 'ies'}` : 'Nothing matches'}</button></div>`,
-    body: `${body || `<div class="empty">Nothing matches.${any ? '<br><button class="linkbtn" data-ax="clear">Clear filters</button>' : ''}</div>`}
+    body: `${body || `<div class="empty">Nothing matches.${any ? '<br><button class="linkbtn" data-ax="clear">Clear filters</button>' : ''}${AX.q.trim() ? cusAddBtn('accs', '', AX.q.trim()) : ''}</div>`}
       ${groups.length > AX.limit ? `<button class="btn ghost axmore" data-ax="more">Show more (${groups.length - AX.limit})</button>` : ''}`,
   };
 }
@@ -4638,7 +4833,7 @@ const truckById = (id) => allTrucks().find((t) => t.id === id) || null;
 GEAR_ICO.kit = '<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M11 12v2h2v-2"/>';
 const DEPT = { grip: 'Grip', electric: 'Electric', ge: 'G&E' };
 const tkIco = (t) => gearIco(t.kind === 'kit' ? 'kit' : 'trucks');
-const tkName = (id) => (byId[id] ? `${byId[id].brand} ${nameTxt(byId[id])}` : accById[id] && !accById[id].gearItem ? accBrandName(accById[id]) : accById[id]?.name || id);
+const tkName = (id) => (byId[id] ? `${brandOut(byId[id])}${nameTxt(byId[id])}` : accById[id] && !accById[id].gearItem ? accBrandName(accById[id]) : accById[id]?.name || id);
 const tkStats = (c) => { let n = 0, l = 0; c.forEach(([id, q]) => { n += q; if (byId[id]) l += q; }); return { n, l }; };
 const tkMeta = (c) => { const { n, l } = tkStats(c); return `${n} item${n === 1 ? '' : 's'}${l ? ` · ${l} light${l === 1 ? '' : 's'}` : ''}`; };
 const inOrderQ = (P, k) => (P?.trucks || []).filter((t) => t.k === k).reduce((s, t) => s + t.q, 0);
@@ -4810,7 +5005,7 @@ function renderAccs(view, r) {
     <p class="axhelp">Quantities are totals for the order.</p>
     <div class="pinhead axpin${l ? ' under' : ''}"><div class="axsrow"><div class="search axsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="axq" type="search" placeholder="Search softboxes, grids, brands, SKUs" autocomplete="off" enterkeyhint="search" value="${esc(AX.q)}"></div>
       <button type="button" class="fbtn axfbtn" data-ax="filters" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters <span class="countpill" id="axfcount"${axFilterCount() ? '' : ' hidden'}>${axFilterCount() || ''}</span></button></div><div class="axtags" id="axtags">${AL.tags}</div></div>
-    <div class="axcount" id="axcount">${AL.count}</div>
+    <div class="curow"><div class="axcount" id="axcount">${AL.count}</div>${cusAddBtn('accs')}</div>
     <div class="filters axfilters" id="axfilt" hidden>${AL.filt}</div>
     <div id="axlist">${AL.body}</div>
     <div id="axbarw">${axBarHtml()}</div>`;
@@ -4901,6 +5096,15 @@ document.addEventListener('click', (e) => {
       b.textContent = b.closest('.match') || b.classList.contains('cmpsm') ? `${inc ? '✓' : '+'} Compare` : inc ? '✓ In compare' : 'Add to compare';
     }
   } else if (act === 'pkswitch') { e.preventDefault(); pkgMenu(b);
+  } else if (act === 'cuadd') {
+    e.preventDefault(); openCustom({ k: b.dataset.k, sec: b.dataset.sec || '', name: b.dataset.name || '' });
+  } else if (act === 'cupick') {
+    e.preventDefault(); cusPick();
+  } else if (act === 'cudel') {
+    e.preventDefault(); cusAskRemove(id);
+  } else if (act === 'cuedit') {
+    e.preventDefault(); const up = b.closest('.sheetwrap');
+    if (up) { up.click(); setTimeout(() => openCustom({ id }), 300); } else openCustom({ id }); // the quick look closes first
   } else if (act === 'accgo') {
     e.preventDefault(); openAccTab(id, b.dataset.pid || '');
   } else if (act === 'lnote') {

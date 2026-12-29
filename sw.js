@@ -1,11 +1,11 @@
 // Offline support: precache the app, data and every product photo, then serve cache-first.
 // Bump VERSION whenever app files or data change so phones pick up the update.
-const VERSION = 'ls-v332-b81';
+const VERSION = 'ls-v332-b82';
 self.window = self;
 importScripts('data/images.js');
 
 const SHELL = [
-  './', 'index.html', 'app.css', 'app.js', 'pkgpdf.js', 'config.js', 'cloud.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'app.js', 'pkgpdf.js', 'custom.js', 'config.js', 'cloud.js', 'manifest.webmanifest',
   'data/lights.js', 'data/accessories.js', 'data/modifiers.js', 'data/gear.js', 'data/gripsheet.js', 'data/trucks.js', 'data/fit.js', 'data/images.js', 'data/more.js', 'data/acc-specs.js',
   'icons/icon.svg', 'icons/placeholder.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

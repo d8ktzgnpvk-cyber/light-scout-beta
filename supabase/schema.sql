@@ -111,3 +111,30 @@ create policy "Users change own favorites" on public.favorites
 drop policy if exists "Users remove own favorites" on public.favorites;
 create policy "Users remove own favorites" on public.favorites
   for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Custom items: lights, accessories and gear a user added themselves. `data` holds what they filled in;
+-- a removed item stays as a row marked off, so orders that have it keep showing it.
+create table if not exists public.customs (
+  user_id  uuid    not null default auth.uid() references auth.users (id) on delete cascade,
+  id       text    not null,
+  kind     text    not null default '',
+  data     jsonb   not null default '{}'::jsonb,
+  created  bigint  not null default 0,
+  updated  bigint  not null default 0,
+  deleted  boolean not null default false,
+  primary key (user_id, id)
+);
+alter table public.customs enable row level security;
+grant select, insert, update, delete on public.customs to authenticated;
+drop policy if exists "Users read own custom items" on public.customs;
+create policy "Users read own custom items" on public.customs
+  for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "Users add own custom items" on public.customs;
+create policy "Users add own custom items" on public.customs
+  for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists "Users change own custom items" on public.customs;
+create policy "Users change own custom items" on public.customs
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "Users remove own custom items" on public.customs;
+create policy "Users remove own custom items" on public.customs
+  for delete to authenticated using (user_id = (select auth.uid()));
