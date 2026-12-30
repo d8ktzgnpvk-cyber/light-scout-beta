@@ -1956,36 +1956,30 @@ function render() {
 }
 
 /* ---------- home ---------- */
-// The landing page: the workflow as nested boxes — a project holds packages, a package holds lights,
-// a light carries accessories. Each level's header is a big tap target into that part of the app.
+// The landing page: the site as nested boxes — a project holds orders; an order holds Lighting and Grip, side by side
+// like the tabs. Lighting shows its build steps (LSTEPS) as tiles, so a new step appears here by itself.
 const HOME_ICO = {
   proj: '<path d="M4 8h16v12H4zM9 8V5h6v3M4 12h16"/>',
   pkg: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',
   light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>',
   acc: '<path d="M7 10 16.5 3.5v17L7 14zM6.5 12H3"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="currentColor" fill-opacity=".35"/><path d="M11.75 17.5 10 21M11.75 17.5 13.5 21"/>',
 };
-// Home: the four levels nested like the real thing — a project holds orders, an order holds lights, a light
-// holds accessories. Each level is its own tappable row.
-const HOME_STEPS = [
-  { k: 'proj', t: 'Projects', d: 'The job', ex: 'a commercial, a series' },
-  { k: 'pkg', t: 'Orders', d: 'One per unit or location', ex: 'Main unit, 2nd unit, Stage' },
-  { k: 'light', t: 'Lights', d: 'Fixtures in the order', ex: 'SkyPanel, ARRI M90, Aputure XT52' },
-  { k: 'acc', t: 'Accessories', d: 'What goes on each light', ex: 'softboxes, grids, rings' },
-];
+HOME_ICO.grip = '<path d="M9 4v15M9 19l-5 2M9 19l5 2M9 5h11M20 5v4"/>';
 function renderHome(view) {
   const P = activePkg();
-  const href = { proj: '#/package', pkg: P ? `#/package/${P.id}` : '#/package', light: '#/', acc: '#/accessories' };
-  const ico = (k) => `<span class="hmico"><svg viewBox="0 0 24 24" aria-hidden="true">${HOME_ICO[k]}</svg></span>`;
-  const level = (i) => {
-    const st = HOME_STEPS[i]; if (!st) return '';
-    return `<div class="hlvl h-${st.k}" style="--i:${i}"><a class="hlhead" href="${href[st.k]}">${ico(st.k)}<span class="htx"><b>${st.t}</b><small>${st.d}</small></span><i aria-hidden="true">›</i></a>${level(i + 1)}</div>`;
-  };
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const level = (k, i, href, t, d, inner = '') => `<div class="hlvl h-${k}" style="--i:${i}"><a class="hlhead" href="${href}"><span class="hmico">${svg(HOME_ICO[k === 'lighting' ? 'light' : k])}</span><span class="htx"><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></a>${inner}</div>`;
+  const tile = (href, ico, t, label = t) => `<a class="htile" href="${href}" aria-label="${esc(label)}">${ico}<span>${esc(t)}</span></a>`;
+  const tiles = LSTEPS.map((s) => tile(stepHref(s), s.k === 'lights' ? svg(HOME_ICO.light) : s.k === 'accs' ? svg(HOME_ICO.acc) : gearIco(s.k), s.t)).join('')
+    + tile('#/kits', gearIco('trucks'), 'Kits', 'Kits and trucks');
+  const inOrder = level('lighting', 2, '#/', 'Lighting', 'Lights and their gear', `<div class="htiles">${tiles}</div>`)
+    + level('grip', 3, '#/grip', 'Grip', 'Stands, flags, frames, rigging');
   view.innerHTML = `<div class="home v2">
     <div class="hhero"><span class="hbeam" aria-hidden="true"></span>
       <h1 class="htitle"><span>GEAR</span><span>ORDER</span></h1>
       <p class="hsub">Put your gear in order.<br>And put your gear order in.</p>
     </div>
-    <div class="hnest">${level(0)}</div>
+    <div class="hnest">${level('proj', 0, '#/package', 'Projects', 'The job', level('pkg', 1, P ? `#/package/${P.id}` : '#/package', 'Orders', 'One per unit or location', inOrder))}</div>
   </div>`;
 }
 
