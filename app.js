@@ -1561,6 +1561,8 @@ const accTy = (a, brand) => (brand && a.brand ? `${a.brand} · ${a.type}` : a.ty
 const accList = (it) => [...accTally(it)].map(([a, n]) => `${n > 1 ? `${n}× ` : ''}${accBrandName(accById[a])}`); // brand first: "Chimera OctaPlus 6' Hi Heat"
 function mergeInto(p, items) {
   if (items.acc?.length) p.acc = [...(p.acc || []), ...items.acc];
+  // Trucks and kits come along; one with the same contents as a truck already here just adds to its count.
+  cleanTrucks(items.trucks).forEach((t) => { p.trucks = p.trucks || []; const same = p.trucks.find((x) => x.k === t.k && x.name === t.name && JSON.stringify(x.c) === JSON.stringify(t.c)); if (same) same.q += t.q; else p.trucks.push(clone(t)); });
   items.forEach((it) => { const ex = p.items.find((x) => x.id === it.id); if (ex) { ex.qty += it.qty; ex.acc = [...(ex.acc || []), ...(it.acc || [])]; } else p.items.push(JSON.parse(JSON.stringify(it))); });
   touchPkg(p);
 }
@@ -3895,7 +3897,7 @@ function renderPackage(view, { id }) {
 function renderVersion(view, { id, n }) {
   const P = pkgById(id), V = P.versions.find((v) => v.n === n), lv = lastVer(P), sent = sentOf(P, n);
   if (!V) { replaceHash(`#/package/${id}`); return; }
-  const same = !isDirty(P) && V === lv;
+  const same = !isDirty(P) && V === lv, VT = { trucks: cleanTrucks(V.trucks) };
   view.onclick = null;
   view.innerHTML = `
     ${backBtn()}
@@ -3908,9 +3910,11 @@ function renderVersion(view, { id, n }) {
       <a class="btn" href="#/package/${id}">Back to draft</a>
     </div>
     ${groupedItemsHtml(V.items.filter((it) => byId[it.id]), false)}
+    <div id="vtrucks">${trucksHtml(VT, false)}</div>
     ${looseHtml({ acc: (V.acc || []).filter((a) => accById[a]) }, false)}
     ${V.notes ? `<div class="section"><h2>Notes</h2><div class="box"><div class="note" style="white-space:pre-wrap">${esc(V.notes)}</div></div></div>` : ''}
     <button type="button" class="linkbtn vdelbtn" data-vdel>Delete version ${V.n}</button>`;
+  bindTrucks(VT, $('#vtrucks'), () => {}); // What's in it
   const rs = $('[data-vrestore]');
   if (rs) rs.onclick = () => askRestore(P, n);
   $('[data-vdel]').onclick = async () => {
@@ -4591,7 +4595,7 @@ function renderShared(view, { data }) {
     const n = createPkg(p.name || '', p, pid); location.hash = `#/package/${n.id}`;
   };
   const m = $('#smerge');
-  if (m) m.onclick = () => openPkgPicker({ title: 'Add these lights to…', onPick: (t) => { mergeInto(t, Object.assign([...p.items], { acc: p.acc })); location.hash = `#/package/${t.id}`; } });
+  if (m) m.onclick = () => openPkgPicker({ title: 'Add this gear to…', onPick: (t) => { mergeInto(t, Object.assign([...p.items], { acc: p.acc, trucks: p.trucks })); location.hash = `#/package/${t.id}`; } });
 }
 
 /* Phones: all text a little bigger. Scales every px font size in the loaded stylesheets (originals kept in
