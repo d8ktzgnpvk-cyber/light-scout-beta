@@ -3958,6 +3958,10 @@ function renderVdiff(view, { id, a, b }) {
   const la = accTally({ acc: A.acc }), lb = accTally({ acc: B.acc });
   const looseIds = [...new Set([...la.keys(), ...lb.keys()])];
   const looseDiff = looseIds.some((x) => (la.get(x) || 0) !== (lb.get(x) || 0));
+  // Trucks and kits: one row each. The same package with other contents is a different row, so a swap shows as one out, one in.
+  const tkKey = (t) => JSON.stringify([t.k, t.name, t.c]), TK = new Map();
+  [[A, 'a'], [B, 'b']].forEach(([V, s]) => cleanTrucks(V.trucks).forEach((t) => { const k = tkKey(t), x = TK.get(k) || { t, a: 0, b: 0 }; x[s] += t.q; TK.set(k, x); }));
+  const tkRows = [...TK.values()], tkDiff = tkRows.some((x) => x.a !== x.b);
   // Side-by-side table of every unit in either version, grouped by source: old qty | change | new qty.
   const qa = (d) => (d.a ? d.a.qty : 0), qb = (d) => (d.b ? d.b.qty : 0);
   const delta = (n) => (n > 0 ? `<b class="up">+${n}</b>` : n < 0 ? `<b class="dn">−${-n}</b>` : '');
@@ -3989,7 +3993,12 @@ function renderVdiff(view, { id, a, b }) {
         : `<span class="dq dnewq">${cell(qb(d))}</span>`}</div>${accRowsOf(d)}`;
   };
   const sum = (g, f) => g.reduce((n, d) => n + f(d), 0);
-  const ta = sum(D, qa), tb = sum(D, qb);
+  const tkRow = (x, i) => { const { t, a: na, b: nb } = x, dq = nb - na, nm = esc(t.name), kit = (truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck')) === 'kit';
+    return `<div class="dtr dtk ${!na ? 'add' : !nb ? 'rm' : dq > 0 ? 'up' : dq < 0 ? 'down' : 'same'}">
+      <button type="button" class="dnm" data-dtopen="${i}" aria-haspopup="dialog" aria-label="What's in ${nm}"><span class="gico">${gearIco(kit ? 'kit' : 'trucks')}</span><span><b>${nm}</b><small>${tkMeta(t.c)} ›</small></span></button>
+      <span class="dq">${cell(na)}</span><span class="dq dd">${dq ? delta(dq) : '<span class="faint">·</span>'}</span>
+      ${EDIT ? `<span class="dq dnewq"><span class="stepper sm"><button data-dtq="-1" data-i="${i}" aria-label="One less ${nm}">−</button><span>${nb}</span><button data-dtq="1" data-i="${i}" aria-label="One more ${nm}">+</button></span></span>` : `<span class="dq dnewq">${cell(nb)}</span>`}</div>`; };
+  const ta = sum(D, qa) + sumQty(truckLights(A)), tb = sum(D, qb) + sumQty(truckLights(B)), tkLit = tkRows.some((x) => tkStats(x.t.c).l);
   view.onclick = null;
   // Save sits in the pinned header, next to the title, while the draft has changes.
   // Each side's picker carries a small button: an older version can be restored to the draft; the draft, or the
@@ -4005,20 +4014,29 @@ function renderVdiff(view, { id, a, b }) {
       <div class="vtitle"><div><h1 class="vpk">Compare versions</h1><div class="muted">${esc(fullTitle(P))}</div></div>${saveBtn}</div>
       <div class="vpick">${vsel('va', 'From', a)}<button class="btn small ghost" id="vswap" aria-label="Swap">⇄</button>${vsel('vb', 'To', b)}</div>
     </div>
-    ${changed.length || notesChanged || looseDiff ? '' : '<div class="dsum"><span>No differences</span></div>'}
+    ${changed.length || notesChanged || looseDiff || tkDiff ? '' : '<div class="dsum"><span>No differences</span></div>'}
     <div class="dtable${EDIT ? ' edit' : ''}">
       <div class="dth"><span>Unit</span><span>${esc(name(A))}</span><span>Change</span><span>${esc(name(B))}</span></div>
       ${groups.map(([lab, g]) => `<div class="dtg"><span><span class="tag ${CHIPCLS.source[lab] || ''}">${esc(lab)}</span></span><span class="dq">${sum(g, qa)}</span><span class="dq dd">${delta(sum(g, qb) - sum(g, qa))}</span><span class="dq dnewq">${sum(g, qb)}</span></div>
         ${g.map(row).join('')}`).join('')}
+      ${tkRows.length ? `<div class="dtg"><span><span class="tag accsrc">Trucks & kits</span></span><span class="dq">${sum(tkRows, (x) => x.a)}</span><span class="dq dd">${delta(sum(tkRows, (x) => x.b - x.a))}</span><span class="dq dnewq">${sum(tkRows, (x) => x.b)}</span></div>
+        ${tkRows.map(tkRow).join('')}` : ''}
       ${looseIds.length ? `<div class="dtg"><span><span class="tag accsrc">Accessories</span></span><span class="dq"></span><span class="dq dd"></span><span class="dq dnewq"></span></div>
         ${looseIds.map((aid) => accRow(aid, la.get(aid) || 0, lb.get(aid) || 0, '', true)).join('')}` : ''}
-      <div class="dtg dtot"><span>Total units</span><span class="dq">${ta}</span><span class="dq dd">${delta(tb - ta)}</span><span class="dq dnewq">${tb}</span></div>
+      <div class="dtg dtot"><span>Total units${tkLit ? '<small class="dtin">with trucks & kits</small>' : ''}</span><span class="dq">${ta}</span><span class="dq dd">${delta(tb - ta)}</span><span class="dq dnewq">${tb}</span></div>
     </div>
     ${notesChanged ? `<div class="drow chg notes"><span><span class="tag">Notes changed</span>${A.notes ? `<span class="meta">Before: ${esc(A.notes)}</span>` : ''}<span class="meta chg">${B.notes ? `Now: ${esc(B.notes)}` : 'Notes removed'}</span></span></div>` : ''}`;
   const go = () => replaceHash(`#/package/${id}/compare/${$('#va').value}/${$('#vb').value}`);
   $('#va').onchange = go; $('#vb').onchange = go;
   // +/− on the right column edits the draft itself.
   view.querySelector('.dtable').onclick = (e) => {
+    const op = e.target.closest('[data-dtopen]'); if (op) { const x = tkRows[+op.dataset.dtopen]; openTruckContents({ ...x.t, q: x.b || x.a }); return; }
+    const tq = e.target.closest('[data-dtq]');
+    if (tq) { const x = tkRows[+tq.dataset.i], d = +tq.dataset.dtq, cur = (P.trucks || []).find((t) => tkKey(t) === tkKey(x.t));
+      if (!cur && d < 0) return;
+      if (!cur) P.trucks = [...(P.trucks || []), { ...clone(x.t), q: 1 }];
+      else { cur.q += d; if (cur.q <= 0) P.trucks.splice(P.trucks.indexOf(cur), 1); }
+      tick(); touchPkg(P); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     const ab = e.target.closest('[data-daq]');
     if (ab) {
       const aid = ab.dataset.acc, lid = ab.dataset.id, d = +ab.dataset.daq;

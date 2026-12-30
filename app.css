@@ -3469,3 +3469,7 @@ body.gskp-on .stepfoot { display: none; }
 @media (min-width: 620px) { .htile { min-height: 76px; font-size: 14px; } .htiles { gap: 8px; } .hnest .hlvl > .hlvl + .hlvl { margin-top: 10px; } }
 /* Truck-only order cards show the truck name and its kW: the figure keeps to one piece and drops below a long name. */
 .pkcard.v2 .pkstats { flex-wrap: wrap; } .pkcard.v2 .pkstats > span:not(.pkoth) { white-space: nowrap; flex: none; }
+/* Compare versions: a truck or kit row (tap the name for what's in it). */
+button.dnm { padding: 0; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dtk .dnm .gico { flex: none; display: grid; place-items: center; width: 28px; height: 36px; } .dtk .dnm .gico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dtin { display: block; font-size: 11px; font-weight: 500; color: var(--dim); }
