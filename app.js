@@ -3752,7 +3752,7 @@ function renderPackage(view, { id }) {
     <h2 class="pdhead grip" id="pdgrip"><span class="pdico">${GRIP_ICO}</span>Grip<button type="button" class="pdall" id="pdall"></button></h2>
     <div id="pgtrucks">${trucksHtml(PKG, true, 'grip')}</div>
     <div id="pgloose" data-pid="${PKG.id}">${looseHtml(PKG, true, 'grip')}</div>
-    ${PKG.items.length ? `<div class="section"><h2>Notes</h2><textarea class="pnote" id="pnotes" placeholder="Location power, access, call times…">${esc(PKG.notes)}</textarea></div>` : ''}
+    ${PKG.items.length ? `<div class="section"><h2>Notes</h2><textarea class="pnote" id="pnotes" placeholder="Additional notes">${esc(PKG.notes)}</textarea></div>` : ''}
     <div class="addrow"><button class="btn ghost addto${activePkg() === PKG ? ' on' : ''}" id="paddto" data-pgear aria-haspopup="dialog">+ Gear</button>
       <span id="vsave2w">${isDirty(PKG) ? `<button class="btn savebtn" data-vsave>Save as v${nextVerN(PKG)}</button>` : ''}</span></div>
     ${actRow('p', pkgHasGear(PKG))}`;
