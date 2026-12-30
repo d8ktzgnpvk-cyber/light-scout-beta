@@ -3467,3 +3467,5 @@ body.gskp-on .stepfoot { display: none; }
 @media (max-width: 480px) { .htiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); } } /* room for "Accessories" */
 @media (max-width: 350px) { .htile { font-size: 10.5px; } }
 @media (min-width: 620px) { .htile { min-height: 76px; font-size: 14px; } .htiles { gap: 8px; } .hnest .hlvl > .hlvl + .hlvl { margin-top: 10px; } }
+/* Truck-only order cards show the truck name and its kW: the figure keeps to one piece and drops below a long name. */
+.pkcard.v2 .pkstats { flex-wrap: wrap; } .pkcard.v2 .pkstats > span:not(.pkoth) { white-space: nowrap; flex: none; }

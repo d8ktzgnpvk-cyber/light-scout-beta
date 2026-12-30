@@ -43,13 +43,15 @@ const gearIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GEAR_ICO[g
 // The build steps end with Grip (its sheet) and then the order itself.
 const BSTEPS = [...LSTEPS, { k: 'grip', t: 'Grip', d: 'The grip order sheet', h: '#/grip' }];
 const orderHref = () => { const p = activePkg(); return p ? `#/package/${p.id}` : ''; };
+// Trucks and kits count toward the steps they cover, so a step that a truck already fills doesn't look empty.
+const inTrucks = (p, test) => (p.trucks || []).reduce((t, x) => t + x.q * (x.c || []).reduce((n, [id, v]) => n + (test(id) ? v : 0), 0), 0);
 function stepCount(k, p = activePkg()) {
   if (!p) return 0;
-  if (k === 'grip') return (p.acc || []).filter(isGripAcc).length + (p.trucks || []).filter(gsTruckIsGrip).reduce((t, x) => t + x.q * (x.c || []).reduce((n, [, v]) => n + v, 0), 0);
+  if (k === 'grip') return (p.acc || []).filter(isGripAcc).length + inTrucks(p, isGripAcc);
   if (k === 'trucks') return (p.trucks || []).reduce((t, x) => t + x.q, 0);
-  if (k === 'lights') return p.items.reduce((t, it) => t + (byId[it.id] ? it.qty : 0), 0);
-  if (k === 'accs') return p.items.reduce((t, it) => t + (it.acc || []).length, 0) + (p.acc || []).filter((a) => accById[a] && !accById[a].gearItem).length;
-  return (p.acc || []).filter((a) => accById[a]?.gear === k).length;
+  if (k === 'lights') return p.items.reduce((t, it) => t + (byId[it.id] ? it.qty : 0), 0) + inTrucks(p, (id) => byId[id]);
+  if (k === 'accs') return p.items.reduce((t, it) => t + (it.acc || []).length, 0) + (p.acc || []).filter((a) => accById[a] && !accById[a].gearItem).length + inTrucks(p, (id) => accById[id] && !accById[id].gearItem);
+  return (p.acc || []).filter((a) => accById[a]?.gear === k).length + inTrucks(p, (id) => accById[id]?.gear === k);
 }
 // Lights in an order, in the order page's own order (LED, HMI, …): the Accessories step walks them one by one.
 const orderLightIds = (P) => (P ? srcGroups(P.items).flatMap(([, g]) => g.map(([x]) => x.id)).filter((id, i, a) => a.indexOf(id) === i) : []);
@@ -84,7 +86,8 @@ function stepFoot(next) { const h = orderHref(); if (!h) return ''; document.bod
 function bindStepBar(view) { view.querySelectorAll('[data-gs]').forEach((b) => { b.onclick = () => openStepsSheet(b.dataset.gs === 'grip', b.dataset.cur); }); }
 
 /* Helpers: suggestions read from the order's lights. Nothing is added until "Add all". */
-const lightsIn = (p) => (p ? p.items.filter((it) => byId[it.id] && it.qty > 0).map((it) => ({ l: byId[it.id], n: it.qty })) : []);
+// Lights inside trucks and kits count too: their stands and distro are counted as already there (gearHave), so their needs must be as well.
+const lightsIn = (p) => { const m = new Map(); orderLights(p).forEach((it) => { if (byId[it.id] && it.qty > 0) m.set(it.id, (m.get(it.id) || 0) + it.qty); }); return [...m].map(([id, n]) => ({ l: byId[id], n })); };
 const pinOf = (l) => { const m = (l.mount || []).join(' '); return /junior/i.test(m) ? 'junior' : /baby/i.test(m) ? 'baby' : ''; };
 function standFor(l) {
   const pin = pinOf(l), kg = +l.headKg || 0;
@@ -97,7 +100,7 @@ function gearHave(p) {
   const m = new Map(), src = new Map(), put = (id, n, where) => { m.set(id, (m.get(id) || 0) + n); const w = src.get(id) || new Map(); w.set(where, (w.get(where) || 0) + n); src.set(id, w); };
   // Lighting suggestions count only the electric side: grip gear and grip trucks belong to the grip department.
   (p?.acc || []).forEach((id) => { if (accById[id]?.gearItem && !isGripAcc(id)) put(id, 1, ''); });
-  (p?.trucks || []).forEach((t) => { if (truckDept(t) !== 'grip') t.c.forEach(([id, n]) => { if (accById[id]?.gearItem && !isGripAcc(id)) put(id, n * t.q, t.name); }); });
+  (p?.trucks || []).forEach((t) => { t.c.forEach(([id, n]) => { if (accById[id]?.gearItem && !isGripAcc(id)) put(id, n * t.q, t.name); }); });
   m.src = src; return m;
 }
 // Items that can stand in for each other when checking what's already there: a different stand of the same class,
@@ -140,6 +143,7 @@ function gearSuggest(k, p) {
   if (k === 'power') {
     const g = amps <= 16 ? '' : amps <= 50 ? 'g-gen-7k' : amps <= 350 ? 'g-tow-400' : amps <= 550 ? 'g-tow-600' : amps <= 900 ? 'g-tow-1000' : 'g-tow-1400';
     if (g) put(g, 1);
+    const inT = sumQty(truckLights(p)); if (inT) lines.push(`Includes ${inT} light${inT === 1 ? '' : 's'} in trucks & kits, with everything on at once.`);
     lines.push(g ? `Suggested: <b>${esc(nm(g))}</b>` : 'A single 20 A house circuit can carry this order.');
     return { title: 'Power plan · 120 V', lines, add, kw, amps, power: true, over: L.filter(({ l }) => ampsOf(l) > 20).reduce((t, { n }) => t + n, 0) };
   }
@@ -240,7 +244,7 @@ const gsFill = () => GSHEET.forEach((s) => {
 gsFill();
 const gsBaseKey = (p) => `ls.gs.base.${p.id}`;
 const gsBase = (p) => { try { return JSON.parse(localStorage.getItem(gsBaseKey(p))) || null; } catch { return null; } };
-const gsPresets = () => [...(window.TRUCKS || []).filter((t) => t.dept === 'grip'), ...MYTRUCKS.filter((t) => t.dept === 'grip')];
+const gsPresets = () => [...(window.TRUCKS || []).filter((t) => t.dept === 'grip'), ...MYTRUCKS.filter((t) => t.dept === 'grip' && t.c.some(([id]) => GS_META[id]))];
 // One-line summary of a grip package: C-stands, 4×4 floppies and big rags (8×8 and up).
 function gsSummary(c) { let cs = 0, fl = 0, rg = 0;
   c.forEach(([id, n]) => { if (/^g-cs-/.test(id)) cs += n; else if (id === 'g-flag-4848') fl += n; else if (/^g-rag-|^g-oh-(8x8|12x12|12x20|20x20)-/.test(id)) rg += n; });
@@ -248,7 +252,9 @@ function gsSummary(c) { let cs = 0, fl = 0, rg = 0;
 const gsMyTime = (t) => t.used || parseInt(t.id.slice(3), 36) || 0;
 const gsAgo = (t) => { const d = Math.floor((Date.now() - gsMyTime(t)) / 86400000); return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} wks ago` : `${Math.round(d / 30)} mo ago`; };
 // Grip trucks the order holds as one package (from before the sheet was the only way in).
-const gsTruckIsGrip = (t) => { const d = truckById(t.k)?.dept; return d ? d === 'grip' : (t.c || []).length > 0 && t.c.every(([id]) => isGripAcc(id)); };
+const gsTruckIsGrip = (t) => truckDept(t) === 'grip';
+const gsCombos = (p) => (p?.trucks || []).filter((t) => truckDept(t) === 'ge'); // trucks that bring grip gear along with lighting
+const gsPcs = (t) => t.q * (t.c || []).reduce((n, [id, v]) => n + (isGripAcc(id) ? v : 0), 0);
 const gsPresetLabel = (t) => (t.id.startsWith('st-') && t.size ? t.size : t.name);
 function gsSet(p, id, n) {
   const a = (p.acc || []).filter((x) => x !== id); for (let i = 0; i < n; i++) a.push(id);
@@ -273,6 +279,7 @@ function renderGripSheet(view) {
   view.innerHTML = `${stepBarHtml(false, 'grip')}<h1 class="axh1 gh1">Grip</h1>${mode}
     <div class="gssaved" id="gssaved" role="status"><span>Saved to <b>${esc(pkgTitle(P))}</b></span></div>
     ${(P.trucks || []).filter(gsTruckIsGrip).map((t) => `<div class="gsunp"><span>This order also has ${t.q > 1 ? `${t.q}× ` : 'the '}<b>${esc(t.name)}</b> as one package.</span><button type="button" data-gsunp="${esc(t.k)}">Unpack into sheet</button></div>`).join('')}
+    ${gsCombos(P).map((t) => `<div class="gsunp"><span><b>${esc(t.name)}</b> already brings ${gsPcs(t)} grip pieces. Numbers here are added on top.</span><button type="button" data-gscombo="${P.trucks.indexOf(t)}">What's on it</button></div>`).join('')}
     <div class="gspre"><button type="button" class="gspick" data-gsx="presets" aria-haspopup="dialog"><small>Start from</small><b id="gspk"></b><span class="gspchg" aria-hidden="true">Change</span></button></div>
     <div class="gsbar"><button type="button" class="gsjump" data-gsx="jump"><i aria-hidden="true">☰</i><b id="gsjt"></b><small id="gsjn"></small></button>
       <button type="button" class="gstog" data-gsx="search" aria-label="Search the sheet" aria-pressed="${!!GSX.q}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -308,7 +315,7 @@ function renderGripSheet(view) {
       el.classList.toggle('zc', !s.subs.some((x) => x.cus && x[1].some(([id]) => q(id)))); });
     cusNone();
     const lines = GS_ALL.filter((id) => q(id)).length;
-    $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : lines ? 'Custom' : 'Scratch';
+    $('#gspk').textContent = base ? (truckById(base.id)?.name || base.name) : gsCombos(P).length ? 'Add-ons only' : lines ? 'Custom' : 'Scratch';
     jumpLabel(); };
   const jumpLabel = () => { const bar = view.querySelector('.gsbar'); if (!bar || !document.body.contains(bar)) return; const y = bar.getBoundingClientRect().bottom + 10; const seen = GSHEET.filter((s) => $(`#gs-${s.k}`)?.offsetParent); let cur = seen[0] || GSHEET[0];
     seen.forEach((s) => { if ($(`#gs-${s.k}`).getBoundingClientRect().top <= y) cur = s; });
@@ -371,8 +378,11 @@ function renderGripSheet(view) {
     if (!id) { if (has && !await askConfirm({ title: 'Start from scratch?', body: `Every grip number in ${pkgTitle(p)} goes back to zero.`, ok: 'Empty the sheet', danger: true })) return;
       GS_ALL.forEach((x) => { if (q(x)) gsSet(p, x, 0); }); localStorage.removeItem(gsBaseKey(p)); base = null; }
     else { const t = truckById(id); if (!t) return;
-      if (has && !await askConfirm({ title: `Start from ${gsPresetLabel(t)}?`, body: `This replaces the grip numbers in ${pkgTitle(p)} with the ${t.name}.`, ok: 'Replace' })) return;
       const c = {}; t.c.forEach(([x, n]) => { if (GS_META[x]) c[x] = (c[x] || 0) + n; });
+      if (!Object.keys(c).length) { toast(`${t.name} has no grip gear in it`); return; } // never empties the sheet
+      const combo = gsCombos(p), mine = Object.values(c).reduce((a, b) => a + b, 0);
+      if (combo.length) { if (!await askConfirm({ title: 'Order a second grip package?', body: `${combo.map((x) => x.name).join(' and ')} already brings ${combo.reduce((a, x) => a + gsPcs(x), 0)} grip pieces. The ${t.name} puts ${mine} more on top${has ? `, and replaces the numbers on the sheet now` : ''}.`, ok: 'Add it anyway' })) return; }
+      else if (has && !await askConfirm({ title: `Start from ${gsPresetLabel(t)}?`, body: `This replaces the grip numbers in ${pkgTitle(p)} with the ${t.name}.`, ok: 'Replace' })) return;
       p.acc = (p.acc || []).filter((x) => !GS_META[x]); Object.entries(c).forEach(([x, n]) => { for (let i = 0; i < n; i++) p.acc.push(x); }); touchPkg(p); tick();
       if (MYTRUCKS.includes(t)) { t.used = Date.now(); saveMyTrucks(); }
       base = { id: t.id, name: gsPresetLabel(t), c }; save(gsBaseKey(p), base); toast(`${t.name} loaded · change any number`); }
@@ -389,6 +399,7 @@ function renderGripSheet(view) {
       ids.forEach((id) => gsSet(p, id, 0)); ids.forEach(paint); counts(); saved(); toast(`${s.t} cleared`); return; }
     const t = e.target.closest('[data-gtog]'); if (t) { const k = t.dataset.gtog; GSX.closed[k] = !GSX.closed[k]; save('ls.gs.closed', GSX.closed); $(`#gs-${k}`).classList.toggle('closed', GSX.closed[k]); return; }
     const pre = e.target.closest('[data-pre]'); if (pre) { loadPreset(pre.dataset.pre); return; }
+    const cb = e.target.closest('[data-gscombo]'); if (cb) { done(); const t = activePkg()?.trucks?.[+cb.dataset.gscombo]; if (t) openTruckContents(truckPart(t, true)); return; }
     const un = e.target.closest('[data-gsunp]'); if (un) { const p = activePkg(); if (!p || p.id !== P.id) return; done();
       const tr = (p.trucks || []).find((t) => t.k === un.dataset.gsunp && gsTruckIsGrip(t)); if (!tr) return;
       const n = (tr.c || []).reduce((t, [, v]) => t + v, 0) * tr.q;
@@ -1120,7 +1131,12 @@ const touchPkg = (p) => {
 const pkgById = (id) => PKGS.list.find((p) => p.id === id);
 const pkgsByRecent = () => [...PKGS.list].sort((a, b) => b.updated - a.updated);
 const pkgTitle = (p) => (p.name || '').trim() || 'Untitled order';
-const pkgFixtures = (p) => p.items.reduce((n, it) => n + it.qty, 0);
+// Every light in an order: its own lines plus the lights inside its trucks and kits (× how many of each).
+// All fixture, power, weight and suggestion numbers read this list, so none of them can miss a truck.
+const truckLights = (p) => (p?.trucks || []).flatMap((t) => (t.c || []).filter(([id]) => byId[id]).map(([id, n]) => ({ id, qty: n * t.q })));
+const orderLights = (p) => [...(p?.items || []), ...truckLights(p)];
+const sumQty = (a) => a.reduce((n, it) => n + it.qty, 0);
+const pkgFixtures = (p) => sumQty(orderLights(p));
 const shortDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -3054,7 +3070,7 @@ const shareUrl = (p, n, extra, dept = 'all', det = null) => `${location.origin}$
 
 // Compact power / weight summary for the package screens (on-screen only: not in the PDF, link or text).
 function totalsHtml(p) {
-  const T = pkgTotals(p.items);
+  const T = pkgTotals(orderLights(p));
   const pill = (b, t) => `<span class="stat"><b>${b}</b> ${t}</span>`;
   return `<div class="totals ptot">
     ${pill(T.fixtures, `fixtures${T.batt ? ` · ${T.batt} on battery` : ''}`)}
@@ -3067,14 +3083,15 @@ function totalsHtml(p) {
 // The violet summary card at the top of a package: fixture count big, then power, circuits and weight,
 // and the LED / HMI / tungsten split. On-screen only, like totalsHtml.
 function pkgSummaryHtml(p) {
-  if (!p.items.length) return '';
-  const T = pkgTotals(p.items);
-  const split = SRC_ORDER.map(([k, lab]) => [lab, p.items.reduce((n, it) => n + (byId[it.id]?.source === k ? it.qty : 0), 0)]).filter(([, n]) => n);
+  const all = orderLights(p), inT = sumQty(truckLights(p));
+  if (!all.length) return '';
+  const T = pkgTotals(orderLights(p));
+  const split = SRC_ORDER.map(([k, lab]) => [lab, all.reduce((n, it) => n + (byId[it.id]?.source === k ? it.qty : 0), 0)]).filter(([, n]) => n);
   const cell = (lab, big, sub) => `<div class="psc"><small>${lab}</small><b>${bigNum(big)}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   return `<div class="psum">
     <div class="pslab">Order summary</div>
     <div class="psbig">${T.fixtures} <span class="unit">fixture${T.fixtures === 1 ? '' : 's'}</span></div>
-    <div class="pssplit">${split.map(([lab, n]) => `<span><b>${n}</b> ${esc(lab)}</span>`).join('')}${T.batt ? `<span><b>${T.batt}</b> on battery</span>` : ''}</div>
+    <div class="pssplit">${split.map(([lab, n]) => `<span><b>${n}</b> ${esc(lab)}</span>`).join('')}${T.batt ? `<span><b>${T.batt}</b> on battery</span>` : ''}${inT ? `<span><b>${inT}</b> of these in trucks & kits</span>` : ''}</div>
     <div class="psgrid">
       ${cell('Power', fmtW(T.acW), `${T.amps.toFixed(1)} A @ 120V`)}
       ${cell('Circuits', `${T.circuits}${T.bigUnits ? `+${T.bigUnits}` : ''}`, `20A${T.bigUnits ? ' + big feeds' : ''}`)}
@@ -3260,7 +3277,7 @@ function paintDeptHeads(P) { const l = $('#pdlit'), g = $('#pdgrip'); if (!l || 
   const f = [...document.querySelectorAll('#pgloose .gfold')], b = $('#pdall'); b.hidden = !f.length; b.textContent = f.length && f.every((x) => x.classList.contains('open')) ? 'Close all' : 'Open all'; }
 const GRIP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v15M9 19l-5 2M9 19l5 2M9 5h11M20 5v4"/></svg>';
 function pkCardHtml(p) {
-  const T = pkgTotals(p.items), lv = baseVer(p), sent = p.shares[p.shares.length - 1], fx = pkgFixtures(p), other = fx ? '' : noLightsLabel(p);
+  const T = pkgTotals(orderLights(p)), lv = baseVer(p), sent = p.shares[p.shares.length - 1], fx = pkgFixtures(p), other = p.items.length ? '' : noLightsLabel(p);
   // At a glance: name, two big numbers, then the version and sent state as coloured pills.
   // Sent status is for the version shown (edits since it are never sent); an earlier send is mentioned instead.
   const dirty = isDirty(p), mine = lv && !dirty ? sentOf(p, lv.n).pop() : null;
@@ -4318,18 +4335,22 @@ const accTotals = (p) => { const m = new Map(); [...p.items.filter((it) => byId[
   return [...m].map(([a, n]) => ({ q: n, t: accBrandName(accById[a]) })); };
 // Electric / grip split used by the order view, the PDF and the text: grip = the Grip steps' gear and grip trucks.
 const isGripAcc = (a) => GSTEPS.some((s) => s.k === accById[a]?.gear);
-const truckDept = (t) => ({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge';
+// A truck's department is read from what is on it, so it stays right when the package is changed, deleted or opened on another device.
+const truckDept = (t) => { const c = t.c || [], g = c.some(([id]) => isGripAcc(id)), e = c.some(([id]) => !isGripAcc(id));
+  return g && e ? 'ge' : g ? 'grip' : e ? 'elec' : ({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge'; };
+// One department's part of a combo truck, named so both lists clearly mean the same truck.
+const truckPart = (t, grip) => (truckDept(t) !== 'ge' ? t : { ...t, name: `${t.name} (${grip ? 'grip' : 'electric'} part)`, c: (t.c || []).filter(([id]) => isGripAcc(id) === grip) });
 // The order split in two: the lighting side (lights, their accessories, electric gear and trucks) and the grip side.
-// Combo trucks sit with lighting, unless only grip is asked for. `dept` is 'all', 'elec' or 'grip'.
+// With both sides together a combo truck is listed once, whole, with lighting. One side on its own gets only its part of it. `dept` is 'all', 'elec' or 'grip'.
 function deptSplit(p, dept = 'all') {
   const T = p.trucks || [], A = p.acc || [];
-  const L = dept === 'grip' ? null : { items: p.items, trucks: T.filter((t) => truckDept(t) !== 'grip'), acc: A.filter((a) => !isGripAcc(a)) };
-  const G = dept === 'elec' ? null : { trucks: T.filter((t) => truckDept(t) === 'grip' || (dept === 'grip' && truckDept(t) === 'ge')), acc: A.filter(isGripAcc) };
+  const L = dept === 'grip' ? null : { items: p.items, trucks: T.filter((t) => truckDept(t) !== 'grip').map((t) => (dept === 'elec' ? truckPart(t, false) : t)), acc: A.filter((a) => !isGripAcc(a)) };
+  const G = dept === 'elec' ? null : { trucks: T.filter((t) => truckDept(t) === 'grip' || (dept === 'grip' && truckDept(t) === 'ge')).map((t) => (dept === 'grip' ? truckPart(t, true) : t)), acc: A.filter(isGripAcc) };
   return { L: L && (L.items.length || L.trucks.length || L.acc.length) ? L : null, G: G && (G.trucks.length || G.acc.length) ? G : null };
 }
 function pkgPdfDoc(p, n, dept = 'all') {
   const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  const lights = p.items.filter((it) => byId[it.id]);
+  const lights = orderLights(deptCut(p, dept)).filter((it) => byId[it.id]);
   const fx = lights.reduce((t, it) => t + it.qty, 0), tot = accTotals(p), nAcc = tot.reduce((t, x) => t + x.q, 0);
   const watts = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : drawW(byId[it.id]) * it.qty), 0);
   const amps = lights.reduce((t, it) => t + (it.batt && byId[it.id].battery ? 0 : ampsOf(byId[it.id]) * it.qty), 0);
@@ -4386,7 +4407,7 @@ const projShareable = (J) => pkgsIn(J.id).filter(pkgHasGear);
 // What an order holds, in a few words: its fixtures, or what it has instead when there are no lights in it.
 const noLightsLabel = (p) => { if (!pkgHasGear(p)) return ''; const { L, G } = deptSplit(p, 'all'); if (!L) return 'Grip only';
   const t = p.trucks.filter((x) => truckDept(x) !== 'grip'); return t.length ? `${t[0].name}${t.length > 1 ? ` + ${t.length - 1} more` : ''}` : G ? 'Electric gear and grip' : 'Electric gear'; };
-const shPkgSub = (p) => { const fx = pkgFixtures(p); return (!fx && noLightsLabel(p)) || `${fx} fixture${fx === 1 ? '' : 's'}`; };
+const shPkgSub = (p) => { const fx = pkgFixtures(p); return (!p.items.length && noLightsLabel(p)) || `${fx} fixture${fx === 1 ? '' : 's'}`; };
 // `sel` (from the share sheet) limits which packages and which production details go out; default is everything.
 const selPkgs = (J, sel) => projShareable(J).filter((p) => !sel || sel.pkgs.has(p.id));
 const selDetails = (J, sel) => projDetails(J).filter(([k]) => !sel || sel.det.has(k));
@@ -4882,7 +4903,7 @@ function renderTrucks(view, r) {
   const grip = r.grip, P = activePkg();
   const rank = grip ? { grip: 0, ge: 1, electric: 2 } : { electric: 0, ge: 1, grip: 2 };
   const pass = (t) => TKF.kind === 'all' || t.kind === TKF.kind;
-  const mine = MYTRUCKS.filter(pass).filter((t) => grip || t.dept !== 'grip'), starters = (window.TRUCKS || []).filter(pass).filter((t) => grip || t.dept !== 'grip').sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'truck' ? -1 : 1) || rank[a.dept] - rank[b.dept]);
+  const own = MYTRUCKS.filter(pass), mine = own.filter((t) => grip || t.dept !== 'grip'), mineGrip = grip ? [] : own.filter((t) => t.dept === 'grip'), starters = (window.TRUCKS || []).filter(pass).filter((t) => grip || t.dept !== 'grip').sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'truck' ? -1 : 1) || rank[a.dept] - rank[b.dept]);
   const card = (t, m) => { const q = inOrderQ(P, t.id);
     return `<a class="tkcard" href="#/truck/${t.id}"><span class="tkico">${tkIco(t)}</span><span class="tkb"><b>${esc(t.name)}</b>${tkTags(t, m)}<small>${esc(t.desc || '')}</small><span class="tkmeta">${tkMeta(t.c)}${q ? ` · <i>✓ ${q} in ${esc(pkgTitle(P))}</i>` : ''}</span></span><span class="tkgo" aria-hidden="true">›</span></a>`; };
   view.innerHTML = `${grip ? stepBarHtml(true, 'trucks') + GS_MODE_BROWSE : `<div class="pinhead">${backBtn()}</div>`}
@@ -4891,6 +4912,7 @@ function renderTrucks(view, r) {
     <div class="tkseg" role="group" aria-label="Show">${[['all', 'All'], ['truck', 'Trucks'], ['kit', 'Kits']].map(([k, lab]) => `<button type="button" data-tkf="${k}" aria-pressed="${TKF.kind === k}">${lab}</button>`).join('')}</div>
     <button type="button" class="btn ghost tknew" data-tknew>+ New package</button>
     ${mine.length ? `<h3 class="gtype">My packages</h3>${mine.map((t) => card(t, true)).join('')}` : ''}
+    ${mineGrip.length ? `<h3 class="gtype">My grip packages</h3>${mineGrip.map((t) => card(t, true)).join('')}` : ''}
     <h3 class="gtype">Starter packages</h3>${starters.map((t) => card(t, false)).join('') || '<p class="gempty">None of this kind.</p>'}
     <p class="hint tkfoot">Starter packages are typical rental-house lists, not any one vendor's exact truck.</p>`;
   bindStepBar(view);
@@ -4968,7 +4990,7 @@ function trucksHtml(P, editable, side = '') {
   const T = P.trucks || [], mine = (t) => !side || (truckDept(t) === 'grip') === (side === 'grip'); if (!T.some(mine)) return '';
   return `<div class="ptable${side ? ' slimrows' : ''}"><section class="srcgrp loosegrp trkgrp"><h3 class="srchd"><span class="tag accsrc gtag">Trucks & kits</span></h3><div class="looserows">${T.map((t, i) => { if (!mine(t)) return '';
     const kind = truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck'), nm = esc(t.name);
-    return `<div class="pitem pv slim looserow gearrow" data-dept="${({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge'}"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
+    return `<div class="pitem pv slim looserow gearrow" data-dept="${truckDept(t)}"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
       <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${tkMeta(t.c)}</div><button type="button" class="rowchip has" data-tkopen="${i}" aria-haspopup="dialog">What's in it<i aria-hidden="true">›</i></button></div>
       ${editable ? `<span class="qcol"><span class="stepper sm lq" data-tki="${i}"><button type="button" data-tkq="-1" aria-label="One less ${nm}">−</button><span>${t.q}</span><button type="button" data-tkq="1" aria-label="One more ${nm}">+</button></span></span>` : `<b class="tkq">×${t.q}</b>`}</div></div>`; }).join('')}</div></section></div>`;
 }
