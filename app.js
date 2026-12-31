@@ -1190,7 +1190,9 @@ function deleteProject(j, withPkgs) {
 
 // Trucks and kits in an order: [{ k: package id, name, q: how many, c: [[light or gear id, qty], …] }]. The contents are a
 // copy taken when it was added, so later edits to the package don't change orders already made.
-const cleanTrucks = (a) => (Array.isArray(a) ? a : []).filter((t) => t && Array.isArray(t.c)).map((t) => ({ k: String(t.k || ''), name: String(t.name || 'Package'), q: Math.max(1, t.q | 0), c: t.c.filter((x) => Array.isArray(x) && (byId[x[0]] || accById[x[0]])).map(([id, n]) => [id, Math.max(1, n | 0)]) }));
+// An order's truck or kit: k the package it came from, q how many, c what's in each one now, and b what it came with (only once c was changed).
+const cleanTkC = (c) => c.filter((x) => Array.isArray(x) && (byId[x[0]] || accById[x[0]])).map(([id, n]) => [id, Math.max(1, n | 0)]);
+const cleanTrucks = (a) => (Array.isArray(a) ? a : []).filter((t) => t && Array.isArray(t.c)).map((t) => ({ k: String(t.k || ''), name: String(t.name || 'Package'), q: Math.max(1, t.q | 0), c: cleanTkC(t.c), ...(Array.isArray(t.b) ? { b: cleanTkC(t.b) } : {}) }));
 function createPkg(name = '', from = null, project = lastProj()) {
   const now = Date.now();
   const p = { id: newPkgId(), name, notes: from ? from.notes || '' : '', items: from ? clone(from.items) : [], acc: from?.acc ? [...from.acc] : [], trucks: cleanTrucks(from?.trucks), project, versions: [], shares: [], created: now, updated: now };
@@ -3061,11 +3063,11 @@ function encodePkg(p, n, extra = [], det = null) {
   const j = projOf(p) ? projTitle(projById(projOf(p))) : '';
   const d = [...(det || projDetails(projById(projOf(p)))), ...extra];
   const cu = cusDefs([p.items, p.acc || [], p.trucks || []]).map((c) => ({ id: c.id, k: c.k, f: c.f }));
-  return b64u(JSON.stringify({ ...(cu.length ? { c: cu } : {}), n: p.name, o: p.notes, ...(j ? { j } : {}), ...(d.length ? { d } : {}), ...(n ? { v: n } : {}), i: p.items.map((it) => [it.id, it.qty, it.batt ? 1 : 0, it.acc || [], it.note || '']), ...(p.acc?.length ? { a: p.acc } : {}), ...(p.trucks?.length ? { t: p.trucks.map((t) => [t.k, t.name, t.q, t.c]) } : {}) }));
+  return b64u(JSON.stringify({ ...(cu.length ? { c: cu } : {}), n: p.name, o: p.notes, ...(j ? { j } : {}), ...(d.length ? { d } : {}), ...(n ? { v: n } : {}), i: p.items.map((it) => [it.id, it.qty, it.batt ? 1 : 0, it.acc || [], it.note || '']), ...(p.acc?.length ? { a: p.acc } : {}), ...(p.trucks?.length ? { t: p.trucks.map((t) => [t.k, t.name, t.q, t.c, ...(t.b ? [t.b] : [])]) } : {}) }));
 }
 function decodePkg(s) {
   const o = JSON.parse(unb64u(s)); cusAdopt(o.c, true); // custom items travel in the link
-  return { name: o.n || '', notes: o.o || '', project: o.j || '', details: Array.isArray(o.d) ? o.d.filter((x) => Array.isArray(x) && x.length === 2).map(([k, v]) => [String(k), String(v)]) : [], v: o.v || 0, acc: (o.a || []).filter((a) => accById[a]), trucks: cleanTrucks((o.t || []).map(([k, name, q, c]) => ({ k, name, q, c }))), items: (o.i || []).filter((x) => byId[x[0]]).map(([id, qty, b, acc, note]) => ({ id, qty: Math.max(1, qty | 0), batt: !!b, acc: (acc || []).filter((a) => accById[a]), note: note || '' })) };
+  return { name: o.n || '', notes: o.o || '', project: o.j || '', details: Array.isArray(o.d) ? o.d.filter((x) => Array.isArray(x) && x.length === 2).map(([k, v]) => [String(k), String(v)]) : [], v: o.v || 0, acc: (o.a || []).filter((a) => accById[a]), trucks: cleanTrucks((o.t || []).map(([k, name, q, c, b]) => ({ k, name, q, c, b }))), items: (o.i || []).filter((x) => byId[x[0]]).map(([id, qty, b, acc, note]) => ({ id, qty: Math.max(1, qty | 0), batt: !!b, acc: (acc || []).filter((a) => accById[a]), note: note || '' })) };
 }
 // The link carries only the gear picked (both, electric or grip) and the details picked.
 const shareUrl = (p, n, extra, dept = 'all', det = null) => `${location.origin}${location.pathname}#/pkg/${encodePkg(deptCut(p, dept), n, extra, det)}`;
@@ -3958,10 +3960,12 @@ function renderVdiff(view, { id, a, b }) {
   const la = accTally({ acc: A.acc }), lb = accTally({ acc: B.acc });
   const looseIds = [...new Set([...la.keys(), ...lb.keys()])];
   const looseDiff = looseIds.some((x) => (la.get(x) || 0) !== (lb.get(x) || 0));
-  // Trucks and kits: one row each. The same package with other contents is a different row, so a swap shows as one out, one in.
+  // Trucks and kits: one row each. The same package with other contents is a different row, so a different truck shows as one out, one in.
   const tkKey = (t) => JSON.stringify([t.k, t.name, t.c]), TK = new Map();
   [[A, 'a'], [B, 'b']].forEach(([V, s]) => cleanTrucks(V.trucks).forEach((t) => { const k = tkKey(t), x = TK.get(k) || { t, a: 0, b: 0 }; x[s] += t.q; TK.set(k, x); }));
-  const tkRows = [...TK.values()], tkDiff = tkRows.some((x) => x.a !== x.b);
+  // One side only, and the other side has the same package with other contents: that's one truck, edited.
+  [...TK].forEach(([k, x]) => { if (x.a || !TK.has(k)) return; const o = [...TK].find(([, y]) => y !== x && !y.b && y.a && !y.was && y.t.k === x.t.k); if (o) { x.a = o[1].a; x.was = o[1].t; TK.delete(o[0]); } });
+  const tkRows = [...TK.values()], tkDiff = tkRows.some((x) => x.a !== x.b || x.was);
   // Side-by-side table of every unit in either version, grouped by source: old qty | change | new qty.
   const qa = (d) => (d.a ? d.a.qty : 0), qb = (d) => (d.b ? d.b.qty : 0);
   const delta = (n) => (n > 0 ? `<b class="up">+${n}</b>` : n < 0 ? `<b class="dn">−${-n}</b>` : '');
@@ -3994,9 +3998,9 @@ function renderVdiff(view, { id, a, b }) {
   };
   const sum = (g, f) => g.reduce((n, d) => n + f(d), 0);
   const tkRow = (x, i) => { const { t, a: na, b: nb } = x, dq = nb - na, nm = esc(t.name), kit = (truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck')) === 'kit';
-    return `<div class="dtr dtk ${!na ? 'add' : !nb ? 'rm' : dq > 0 ? 'up' : dq < 0 ? 'down' : 'same'}">
-      <button type="button" class="dnm" data-dtopen="${i}" aria-haspopup="dialog" aria-label="What's in ${nm}"><span class="gico">${gearIco(kit ? 'kit' : 'trucks')}</span><span><b>${nm}</b><small>${tkMeta(t.c)} ›</small></span></button>
-      <span class="dq">${cell(na)}</span><span class="dq dd">${dq ? delta(dq) : '<span class="faint">·</span>'}</span>
+    return `<div class="dtr dtk ${!na ? 'add' : !nb ? 'rm' : dq > 0 ? 'up' : dq < 0 ? 'down' : x.was ? 'chg' : 'same'}">
+      <button type="button" class="dnm" data-dtopen="${i}" aria-haspopup="dialog" aria-label="What's in ${nm}"><span class="gico">${gearIco(kit ? 'kit' : 'trucks')}</span><span><b>${nm}</b><small>${tkMeta(t.c)} ›</small>${x.was ? `<small class="chg">${esc(tkEditsTxt(tkEdits({ b: x.was.c, c: t.c })) || 'Renamed')}</small>` : ''}</span></button>
+      <span class="dq">${cell(na)}</span><span class="dq dd">${dq ? delta(dq) : x.was ? '<b class="ed">edited</b>' : '<span class="faint">·</span>'}</span>
       ${EDIT ? `<span class="dq dnewq"><span class="stepper sm"><button data-dtq="-1" data-i="${i}" aria-label="One less ${nm}">−</button><span>${nb}</span><button data-dtq="1" data-i="${i}" aria-label="One more ${nm}">+</button></span></span>` : `<span class="dq dnewq">${cell(nb)}</span>`}</div>`; };
   const ta = sum(D, qa) + sumQty(truckLights(A)), tb = sum(D, qb) + sumQty(truckLights(B)), tkLit = tkRows.some((x) => tkStats(x.t.c).l);
   view.onclick = null;
@@ -4361,7 +4365,7 @@ const isGripAcc = (a) => GSTEPS.some((s) => s.k === accById[a]?.gear);
 const truckDept = (t) => { const c = t.c || [], g = c.some(([id]) => isGripAcc(id)), e = c.some(([id]) => !isGripAcc(id));
   return g && e ? 'ge' : g ? 'grip' : e ? 'elec' : ({ grip: 'grip', electric: 'elec' })[truckById(t.k)?.dept] || 'ge'; };
 // One department's part of a combo truck, named so both lists clearly mean the same truck.
-const truckPart = (t, grip) => (truckDept(t) !== 'ge' ? t : { ...t, name: `${t.name} (${grip ? 'grip' : 'electric'} part)`, c: (t.c || []).filter(([id]) => isGripAcc(id) === grip) });
+const truckPart = (t, grip) => (truckDept(t) !== 'ge' ? t : { ...t, name: `${t.name} (${grip ? 'grip' : 'electric'} part)`, c: (t.c || []).filter(([id]) => isGripAcc(id) === grip), ...(t.b ? { b: t.b.filter(([id]) => isGripAcc(id) === grip) } : {}) });
 // The order split in two: the lighting side (lights, their accessories, electric gear and trucks) and the grip side.
 // With both sides together a combo truck is listed once, whole, with lighting. One side on its own gets only its part of it. `dept` is 'all', 'elec' or 'grip'.
 function deptSplit(p, dept = 'all') {
@@ -4899,23 +4903,34 @@ function tkGroups(c) {
   LSTEPS.concat(GSTEPS).forEach((s) => { const g = c.filter(([id]) => accById[id]?.gear === s.k); if (g.length) out.push([GSTEPS.includes(s) ? `Grip · ${s.t}` : s.t, g]); });
   return out;
 }
-function tkRowHtml([id, q], mode, mult = 1) {
+function tkRowHtml([id, q], mode, mult = 1, base = null) {
+  const was = base ? base.get(id) || 0 : q, note = was === q ? '' : `<div class="meta tkch">${!q ? 'Taken out' : !was ? 'Added' : `Was ${was}`}</div>`;
   const l = byId[id], a = accById[id], nm = esc(tkName(id));
   const pic = l ? `<span class="pi"><img loading="lazy" src="${esc(imgOf(id))}" alt=""></span>` : `<span class="pi gico">${gearIco(a)}</span>`;
   const meta = l ? `${esc(l.source)} · ${esc(fmtW(l.powerW))}` : esc(a.meta || a.type || '');
   const right = mode === 'edit'
-    ? `<span class="qcol"><span class="stepper sm lq" data-tkid="${id}"><button type="button" data-tkd="-1" aria-label="One less ${nm}">−</button><span>${q}</span><button type="button" data-tkd="1" aria-label="One more ${nm}">+</button></span></span>`
+    ? `<span class="qcol"><span class="stepper sm lq" data-tkid="${id}"><button type="button" data-tkd="-1" aria-label="One less ${nm}"${q ? '' : ' disabled'}>−</button><span>${q}</span><button type="button" data-tkd="1" aria-label="One more ${nm}">+</button></span></span>`
     : `<b class="tkq">×${q * mult}</b>`;
-  return `<div class="pitem pv slim looserow gearrow tkrow"><div class="rowfg">${pic}<div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${meta}</div></div>${right}</div></div>`;
+  return `<div class="pitem pv slim looserow gearrow tkrow${q ? '' : ' out'}"><div class="rowfg">${pic}<div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${meta}</div>${note}</div>${right}</div></div>`;
 }
-const tkContentsHtml = (c, mode, mult = 1) => (c.length
-  ? `<div class="ptable"><section class="loosegrp gearlist">${tkGroups(c).map(([h, g]) => `<h3 class="gtype">${esc(h)}</h3>${g.map((x) => tkRowHtml(x, mode, mult)).join('')}`).join('')}</section></div>`
+const tkContentsHtml = (c, mode, mult = 1, base = null) => (c.length
+  ? `<div class="ptable"><section class="loosegrp gearlist">${tkGroups(c).map(([h, g]) => `<h3 class="gtype">${esc(h)}</h3>${g.map((x) => tkRowHtml(x, mode, mult, base)).join('')}`).join('')}</section></div>`
   : '<p class="gempty">Nothing in this package yet. Tap <b>+ Add items</b>.</p>');
 const tkTags = (t, mine) => `<span class="tktags"><em class="tkt d-${t.dept}">${DEPT[t.dept] || ''}</em><em class="tkt">${t.kind === 'kit' ? 'Kit' : t.size ? `${esc(t.size)} truck` : 'Truck'}</em>${mine ? '<em class="tkt mine">Mine</em>' : ''}</span>`;
+// What was changed in an order's copy, against what it came with: [[id, +n or −n], …]
+const tkEdits = (t) => { if (!t.b) return []; const a = new Map(t.b), c = new Map(t.c); return [...new Set([...a.keys(), ...c.keys()])].map((id) => [id, (c.get(id) || 0) - (a.get(id) || 0)]).filter(([, d]) => d); };
+const tkEditsTxt = (E) => E.map(([id, d]) => `${d > 0 ? '+' : '−'}${Math.abs(d)} ${tkName(id)}`).join(', ');
+// Set how many of one item an order's truck or kit holds. Back to exactly what it came with = no longer marked as changed.
+function tkSet(t, id, n) {
+  if (!t.b) t.b = clone(t.c);
+  const x = t.c.find((y) => y[0] === id);
+  if (n <= 0) t.c = t.c.filter((y) => y[0] !== id); else if (x) x[1] = n; else t.c.push([id, n]);
+  if (!tkEdits(t).length) { t.c = t.b; delete t.b; }
+}
 function addTruckToOrder(t) {
   const P = activePkg(); if (!P) { chooseActivePkg(); return; }
   P.trucks = P.trucks || [];
-  const same = P.trucks.find((x) => x.k === t.id && JSON.stringify(x.c) === JSON.stringify(t.c));
+  const same = P.trucks.find((x) => x.k === t.id && x.name === t.name && JSON.stringify(x.c) === JSON.stringify(t.c));
   if (same) same.q++; else P.trucks.push({ k: t.id, name: t.name, q: 1, c: clone(t.c) });
   touchPkg(P); tick(); toast(`${t.name} added to ${pkgTitle(P)}`);
 }
@@ -4961,7 +4976,7 @@ function renderTruck(view, r) {
       <div class="tksets">${seg('kind', [['truck', 'Truck'], ['kit', 'Kit']])}${seg('dept', [['grip', 'Grip'], ['electric', 'Electric'], ['ge', 'G&E']])}</div>` : `<p class="tkdesc ro">${esc(t.desc || '')}</p>`}
     <div class="tkacts"><button type="button" class="btn gearbtn tkadd" data-tk="add"${t.c.length ? '' : ' disabled'}>+ Add to ${P ? esc(pkgTitle(P)) : 'order'}</button><button type="button" class="btn ghost" data-tk="dup">Duplicate</button></div>
     ${q ? `<p class="tkin">✓ ${q} in ${esc(fullTitle(P))} · <a href="#/package/${P.id}">View order</a></p>` : ''}
-    ${mine ? '' : '<p class="hint">Starter packages can\'t be changed. Duplicate it to edit your own copy.</p>'}
+    ${mine ? '' : '<p class="hint">Once it\'s in an order you can change that order\'s copy. To change the package for every job, duplicate it.</p>'}
     <div class="tkcbar"><h2>Contents</h2>${mine ? '<button type="button" class="btn small ghost" data-tk="additems">+ Add items</button>' : ''}</div>
     <div id="tkc">${tkContentsHtml(t.c, mine ? 'edit' : 'view')}</div>
     ${mine ? '<button type="button" class="linkbtn tkdel" data-tk="del">Delete this package</button>' : ''}`;
@@ -4985,7 +5000,7 @@ function renderTruck(view, r) {
   };
 }
 // Pull-up to add lights or gear to your package: search, then + to add (tap again for more).
-function openTkAdd(t, done) {
+function openTkAdd(t, done, add = (id) => { const x = t.c.find((y) => y[0] === id); if (x) x[1]++; else t.c.push([id, 1]); saveMyTrucks(); }) {
   const el = document.createElement('div'); el.className = 'sheetwrap';
   el.innerHTML = `<div class="sheet lpick" role="dialog" aria-label="Add items"><div class="sheethead"><b>Add to ${esc(t.name)}</b><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
     <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tkq" type="search" placeholder="Search lights, stands, distro, grip…" autocomplete="off" enterkeyhint="search"></div>
@@ -5003,8 +5018,7 @@ function openTkAdd(t, done) {
   el.onclick = (e) => {
     if (e.target === el || e.target.closest('[data-s="close"]')) return close();
     const b = e.target.closest('[data-tka]'); if (!b) return;
-    const id = b.dataset.tka, x = t.c.find((y) => y[0] === id); if (x) x[1]++; else t.c.push([id, 1]);
-    saveMyTrucks(); draw();
+    add(b.dataset.tka); draw();
   };
 }
 // Order page: trucks and kits as single lines with a − n + stepper; tap the name for what's in it.
@@ -5013,8 +5027,40 @@ function trucksHtml(P, editable, side = '') {
   return `<div class="ptable${side ? ' slimrows' : ''}"><section class="srcgrp loosegrp trkgrp"><h3 class="srchd"><span class="tag accsrc gtag">Trucks & kits</span></h3><div class="looserows">${T.map((t, i) => { if (!mine(t)) return '';
     const kind = truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck'), nm = esc(t.name);
     return `<div class="pitem pv slim looserow gearrow" data-dept="${truckDept(t)}"><div class="rowfg"><span class="pi gico">${gearIco(kind === 'kit' ? 'kit' : 'trucks')}</span>
-      <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${tkMeta(t.c)}</div><button type="button" class="rowchip has" data-tkopen="${i}" aria-haspopup="dialog">What's in it<i aria-hidden="true">›</i></button></div>
+      <div class="pbody"><div class="nmrow"><span class="nmwrap"><span class="nm">${nm}</span></span></div><div class="meta">${tkMeta(t.c)}</div>${t.b ? `<div class="meta tkch">Changed: ${esc(tkEditsTxt(tkEdits(t).slice(0, 2)))}${tkEdits(t).length > 2 ? ` and ${tkEdits(t).length - 2} more` : ''}</div>` : ''}<button type="button" class="rowchip has" data-tkopen="${i}" aria-haspopup="dialog">${editable ? 'Edit contents' : "What's in it"}<i aria-hidden="true">›</i></button></div>
       ${editable ? `<span class="qcol"><span class="stepper sm lq" data-tki="${i}"><button type="button" data-tkq="-1" aria-label="One less ${nm}">−</button><span>${t.q}</span><button type="button" data-tkq="1" aria-label="One more ${nm}">+</button></span></span>` : `<b class="tkq">×${t.q}</b>`}</div></div>`; }).join('')}</div></section></div>`;
+}
+// The order's own copy, opened from the order page: change what's in it without touching the package it came from.
+function openTruckEdit(P, t, after) {
+  const el = document.createElement('div'); el.className = 'sheetwrap'; let changed = false;
+  const kind = () => (truckById(t.k)?.kind || (/kit/i.test(t.name) ? 'kit' : 'truck'));
+  el.innerHTML = `<div class="sheet tksheet" role="dialog" aria-label="Edit ${esc(t.name)}"><div class="sheethead"><input class="pkgname tkname" id="teName" value="${esc(t.name)}" aria-label="Name in this order"><button class="xbtn" data-s="close" aria-label="Close">×</button></div>
+    <p class="hint tkehint">Changes stay in <b>${esc(pkgTitle(P))}</b>. The original package isn't touched.${t.q > 1 ? ` This order has ${t.q}: changes apply to each one.` : ''}</p>
+    <div id="teBody"></div></div>`;
+  const draw = () => { const base = t.b ? new Map(t.b) : null, E = tkEdits(t);
+    // Items taken out stay listed at 0, in their place, so nothing moves under the finger and a slip can be put straight back.
+    const now = new Map(t.c), c = [...new Set([...(t.b || []).map(([id]) => id), ...now.keys()])].map((id) => [id, now.get(id) || 0]);
+    el.querySelector('#teBody').innerHTML = `<div class="tkebar"><span class="tkmeta">${tkMeta(t.c)}${t.q > 1 ? ' each' : ''}</span><button type="button" class="btn small ghost" data-te="add">+ Add items</button></div>
+      ${tkContentsHtml(c, 'edit', 1, base)}
+      <div class="tkefoot">${E.length ? `<p class="hint">Changed: ${esc(tkEditsTxt(E))}</p><button type="button" class="btn ghost" data-te="reset">Undo all changes</button>` : ''}<button type="button" class="btn ghost" data-te="save"${t.c.length ? '' : ' disabled'}>Save as my ${kind()}</button></div>`; };
+  const keep = () => { changed = true; touchPkg(P); draw(); };
+  draw(); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  let shut = false;
+  const close = () => { if (shut) return; shut = true; removeEventListener('hashchange', close); const n = el.querySelector('#teName').value.trim(); if (n && n !== t.name) { t.name = n; changed = true; touchPkg(P); }
+    el.classList.remove('open'); setTimeout(() => el.remove(), 200); if (changed) after(); };
+  addEventListener('hashchange', close);
+  el.onclick = async (e) => {
+    if (e.target === el || e.target.closest('[data-s="close"]')) return close();
+    const st = e.target.closest('[data-tkd]');
+    if (st) { const id = st.closest('[data-tkid]').dataset.tkid, n = (t.c.find((x) => x[0] === id)?.[1] || 0) + +st.dataset.tkd; if (n < 0) return; tkSet(t, id, n); tick(); keep(); return; }
+    const b = e.target.closest('[data-te]')?.dataset.te;
+    if (b === 'add') openTkAdd(t, draw, (id) => { tkSet(t, id, (t.c.find((x) => x[0] === id)?.[1] || 0) + 1); tick(); keep(); });
+    else if (b === 'reset') { if (await askConfirm({ title: 'Undo all changes?', body: `${t.name} goes back to what it came with.`, ok: 'Undo changes', danger: true }) && t.b) { t.c = t.b; delete t.b; keep(); } }
+    else if (b === 'save') { const typed = el.querySelector('#teName').value.trim() || t.name;
+      const name = await askText({ title: `Save as my ${kind()}`, value: typed, ok: 'Save', hint: 'Find it under Kits & trucks to use on other orders.' }); if (!name) return;
+      const src = truckById(t.k);
+      MYTRUCKS.unshift({ id: `my-${Date.now().toString(36)}`, kind: kind(), dept: { grip: 'grip', elec: 'electric', ge: 'ge' }[truckDept(t)], size: src?.size || '', name, desc: '', c: clone(t.c) }); saveMyTrucks(); toast(`Saved “${name}” · it's in Kits & trucks`); }
+  };
 }
 function openTruckContents(t) {
   const el = document.createElement('div'); el.className = 'sheetwrap';
@@ -5028,7 +5074,7 @@ function openTruckContents(t) {
 function bindTrucks(P, host, after) {
   if (!host) return;
   host.onclick = (e) => {
-    const o = e.target.closest('[data-tkopen]'); if (o) { openTruckContents(P.trucks[+o.dataset.tkopen]); return; }
+    const o = e.target.closest('[data-tkopen]'); if (o) { const t = P.trucks[+o.dataset.tkopen]; if (pkgById(P.id) === P) openTruckEdit(P, t, after); else openTruckContents(t); return; }
     const b = e.target.closest('[data-tkq]'); if (!b) return;
     const i = +b.closest('[data-tki]').dataset.tki, t = P.trucks[i]; if (!t) return;
     t.q += +b.dataset.tkq; if (t.q <= 0) { P.trucks.splice(i, 1); toast(`${t.name} removed`, true); }

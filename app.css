@@ -3473,3 +3473,10 @@ body.gskp-on .stepfoot { display: none; }
 button.dnm { padding: 0; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .dtk .dnm .gico { flex: none; display: grid; place-items: center; width: 28px; height: 36px; } .dtk .dnm .gico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .dtin { display: block; font-size: 11px; font-weight: 500; color: var(--dim); }
+/* Editing an order's own copy of a truck or kit. */
+.tkch { color: #ffb340 !important; }
+.tkehint { margin: 0 2px 8px; }
+.tkebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 6px; }
+.tksheet .sheethead .tkname { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; }
+.tkrow.out .pi, .tkrow.out .nm { opacity: .45; } .tkrow.out .nm { text-decoration: line-through; }
+.tkefoot { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; } .tkefoot .hint { flex: 1 0 100%; margin: 0 2px; } .tkefoot .btn { flex: 1; }
